@@ -36,6 +36,7 @@ import {
   estimate,
   commitPosition,
   repairAmount,
+  applyBounce,
   applyImpact,
   finishShot,
 } from './game.js'
@@ -680,6 +681,20 @@ function aiStep(dt) {
     startCharge()
   } else refresh()
 }
+function scoreBounce(first) {
+  if (!first.damage) return
+  applyBounce(g, first)
+  const side = first.victim
+  labels[side].classList.add('damaged')
+  for (const event of first.events || [])
+    skillPop(event.side, event.text, event.skill === 'snack' ? 'heal' : 'skill')
+  if (first.detonated && !first.events?.length) skillPop(side, '颜料引爆 +' + first.extra, 'paint')
+  audio.play('ping')
+  burst.hidden = false
+  burst.className = first.damage >= HEAVY ? 'strong' : 'normal'
+  burst.innerHTML = '<span>第一跳</span><b>−' + first.damage + '</b>'
+  refresh()
+}
 function onImpact(result) {
   hit = true
   learn(g, result)
@@ -739,7 +754,8 @@ function onImpact(result) {
     flight.sinkAge = 0
     if (!result.fall) audio.play('sink')
   }
-  if (result.damage || result.lost || result.others?.some((o) => o.damage)) stats[g.turn].hits++
+  if (result.opening?.damage || result.damage || result.lost || result.others?.some((o) => o.damage))
+    stats[g.turn].hits++
   const direct = result.part !== 'desk'
   const title = result.fall
     ? '一击击沉！'
@@ -759,6 +775,14 @@ function onImpact(result) {
     '<span>' +
     title +
     '</span>' +
+    (result.opening?.damage
+      ? '<small>第一跳 −' +
+        result.opening.damage +
+        (result.damage && result.opening.victim === result.victim
+          ? ' · 共 −' + (result.opening.damage + result.damage)
+          : '') +
+        '</small>'
+      : '') +
     (result.detonated && result.extra ? '<small>含颜料伤害 +' + result.extra + '</small>' : '') +
     (result.lost ? '<small>还剩一门炮</small>' : result.damage ? '<b>−' + result.damage + '</b>' : '') +
     (!result.hits && direct && result.damage > 12 && !result.fall && result.part !== 'relay'
@@ -883,7 +907,14 @@ function loop() {
       if (flight.rabbit && !flight.bounceFX) {
         flight.bounceFX = true
         audio.play('ricochet')
-        announce('小白兔 · 再跳一下！', 0.72)
+        scoreBounce(flight.rabbit.first)
+        if (!flight.rabbit.first.damage) announce('小白兔 · 再跳一下！', 0.72)
+      }
+      if (flight.rabbit?.first.damage && !result) {
+        const p = board.screen(flight.rabbit.first.hit)
+        burst.style.left = clamp(p.x, 94, innerWidth - 94) + 'px'
+        burst.style.top =
+          clamp(p.y - 48 - 50 * (flight.elapsed - flight.rabbit.time), 116, innerHeight - 146) + 'px'
       }
       if (flight.skipped && !flight.bounceFX) {
         audio.play('ricochet')

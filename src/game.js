@@ -213,7 +213,16 @@ export function commitPosition(g) {
 }
 // Keep physical slots stable. The surviving starboard gun can be the first shot.
 export const workingGuns = (b) => b.guns.map((_, j) => j).filter((j) => !b.disabled?.includes(j))
+// The first bounce is its own scored event. Offline simulations can settle
+// both contacts at the end. A live match settles the first at its own frame.
+export function applyBounce(g, hit) {
+  if (!hit?.damage || hit.applied) return
+  hit.applied = true
+  g.lastHit = hit.victim
+  applyContact(g, hit, false)
+}
 export function applyImpact(g, result) {
+  applyBounce(g, result.opening)
   // A spread can shatter a plate and hit a hull in the same volley.
   for (const side of new Set(result.breaks?.map((o) => o.victim))) {
     const boat = g.boats[side]
@@ -272,6 +281,7 @@ function applyContact(g, result, primary) {
   }
   if (
     primary &&
+    !result.opening?.damage &&
     !result.others?.length &&
     !b.spent &&
     b.perk.skill === 'review' &&

@@ -4,6 +4,7 @@ import { HEAVY } from './effects.js'
 import { loadAt, shotBonus } from './roster.js'
 import { World, Body, Box, Vec3, Quaternion, Sphere, ConvexPolyhedron, Heightfield } from 'cannon-es'
 import {
+  applyBounce,
   workingGuns,
   active,
   target,
@@ -129,8 +130,20 @@ export function assess(boat, part, index, hit, velocity, range = 12, power = 0.5
     range: rangeClass(range),
   }
 }
+function detonate(hit, victim) {
+  if (hit.damage && victim.painted) {
+    hit.detonated = true
+    hit.extra = Math.min(18, victim.hp - hit.damage)
+    hit.damage += hit.extra
+    hit.text = '颜料引爆！'
+  }
+}
 export class Flight {
   constructor(g, power) {
+    // Model post-bounce health, paint and healing on private copies. The
+    // prediction pass and a slow client must never score damage in the match.
+    if (loadAt(active(g), g.gun).bounce)
+      g = { ...g, boats: g.boats.map((b) => ({ ...b, extensions: [...b.extensions] })) }
     this.world = new World({ gravity: vec(0, -15.8, 0), allowSleep: true })
     const world = this.world,
       b = active(g),
@@ -318,6 +331,14 @@ export class Flight {
         // A rabbit makes exactly one uncontrolled hop. Camera probes and
         // both peers use the release seed, never a frame-dependent random call.
         if (ammo.bounce && !this.rabbit && !r.slip && ['desk', 'hull', 'ruler'].includes(part)) {
+          const victim = g.boats[r.victim]
+          // A lethal first strike ends the shot right here.
+          if (r.damage && r.damage + (victim.painted ? 18 : 0) >= victim.hp) {
+            this.record(r, ball)
+            return
+          }
+          detonate(r, victim)
+          applyBounce(g, { ...r })
           // Height and carry vary independently of the direction, with the same
           // release seed used by the camera probe and the other browser.
           this.rabbit = {
@@ -333,23 +354,9 @@ export class Flight {
           return
         }
         if (this.rabbit) {
-          const first = this.rabbit.first
           r.damage = Math.round(r.damage * 0.52)
-          if (first.damage && r.damage && first.victim !== r.victim) {
-            this.record({ ...first, hits: 2, others: [{ ...r, slip: '' }], text: '兔兔双船连击！' }, ball)
-            return
-          }
-          const main = first.damage >= r.damage && first.damage ? first : r
-          const both = first.damage && r.damage
-          const result = {
-            ...main,
-            slip: '',
-            damage: Math.min(g.boats[main.victim].hp, first.damage + r.damage),
-            text: both ? '兔兔二连！' : r.damage ? '弹跳命中！' : main.text,
-            hits: +!!first.damage + +!!r.damage,
-          }
-          if ([first.part, r.part].some((x) => ['hull', 'ruler'].includes(x))) result.part = 'hull'
-          this.record(result, ball)
+          r.slip = ''
+          this.record(r, ball)
           return
         }
         if (
@@ -374,6 +381,14 @@ export class Flight {
   record(r, ball) {
     ball.done = true
     r.victim ??= this.target.side
+    if (this.rabbit) {
+      const first = this.rabbit.first
+      r.opening = first
+      r.hits = Number(!!first.damage) + Number(!!r.damage)
+      if (r.damage)
+        r.text = first.damage ? (first.victim === r.victim ? '兔兔二连！' : '双船连击！') : '弹跳命中！'
+      else if (first.damage && !r.blocked) r.text = '第二跳落空'
+    }
     this.contacts.push(r)
     if (this.contacts.length < this.count) return
     this.impactTime = this.elapsed + step
@@ -538,12 +553,7 @@ export class Flight {
         const boatFor = (hit) => this.opponents.find((o) => o.side === hit.victim)
         for (const hit of contacts) {
           const victim = boatFor(hit)
-          if (hit.damage && victim.painted) {
-            hit.detonated = true
-            hit.extra = Math.min(18, victim.hp - hit.damage)
-            hit.damage += hit.extra
-            hit.text = '颜料引爆！'
-          }
+          detonate(hit, victim)
         }
         // The camera and large score follow the most important actual impact.
         // A shield on one target never masks another boat's sinking.

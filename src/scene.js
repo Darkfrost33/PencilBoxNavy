@@ -1162,7 +1162,19 @@ export class Board {
     this.loosePieces(flight, g, this.reduced ? 0 : time)
     this.comic(this.reduced ? null : flight, cam)
     this.flash(flight, cam)
-    this.particles(this.reduced ? null : flight)
+    const hop = flight?.rabbit
+    this.particles(
+      this.reduced
+        ? null
+        : hop && !flight.result
+          ? {
+              result: hop.first,
+              impactTime: hop.time,
+              elapsed: flight.elapsed,
+              target: g.boats[hop.first.victim],
+            }
+          : flight,
+    )
     const guide = document.getElementById('guide')
     const a = this.ghost
     const move = a?.mode === 'move' && a.effort > 0.08

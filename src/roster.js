@@ -129,7 +129,7 @@ export const AMMO = [
   {
     name: '小白兔',
     unlockAfter: 6,
-    desc: '随机跳一次，可造成二次伤害',
+    desc: '弹跳一次，两次落点各自结算伤害',
     speed: 0.97,
     hit: 0.76,
     size: [0.78, 0.46, 0.98],

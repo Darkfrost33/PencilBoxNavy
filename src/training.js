@@ -64,7 +64,7 @@ export function learn(g, r) {
     b = active(g)
   const along = (r.hit.x - t.x) * Math.cos(b.angle) - (r.hit.z - t.z) * Math.sin(b.angle)
   g.lastHint =
-    r.damage || r.lost || r.blocked
+    r.opening?.damage || r.damage || r.lost || r.blocked
       ? ''
       : r.part === 'cover'
         ? '被挡住了，试着再垫高或绕开'
