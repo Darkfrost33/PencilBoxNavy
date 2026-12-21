@@ -75,7 +75,18 @@ function moveGuard(plate, clock) {
 }
 // The lip acts as a detent. Only a sufficiently large off-centre impulse releases it.
 // Assess one scored contact. Each projectile's collision handler controls repeat hits.
-export function assess(boat, part, index, hit, velocity, range = 12, power = 0.5, shooter = null, j = 0) {
+export function assess(
+  boat,
+  part,
+  index,
+  hit,
+  velocity,
+  range = 12,
+  power = 0.5,
+  shooter = null,
+  j = 0,
+  damageScale = 1,
+) {
   const p = hit.y === undefined ? local(boat, hit) : deckLocal(boat, hit)
   const proximity = Math.min(
     ...workingGuns(boat).map((j) => Math.hypot(p.x - boat.guns[j], p.z + boat.d * 0.5 - 0.068)),
@@ -118,7 +129,7 @@ export function assess(boat, part, index, hit, velocity, range = 12, power = 0.5
   if (part !== 'desk') damage = Math.round(damage * boost)
   return {
     missDistance,
-    damage: Math.min(damage, boat.hp),
+    damage: Math.min(Math.round(damage * damageScale), boat.hp),
     text,
     part,
     index,
@@ -320,6 +331,7 @@ export class Flight {
               power,
               b,
               g.gun,
+              this.rabbit ? 0.52 : 1,
             ),
             victim: o.side,
           }))
@@ -338,7 +350,9 @@ export class Flight {
             return
           }
           detonate(r, victim)
+          const before = victim.shield
           applyBounce(g, { ...r })
+          if (victim.shield > before) this.newGuard = victim
           // Height and carry vary independently of the direction, with the same
           // release seed used by the camera probe and the other browser.
           this.rabbit = {
@@ -354,7 +368,6 @@ export class Flight {
           return
         }
         if (this.rabbit) {
-          r.damage = Math.round(r.damage * 0.52)
           r.slip = ''
           this.record(r, ball)
           return
@@ -520,6 +533,12 @@ export class Flight {
       if (this.rabbit && !this.rabbit.jumped) {
         const a = this.rabbit.heading
         this.rabbit.jumped = true
+        // Spare parts can grant a real shield between the two impacts.
+        if (this.newGuard) {
+          for (const plate of this.plates)
+            if (plate.boat === this.newGuard) plate.count = this.newGuard.shield
+          this.plates.push(makeGuard(this.world, this.newGuard, this.newGuard.shield - 1))
+        }
         const { speed, height } = this.rabbit
         this.ball.velocity.set(Math.cos(a) * speed, height, -Math.sin(a) * speed)
         this.ball.position.y += 0.15
