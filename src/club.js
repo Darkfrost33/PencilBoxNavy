@@ -124,7 +124,7 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
     const allowed = testing ? null : availableGear(s.cleared)
     const starter = !testing && !s.cleared
     panel.className = 'club'
-    panel.innerHTML = `<div class="clubHeading"><h2 id="panelTitle">${done ? '全班制霸！' : '课间挑战赛'}</h2><span>${testing ? '开发测试 · 不存档' : local ? '仅本次保留' : '已通关 ' + s.cleared + ' / 12'}</span></div>
+    panel.innerHTML = `<div class="clubHeading"><h2 id="panelTitle">${done ? '全班制霸！' : '课间挑战赛'}</h2><span>${__DEV__ && testing ? '开发测试 · 不存档' : local ? '仅本次保留' : '已通关 ' + s.cleared + ' / 12'}</span></div>
   <nav class="route">${ROUTE.map(({ pilot }, n) => `<button data-stage="${n}" aria-label="第${n + 1}关 ${CLASS[pilot].name}" title="${CLASS[pilot].name}" ${n > s.cleared ? 'disabled' : ''} aria-pressed="${level === n}">${portrait(pilot)}<small>${n < s.cleared ? '✓' : pad(n + 1)}</small></button>`).join('')}</nav>
   <div class="clubGrid">
    ${
@@ -156,7 +156,7 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
     ${starter ? `<div class="firstPrize">★　获胜解锁${prizeAt(1)}</div>` : `<button id="editGear"><span>${FLEET[s.hull].name} · ${AMMO[s.ammo].name}</span><b>${allowed?.ammo.length === 1 ? '更换笔盒' : '更改配装'}　›</b></button>`}
    </section>
   </div>
-  <div class="clubFoot"><button class="paper clubBack">${testing ? '控制台' : '主菜单'}</button>${done ? '<button id="albumEnd">★ 通关纪念画</button>' : ''}${s.cleared && !testing ? '<button id="restartRun">' + (confirm ? '确认清空进度' : '重新闯关') + '</button>' : ''}<button id="launchStage" class="primary">${level < s.cleared ? '重温本关' : '开始挑战'}　›</button></div>`
+  <div class="clubFoot"><button class="paper clubBack">${__DEV__ && testing ? '控制台' : '主菜单'}</button>${done ? '<button id="albumEnd">★ 通关纪念画</button>' : ''}${s.cleared && !testing ? '<button id="restartRun">' + (confirm ? '确认清空进度' : '重新闯关') + '</button>' : ''}<button id="launchStage" class="primary">${level < s.cleared ? '重温本关' : '开始挑战'}　›</button></div>`
     panel.querySelectorAll('[data-stage]').forEach(
       (b) =>
         (b.onclick = () => {

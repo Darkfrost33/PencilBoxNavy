@@ -248,7 +248,8 @@ function refresh() {
   ids.round.parentElement.title = mapFor(g).name
   ids.wind.hidden = !wind(g)
   ids.wind.textContent = wind(g) > 0 ? '↓　风吹向桌前' : '↑　风吹向桌后'
-  if (testing) ids.round.parentElement.dataset.test = stage === null ? '试射' : '测试 ' + (stage + 1)
+  if (__DEV__ && testing)
+    ids.round.parentElement.dataset.test = stage === null ? '试射' : '测试 ' + (stage + 1)
   else delete ids.round.parentElement.dataset.test
   let action =
     g.phase === 'charge' ? '蓄力' : g.phase === 'aim' ? '行动' : g.phase === 'over' ? '获胜' : '开炮'
@@ -790,7 +791,7 @@ function onEnd() {
     return
   }
   if (flight.relay) g.props[flight.relay.id].spent = true
-  if (testing && stage === null && flight.relay) {
+  if (__DEV__ && testing && stage === null && flight.relay) {
     burst.hidden = true
     openConsole()
     return
@@ -1007,7 +1008,7 @@ function back() {
     return
   }
   if (menu === 'developer') return goHome()
-  if (dialogBack === 'developer') return openConsole()
+  if (__DEV__ && dialogBack === 'developer') return openConsole()
   if (dialogBack === 'club') return show('club', testing ? 'developer' : 'home')
   if (dialogBack === 'home') goHome()
   else if (dialogBack) show(dialogBack)
@@ -1073,13 +1074,13 @@ function show(kind, origin = '', mode = cpu) {
         stage = index
         reset()
       },
-      testing ? openConsole : goHome,
+      __DEV__ && testing ? openConsole : goHome,
       testing,
       () => show('ending', 'club'),
     )
     return
   }
-  if (kind === 'developer') {
+  if (__DEV__ && kind === 'developer') {
     consolePanel()
     return
   }
@@ -1087,7 +1088,7 @@ function show(kind, origin = '', mode = cpu) {
     panel.className = 'graduation'
     panel.innerHTML =
       '<h2 id="panelTitle">全班制霸！</h2><div class="print"></div><footer>四年二班　·　课间十分钟 <strong>12 / 12</strong></footer><button class="primary" id="albumBack">' +
-      (origin === 'developer' ? '返回控制台' : '返回挑战赛') +
+      (__DEV__ && origin === 'developer' ? '返回控制台' : '返回挑战赛') +
       '</button>'
     panel.querySelector('.print').append(ids.graduation.content.cloneNode(true))
     panel.querySelector('#albumBack').onclick = back
@@ -1167,7 +1168,7 @@ function show(kind, origin = '', mode = cpu) {
     })
     if (window.chrome?.webview) action('切换全屏', () => window.chrome.webview.postMessage('fullscreen'))
     if (!duel) action('重新开始本局', reset)
-    if (testing) {
+    if (__DEV__ && testing) {
       if (stage !== null)
         action('测试本关胜利', () => {
           g.turn = 0
@@ -1238,7 +1239,7 @@ function show(kind, origin = '', mode = cpu) {
         },
         true,
       )
-    } else if (testing) {
+    } else if (__DEV__ && testing) {
       action('返回控制台', openConsole, true)
     } else {
       action('再来一局', reset, true)
@@ -1311,7 +1312,7 @@ function consolePanel() {
   )
   panel.scrollTop = 0
 }
-ids.developer.onclick = openConsole
+if (__DEV__) ids.developer.onclick = openConsole
 ids.homeLogo.append($('.logo').cloneNode(true))
 ids.intro.onclick = resume
 ids.arcade.onclick = () => show('club', 'home')
