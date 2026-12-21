@@ -86,10 +86,6 @@ export class Controls {
       b = active(g)
     const hit = this.board.hitTest(g.turn, e.clientX, e.clientY)
     const mode = hit?.gun !== undefined ? 'ruler' : hit ? 'move' : 'aim'
-    if (g.lesson && mode !== g.lesson.mode) {
-      this.feedback('本节练习 · ' + g.lesson.verb, 1.4)
-      return
-    }
     if (g.followUp && (mode !== 'ruler' || hit.gun < g.gun)) {
       this.feedback(g.bonus ? '补射只能调尺' : '请拖动第二把尺子', 1)
       return
@@ -164,7 +160,7 @@ export class Controls {
       mode === 'move'
         ? inSupply(g, action.pose)
           ? '领取' + g.supply.label
-          : Math.hypot(action.pose.x - g.start.x, action.pose.z - g.start.z) >= 2 && g.cpu && !g.lesson
+          : Math.hypot(action.pose.x - g.start.x, action.pose.z - g.start.z) >= 2 && g.cpu
             ? '机动避瞄'
             : '移动'
         : mode === 'aim'
@@ -203,7 +199,6 @@ export class Controls {
       this.feedback(a.issue + '，已取消', 0.9)
     } else if (a.cost > 1e-6 && accept(g, a)) {
       if (a.sprint) this.feedback('接力冲刺 · 行动力已返还', 1.4)
-      if (g.lesson) g.ap = a.from.ap
       this.history.push(a.from)
       this.board.travel(a)
       audio.play(a.mode === 'move' ? 'sail' : a.mode === 'ruler' ? 'click' : 'turn')

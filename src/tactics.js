@@ -42,6 +42,21 @@ export function cpuPlan(g, random = Math.random) {
     const dz = wind(g) * 0.5 * (Math.hypot(position.x - t.x, position.z - t.z) / 15) ** 2
     return bearing(position, { x: t.x, z: t.z - dz }, b.guns[g.gun]) + error
   }
+  if (map.orbit) {
+    const a = Math.atan2(b.z - t.z, b.x - t.x),
+      r = distance(g)
+    // Walk an arc in small legal chords, keeping enough AP to face the player.
+    for (const dir of [b.z < t.z ? 1 : -1, b.z < t.z ? -1 : 1]) {
+      const delta = dir * Math.min(0.56, (b.speed * 4.85) / r)
+      const orbit = { x: t.x, z: t.z, r, a, delta }
+      const step = (i) =>
+        choose({ dx: t.x + r * Math.cos(a + delta * i) - b.x, dz: t.z + r * Math.sin(a + delta * i) - b.z })
+      const end = step(1)
+      if ([0.25, 0.5, 0.75, 1].some((i) => step(i).issue)) continue
+      end.orbit = orbit
+      return { move: end, angle: rotation(end.pose) }
+    }
+  }
   if (level >= 2 && g.supply && random() < Math.min(0.9, 0.18 + level * 0.068)) {
     const pick = choose({ dx: g.supply.x - b.x, dz: g.supply.z - b.z })
     const trial = { ...g, ap: g.ap - pick.cost, boats: g.boats.map((o) => (o === b ? pick.pose : o)) }

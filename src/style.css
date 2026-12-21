@@ -460,9 +460,6 @@ kbd {
   bottom: 0;
   translate: 0 50%;
 }
-#pct {
-  font: 900 17px Arial;
-}
 #burst,
 #notice {
   position: absolute;

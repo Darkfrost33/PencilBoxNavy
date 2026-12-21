@@ -71,6 +71,29 @@ export const MAPS = [
     props: [pencil(-2.36, 2.5), gum(2.57, -2.06)],
   },
 ]
+// Level recipes extend a base board. Every object is expressed in desk units
+// and enters the same model, minimap, collision and path checks.
+const sceneryParts = {
+  dock: (x, z, w, d) => ({ x, z, w, d, h: 1.42, kind: 'dock' }),
+  board: (x, z, w = 4.45, d = 1.12, h = 3.54) => ({ kind: 'board', x, z, w, d, h }),
+  tower: (x, z, w = 2.06, h = 5.2) => ({ kind: 'tower', x, z, w, d: w, h }),
+  books,
+  pencil,
+  gum,
+  pad,
+}
+export function layout(id, recipe = {}) {
+  const base = MAPS[id]
+  const { place = [], ...options } = recipe
+  const map = { ...base, ...options, blocks: [...base.blocks], props: [...(base.props || [])] }
+  for (const [kind, ...args] of place) {
+    const part = sceneryParts[kind](...args)
+    if (kind === 'pad') map.hills = [...(map.hills || []), part]
+    else if (kind === 'pencil' || kind === 'gum') map.props.push(part)
+    else map.blocks.push(part)
+  }
+  return map
+}
 export function mapFor(g) {
   if (g.ground) return g.ground
   return MAPS[g.map] || MAPS[0]
@@ -139,8 +162,8 @@ export function setupGround(g) {
   return g
 }
 
-export function mapSketch(id, boats) {
-  const { gap, bridge, blocks, hills = [], props = [] } = MAPS[id]
+export function mapSketch(id, boats, ground = MAPS[id]) {
+  const { gap, bridge, blocks, hills = [], props = [] } = ground
   // Draw to the same scale across all maps. Heights show up as layered page contours.
   const mark = (o, kind, color, rx = 3, extra = '') =>
     '<rect class="' +
@@ -185,6 +208,7 @@ export function mapSketch(id, boats) {
       o,
       o.kind,
       {
+        dock: '#338699',
         board: '#225e52',
         fan: '#fc6541',
         books: '#42977d',
@@ -193,7 +217,7 @@ export function mapSketch(id, boats) {
         beam: '#ffda57',
       }[o.kind],
     )
-  if (MAPS[id].wind)
+  if (ground.wind)
     art +=
       '<path fill="none" stroke="#fdfae5" stroke-width="4" d="M-25 -20v32m-10 -10 10 10 10 -10M25 20v-32m-10 10 10 -10 10 10"/>'
   for (const o of props) art += mark(o, o.kind, '#fe5442', 3, 'stroke="#fff8d3" stroke-width="2"')
@@ -216,7 +240,7 @@ export function mapSketch(id, boats) {
   })
   return (
     '<svg class="miniMap" role="img" aria-label="' +
-    MAPS[id].name +
+    ground.name +
     '场地图" viewBox="-145 -92 290 184" stroke="#553c2b" stroke-width="1.6">' +
     art +
     '</svg>'

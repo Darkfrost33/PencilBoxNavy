@@ -28,8 +28,8 @@ export function attributes(step, pending, side, index) {
     const b = pending.ship?.(index) || outfit(FLEET[index], side, pilot)
     rows = [
       ['耐久', b.hp, 145, b.hp],
-      ['转向', b.turn, 58, +b.turn.toFixed(1) + '°'],
-      ['移动', b.speed, 1.55, +(b.speed * 5).toFixed(1) + 'cm'],
+      ['每点转向', b.turn, 58, +b.turn.toFixed(1) + '°'],
+      ['每点移动', b.speed, 1.55, +(b.speed * 5).toFixed(1) + 'cm'],
       ['每回合', b.guns.length, 2, b.guns.length + ' 炮'],
     ]
   }
@@ -41,6 +41,7 @@ export function attributes(step, pending, side, index) {
           `<div><span>${name}</span><i><em style="width:${Math.min(100, (100 * value) / max)}%"></em></i><b>${label}</b></div>`,
       )
       .join('') +
-    '</div>'
+    '</div>' +
+    (step === 1 ? '<small class="apNote">移动、转向、调尺共用 6 点体力</small>' : '')
   )
 }

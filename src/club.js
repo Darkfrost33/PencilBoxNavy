@@ -1,7 +1,7 @@
 import { ROUTE, STATS, balance, unlocked, schoolMatch, saveSeason, rookie } from './season.js'
 import { AMMO, CLASS, HERO, portrait, expression } from './roster.js'
 import { FLEET } from './game.js'
-import { MAPS, mapSketch } from './grounds.js'
+import { mapFor, mapSketch } from './grounds.js'
 import { choose } from './menus.js'
 import * as audio from './sound.js'
 
@@ -58,8 +58,8 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
   function draw() {
     const opponent = ROUTE[level],
       rival = CLASS[opponent.pilot],
-      map = MAPS[opponent.map]
-    const lineup = schoolMatch(s, level),
+      lineup = schoolMatch(s, level),
+      map = mapFor(lineup),
       hero = lineup.boats[0]
     const done = s.cleared === ROUTE.length,
       pts = balance(s)
@@ -119,12 +119,13 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
   <div class="clubGrid">
    <section class="logbook">
     <div class="clubPerson">${done ? expression(14) : portrait(HERO)}<div><b>小船长</b><small>${s.cleared ? '可分配 ' + pts + ' 点' : '初始属性 · 无加成'}</small></div></div>
-    <div class="points">${STATS.map(([title, step], i) => `<div><span>${title}</span><strong>${actual[i]}</strong><button data-minus="${i}" aria-label="收回${title}" ${s.levels[i] ? '' : 'disabled'}>−</button><div class="rank">${[0, 1, 2, 3, 4].map((j) => '<i class="' + (j < s.levels[i] ? 'on' : '') + '"></i>').join('')}</div><button data-plus="${i}" aria-label="增加${title}" title="每点${step}" ${pts && s.levels[i] < 5 ? '' : 'disabled'}>+</button></div>`).join('')}</div>
+    <small class="apNote">移动、转向、调尺共用 6 点体力</small>
+    <div class="points">${STATS.map(([title, step], i) => `<div><span>${title}</span><strong>${actual[i]}</strong><button data-minus="${i}" aria-label="收回${title}" ${s.levels[i] ? '' : 'disabled'}>−</button><div class="rank">${[0, 1, 2, 3, 4].map((j) => '<i class="' + (j < s.levels[i] ? 'on' : '') + '"></i>').join('')}</div><button data-plus="${i}" aria-label="增加${title}" title="${i < 2 ? '每次升级' : '花 1 体力的' + (i === 2 ? '移动距离' : '转向角度')}${step}" ${pts && s.levels[i] < 5 ? '' : 'disabled'}>+</button></div>`).join('')}</div>
     <button id="slot" ${s.cleared ? '' : 'disabled'}>${traitCard(s.trait)}${s.cleared ? '›' : ''}</button>
    </section>
    <section class="matchCard">
     <div class="clubPerson" title="${rival.trait} · ${rival.desc}">${portrait(opponent.pilot)}<div><b>${rival.name}</b><small>${FLEET[opponent.hull].name} · ${AMMO[opponent.ammo].name}</small></div><em>第 ${pad(level + 1)} 关</em></div>
-    <div class="tactic">${mapSketch(opponent.map, lineup.boats)}<div><b>${map.name}</b><small>${map.hint}</small></div></div>
+    <div class="tactic">${mapSketch(opponent.map, lineup.boats, map)}<div><b>${map.name}</b><small>${map.hint}</small></div></div>
     <button id="editGear"><span>${FLEET[s.hull].name} · ${AMMO[s.ammo].name}</span><b>更改配装　›</b></button>
    </section>
   </div>

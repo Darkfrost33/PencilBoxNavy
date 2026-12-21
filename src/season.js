@@ -1,13 +1,43 @@
-import { setupGround } from './grounds.js'
+import { setupGround, layout } from './grounds.js'
 import { createMatch, prepareTurn, RAD, FLEET } from './game.js'
 import { CLASS, AMMO, HERO } from './roster.js'
 
+const chapters = [
+  {
+    name: '粉笔码头',
+    hint: '从码头的开口驶出，再试试蓄力',
+    exit: 0.72,
+    place: [
+      ['dock', -3.35, 4.15, 1.2, 5.1],
+      ['dock', -8.15, 6.85, 10.8, 1.07],
+      ['dock', -12.95, 4.15, 1.2, 5.1],
+    ],
+  },
+  {
+    name: '弯道追逐',
+    hint: '飞燕会绕行，点红船跟上她的方向',
+    orbit: true,
+    place: [
+      ['tower', 0, -5.68],
+      ['books', 0.3, 5.92, 1.76, 3, 2.82],
+    ],
+  },
+  {
+    name: '隔桌远射',
+    hint: '隔着桌缝，试着把尺子推回去',
+    long: true,
+    place: [
+      ['pencil', -4.5, 5.54],
+      ['gum', 4.72, -5.1],
+    ],
+  },
+]
 // Each classmate is faced once, followed by the two teachers.
 export const ROUTE = [
   // pilot, hull, eraser, battlefield, opening distance from centre, two lanes, two headings
-  [9, 2, 0, 0, 7.92, 2.87, -3.28, 25, 205],
-  [4, 0, 2, 0, 6.62, 1, -1.95, 5, 180],
-  [5, 2, 2, 1, 9.42, 2.26, -2.26, 18, 204],
+  [9, 2, 0, 0, 8.65, 3.43, 0, 0, 180],
+  [4, 0, 2, 0, 6.72, 0, -2.16, -21, 188],
+  [5, 2, 2, 1, 10.25, 0, 0, 0, 180],
   [1, 1, 0, 1, 7.65, 0.22, -1.42, 14, 175],
   [6, 0, 2, 2, 8.38, 2.73, -2.37, 22, 204],
   [8, 3, 0, 2, 7.36, 2.11, -0.57, 15, 182],
@@ -31,8 +61,8 @@ export const ROUTE = [
 export const STATS = [
   ['耐久', '+6'],
   ['直击', '+5%'],
-  ['移动', '+8%'],
-  ['转向', '+10%'],
+  ['每点移动', '+8%'],
+  ['每点转向', '+10%'],
 ]
 const key = 'pencilbox.arcade.v1'
 export function rookie() {
@@ -88,9 +118,11 @@ export function schoolMatch(s, stage = s.cleared) {
   const rival = ROUTE[stage]
   const g = createMatch([s.hull, rival.hull], true, [HERO, rival.pilot], [s.ammo, rival.ammo], rival.map)
   g.stage = stage
+  if (chapters[stage]) g.ground = layout(rival.map, chapters[stage])
   const [hero, foe] = g.boats
   Object.assign(hero, { x: -rival.span, z: rival.left, angle: rival.bearing * RAD })
   Object.assign(foe, { x: rival.span, z: rival.right, angle: rival.enemy * RAD })
+  if (g.ground?.long) hero.extensions.fill(0.94)
   const [life, hit, movement, turn] = s.levels
   const perk = (hero.perk = { ...CLASS[s.trait], name: '小船长', role: '挑战者' })
   hero.shield = perk.skill === 'vip'

@@ -1141,7 +1141,7 @@ svg.miniMap {
   gap: 0.12em;
 }
 .homeLinks #rules,
-.homeLinks #train {
+.homeLinks #online {
   width: auto;
   flex: 1;
   font-size: clamp(13px, 0.187em, 22px);
@@ -1149,44 +1149,17 @@ svg.miniMap {
   padding: 0 0 0.14em;
   white-space: nowrap;
 }
-#train {
-  color: #215568;
-  background: #ffdf79;
-}
-#panel.lessons {
-  width: min(92vw, 485px);
-}
-#panel.lessons [data-lesson] {
-  display: grid;
-  justify-content: stretch;
-  grid-template-columns: 2.4em 1fr 3.2em 1.4em;
-  align-items: center;
-  text-align: left;
-  padding-inline: 0.85em;
-}
-.lessons small {
-  color: #98652f;
-  font-size: 0.82em;
-}
-.lessons em {
-  color: #117563;
-  font-size: 1.37em;
+.apNote {
+  font-size: 0.83em;
+  color: #785431;
   text-align: center;
+  line-height: 1.4;
 }
-.lessons b {
-  color: #2079bf;
-  font-weight: 900;
-}
-.practice :is(#labels, #ammo, #rig, .energy, .divider, .number) {
-  display: none;
-}
-.practice .dock {
-  width: auto;
-  display: flex;
-  gap: 1em;
-}
-.practice #controls .trigger {
-  width: auto;
+.logbook .apNote {
+  display: block;
+  margin: 0.48em 0 0.12em;
+  border-top: 1px dashed #bf9663;
+  padding-top: 0.32em;
 }
 #coach,
 #coachPoint,
@@ -1220,7 +1193,7 @@ svg.miniMap {
   white-space: nowrap;
 }
 #game:has(#notice.show) #coach,
-.practice:has(#fire.charging) #coach {
+#game:has(#fire.charging) #coach {
   visibility: hidden;
 }
 #harbor,

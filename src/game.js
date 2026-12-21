@@ -87,7 +87,12 @@ export function prepareTurn(g) {
   g.start = { x: b.x, z: b.z }
   g.supply = null
   b.sprinted = false
-  if (g.lesson || g.round < (b.resupply || 1) || (b.shield && b.hp === b.max)) return g
+  if (
+    (g.ground?.exit !== undefined && g.round === 1) ||
+    g.round < (b.resupply || 1) ||
+    (b.shield && b.hp === b.max)
+  )
+    return g
   const repair = b.hp < b.max && (b.shield || b.lastPickup === 'shield' || b.hp <= b.max * 0.48)
   const sign = b.side ? -1 : 1
   const away = b.z > 2 ? -1 : 1
