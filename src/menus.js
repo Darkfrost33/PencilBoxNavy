@@ -22,7 +22,7 @@ const ammoTips = ['射程和威力均衡', '射程短，直击更疼', '飞得�
 function info(pending, side, stage, index) {
   const hero = steps[stage].list[index]
   if (stage === 0)
-    return { name: hero.name, tag: hero.role, detail: hero.desc, tip: hero.trait + ' · ' + hero.desc }
+    return { name: hero.name, tag: hero.role, detail: '自动技能', tip: hero.trait + ' · ' + hero.desc }
   if (stage === 1) {
     const hull = pending.ship?.(index) || outfit(hero, side, pending.pilots[side])
     return {

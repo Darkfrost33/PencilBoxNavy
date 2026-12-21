@@ -93,10 +93,11 @@ export function schoolMatch(s, stage = s.cleared) {
   Object.assign(foe, { x: rival.span, z: rival.right, angle: rival.enemy * RAD })
   const [life, hit, movement, turn] = s.levels
   const perk = (hero.perk = { ...CLASS[s.trait], name: '小船长', role: '挑战者' })
-  hero.hp = hero.max = hero.hp + (perk.hp || 0) + life * 6
-  hero.speed *= (1 + movement * 0.08) * (perk.stride || 1)
-  hero.turn *= (1 + turn * 0.1) * (perk.steering || 1)
-  perk.hit = (perk.hit || 1) * (1 + hit * 0.05)
+  hero.shield = perk.skill === 'vip'
+  hero.hp = hero.max = hero.hp + life * 6
+  hero.speed *= 1 + movement * 0.08
+  hero.turn *= 1 + turn * 0.1
+  perk.hit = 1 + hit * 0.05
   // Later opponents are a little tougher; accuracy improves separately.
   foe.hp = foe.max = foe.hp + Math.floor(stage / 3) * 5
   return prepareTurn(setupGround(g))

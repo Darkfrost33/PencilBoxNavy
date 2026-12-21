@@ -907,7 +907,7 @@ export class Board {
         const arm = lever(b, j)
         adjust(arm)
         const fire = current && j === g.gun
-        const tipped = !current && flight?.fallen && flight.result.index === j
+        const tipped = !current && flight?.fallen && !flight.result.rescued && flight.result.index === j
         support.visible = !b.disabled.includes(j)
         fulcrum.visible = !!tipped || support.visible
         if (tipped) {

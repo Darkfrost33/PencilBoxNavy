@@ -1055,6 +1055,7 @@ svg.miniMap {
   display: none;
 }
 #supply b,
+.label.painted::before,
 .label.shielded::before {
   background: #166b71;
   color: #fffae0;
@@ -1118,4 +1119,19 @@ svg.miniMap {
   top: -10px;
   font-size: 12px;
   padding: 3px 6px;
+}
+.label.painted::before {
+  content: '颜料';
+  position: absolute;
+  right: -14px;
+  top: -10px;
+  font-size: 12px;
+  padding: 3px 6px;
+  background: #ad4775;
+}
+#supply i {
+  position: relative;
+}
+#supply i::before {
+  inset: 14%;
 }

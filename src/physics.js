@@ -64,8 +64,7 @@ export function assess(boat, part, index, hit, velocity, range = 12, power = 0.5
     torque =
       (speed + 0.11 * Math.hypot(velocity.x, velocity.z)) *
       (leverage + 0.23 * Math.min(1, Math.abs(across) / RW))
-    if (torque > (along > 0 ? 7.55 : 9.18) * (boat.perk?.steady || 1) && Math.abs(along) > 0.42)
-      slip = along > 0 ? 'in' : 'out'
+    if (torque > (along > 0 ? 7.55 : 9.18) && Math.abs(along) > 0.42) slip = along > 0 ? 'in' : 'out'
     damage = 29 + Math.round(clamp(torque, 0, 9))
     text = '命中尺子'
   } else if (part === 'hull') {
@@ -77,14 +76,13 @@ export function assess(boat, part, index, hit, velocity, range = 12, power = 0.5
       Math.max(Math.abs(p.x - lidSide(boat) * extra * 0.5) - (boat.w + extra) * 0.5, 0),
       Math.max(Math.abs(p.z) - boat.d * 0.5, 0),
     )
-    const reach = 1.35 * (shooter?.perk?.splash || 1) * (shooter ? loadAt(shooter, j).splash || 1 : 1)
+    const reach = 1.35 * (shooter ? loadAt(shooter, j).splash || 1 : 1)
     if (missDistance < reach) {
       damage = Math.round(2 + 10 * (1 - missDistance / reach))
       text = '擦边'
     }
   }
-  const boost =
-    multiplier(range, power) * (shooter ? shotBonus(shooter, j, power) : 1) * (boat.perk?.guard || 1)
+  const boost = multiplier(range, power) * (shooter ? shotBonus(shooter, j, power) : 1)
   if (part !== 'desk') damage = Math.round(damage * boost)
   return {
     missDistance,
@@ -143,7 +141,8 @@ export class Flight {
           'desk'
       rigid(world, { x: 0, y: -3.31, z: 0 }, new Quaternion(), [300, 0.52, 300]).part = 'gap'
     } else rigid(world, { x: 0, y: -0.26, z: 0 }, new Quaternion(), [300, 0.52, 300]).part = 'desk'
-    for (const { x, z, w, d, h, base = 0 } of blocks)
+    this.pierce = b.perk.skill === 'pierce' && power >= 0.7 && blocks.length > 0
+    for (const { x, z, w, d, h, base = 0 } of this.pierce ? [] : blocks)
       rigid(world, { x, y: base + h / 2, z }, new Quaternion(), [w, h, d]).part = 'cover'
     // Use a floor, four sides and a hinged lid, leaving the well open for the lever.
     const mountRotation = (boat, tilt = 0, turn = 0) => {
@@ -218,7 +217,23 @@ export class Flight {
         }
         return
       }
-      this.result = assess(t, body.part, body.index, hit, ball.velocity, distance(g), power, b, g.gun)
+      const contactResult = assess(t, body.part, body.index, hit, ball.velocity, distance(g), power, b, g.gun)
+      if (
+        b.perk.skill === 'skip' &&
+        !this.skipped &&
+        body.part === 'desk' &&
+        !contactResult.damage &&
+        ball.velocity.y < 0
+      ) {
+        const dx = t.x - hit.x,
+          dz = t.z - hit.z
+        if (dx * ball.velocity.x + dz * ball.velocity.z > 0) {
+          this.skipVelocity = ball.velocity.clone()
+          this.skipped = true
+          return
+        }
+      }
+      this.result = contactResult
       this.impactTime = this.elapsed + step
     })
     this.wind = wind(g)
@@ -249,7 +264,7 @@ export class Flight {
   }
   scoreProp(hit, speed) {
     const kind = this.relay.body.prop.kind === 'pencil' ? '铅笔' : '橡皮'
-    const damage = speed > 1.5 ? Math.round((19 + speed * 2.35) * (this.target.perk?.guard || 1)) : 0
+    const damage = speed > 1.5 ? Math.round(19 + speed * 2.35) : 0
     this.impactTime = this.elapsed + step
     this.result = {
       part: 'relay',
@@ -298,6 +313,8 @@ export class Flight {
       this.result.fall = ''
       this.result.damage = 0
       this.result.text = this.result.index ? '右炮损毁' : '左炮损毁'
+    } else if (this.result.fall && b.perk.skill === 'bookmark' && !b.spent) {
+      Object.assign(this.result, { rescued: true, fall: '', damage: 0, text: '救命书签！' })
     } else if (this.result.fall) {
       this.result.damage = b.hp
       this.result.text = onDesk ? '尺子飞出船外' : '尺子跌入盒内'
@@ -312,6 +329,12 @@ export class Flight {
     while (this.acc >= step) {
       if (this.wind && !this.result && !this.relay) this.ball.force.z = this.ball.mass * this.wind
       this.world.step(step)
+      if (this.skipVelocity) {
+        const v = this.skipVelocity
+        this.ball.velocity.set(v.x * 0.74, clamp(-v.y * 0.52, 2.9, 4.4), v.z * 0.74)
+        this.ball.position.y += 0.055
+        this.skipVelocity = null
+      }
       this.acc -= step
       this.elapsed += step
       if (this.relay && !this.result) {
@@ -324,6 +347,10 @@ export class Flight {
         this.settled = true
         if (this.result.damage && this.target.shield) {
           Object.assign(this.result, { blocked: true, damage: 0, slip: '', text: '护盾挡住了！' })
+        }
+        if (this.result.damage && this.target.painted) {
+          this.result.damage = Math.min(this.target.hp, this.result.damage + 18)
+          this.result.text = '颜料引爆！'
         }
         if (this.result.slip) this.release()
         // Soft rubber loses most of its energy on impact.
@@ -356,7 +383,7 @@ export function launch(g, power, enable = true, random = Math.random) {
   let r
   for (let i = 0; i < 115 && !r; i++) r = probe.tick(0.05)
   if (!r || r.part === 'cover' || r.part === 'gap') return f
-  const heavy = !!r.lost || !!r.fall || r.damage >= HEAVY || r.damage >= target(g).hp
+  const heavy = !!r.rescued || !!r.lost || !!r.fall || r.damage >= HEAVY || r.damage >= target(g).hp
   const chance = heavy
     ? 1
     : r.part === 'relay' && r.damage

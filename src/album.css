@@ -482,3 +482,47 @@
     display: none;
   }
 }
+.skillCard {
+  width: 96%;
+  text-align: center;
+  padding: 1.35em 0.7em;
+  border-block: 2px dashed #ad8049a1;
+  background: repeating-linear-gradient(0deg, #fff9e7 0 calc(1.65em - 1px), #c6dada 1.65em);
+}
+.skillCard small {
+  display: inline-block;
+  background: var(--accent);
+  color: #fff8da;
+  border: 2px solid var(--ink);
+  padding: 0.18em 0.7em;
+  border-radius: 1em;
+}
+.skillCard strong {
+  display: block;
+  margin: 0.47em 0 0.28em;
+  font-size: 1.65em;
+  color: var(--ink);
+  letter-spacing: 0.07em;
+}
+.skillCard p {
+  font-size: 1.02em;
+  line-height: 1.55;
+  margin: 0 auto;
+  max-width: 14em;
+  text-wrap: balance;
+}
+@media (max-height: 540px), (max-aspect-ratio: 106/100) {
+  .skillCard {
+    padding: 0.45em;
+  }
+  .skillCard strong {
+    font-size: 1.28em;
+    margin: 0.16em 0;
+  }
+  .skillCard p {
+    font-size: 0.92em;
+  }
+  #panel[data-step='pilots'] .perk {
+    display: none;
+  }
+}

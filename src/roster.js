@@ -1,17 +1,101 @@
 // Portrait order follows the four columns of the illustrated class photo.
 export const CLASS = [
-  { name: '林晓晴', role: '班长', trait: '稳扎稳打', desc: '蓄力条慢 15%', pace: 1 / 0.85 },
-  { name: '王小满', role: '小胖墩', trait: '大力出奇迹', desc: '直击伤害 +12%', hit: 1.12 },
-  { name: '皮小川', role: '捣蛋鬼', trait: '转弯高手', desc: '每点转角 +30%', steering: 1.3 },
-  { name: '顾子豪', role: '小少爷', trait: '文具豪装', desc: '初始耐久 +15', hp: 15 },
-  { name: '赵飞燕', role: '体育委员', trait: '短跑健将', desc: '每点移动 +25%', stride: 1.25 },
-  { name: '邱小博', role: '数学课代表', trait: '算准距离', desc: '初速度 +7%', launch: 1.07 },
-  { name: '沈彩虹', role: '美术委员', trait: '巧手捏泥', desc: '可塑球直击 +25%', clay: 1.25 },
-  { name: '石磊', role: '棒球小子', trait: '全力一击', desc: '蓄力过八成，直击 +22%', smash: 1.22 },
-  { name: '许安安', role: '图书管理员', trait: '细心收纳', desc: '尺子抗震 +20%', steady: 1.2 },
-  { name: '陈豆豆', role: '弹珠大王', trait: '擦边好手', desc: '擦边范围 +45%', splash: 1.45 },
-  { name: '周老师', role: '科学老师', trait: '杠杆原理', desc: '伸尺过半，直击 +17%', leverage: 1.17 },
-  { name: '严主任', role: '教导主任', trait: '铁面无私', desc: '受到直击伤害 −10%', guard: 0.9 },
+  {
+    name: '林晓晴',
+    role: '班长',
+    trait: '重写一遍',
+    desc: '首次落空，可原地补射一次',
+    skill: 'retry',
+    when: '每局一次',
+  },
+  {
+    name: '王小满',
+    role: '小胖墩',
+    trait: '课间加餐',
+    desc: '耐久首次降到一半时回复 25 点',
+    skill: 'snack',
+    when: '每局一次',
+  },
+  {
+    name: '皮小川',
+    role: '捣蛋鬼',
+    trait: '恶作剧',
+    desc: '直接命中，把对手尺子推回盒内',
+    skill: 'prank',
+    when: '直击触发',
+  },
+  {
+    name: '顾子豪',
+    role: '小少爷',
+    trait: '限量护套',
+    desc: '开局自带一枚护盾',
+    skill: 'vip',
+    when: '开场生效',
+  },
+  {
+    name: '赵飞燕',
+    role: '体育委员',
+    trait: '接力冲刺',
+    desc: '每回合首次移动满 10 厘米退还消耗',
+    skill: 'sprint',
+    when: '每回合一次',
+  },
+  {
+    name: '邱小博',
+    role: '数学课代表',
+    trait: '记住刻度',
+    desc: '蓄力经过上次力度时停一拍',
+    skill: 'memory',
+    when: '第二炮起',
+  },
+  {
+    name: '沈彩虹',
+    role: '美术委员',
+    trait: '颜料炸弹',
+    desc: '命中涂色，下次命中引爆 18 点',
+    skill: 'paint',
+    when: '交替触发',
+  },
+  {
+    name: '石磊',
+    role: '棒球小子',
+    trait: '全垒打',
+    desc: '七成力起，橡皮能穿过掩体',
+    skill: 'pierce',
+    when: '强力发射',
+  },
+  {
+    name: '许安安',
+    role: '图书管理员',
+    trait: '救命书签',
+    desc: '最后一把尺首次掉落时救回',
+    skill: 'bookmark',
+    when: '每局一次',
+  },
+  {
+    name: '陈豆豆',
+    role: '弹珠大王',
+    trait: '水漂高手',
+    desc: '打短了会在桌上再跳一下',
+    skill: 'skip',
+    when: '落桌触发',
+  },
+  {
+    name: '周老师',
+    role: '科学老师',
+    trait: '弹簧实验',
+    desc: '伸尺到底直击，可原位补射一次',
+    skill: 'spring',
+    when: '每局一次',
+  },
+  {
+    name: '严主任',
+    role: '教导主任',
+    trait: '没收直尺',
+    desc: '直击后，封住对手下回合调尺',
+    skill: 'detention',
+    when: '直击触发',
+  },
 ]
 export const AMMO = [
   { name: '方块橡皮', desc: '标准射程，威力均衡', speed: 1, hit: 1, size: [0.73, 0.42, 0.73], mass: 0.035 },
@@ -57,7 +141,7 @@ export const portrait = (i) =>
     : '<i aria-hidden="true" class="face" style="--col:' + (i % 4) + ';--row:' + Math.floor(i / 4) + '"></i>'
 export function outfit(spec, side, pilot = 0, ammo = 0) {
   const perk = pilot === HERO ? { name: '小船长', role: '挑战者' } : CLASS[pilot]
-  const hp = spec.hp + (perk.hp || 0)
+  const hp = spec.hp
   return {
     ...spec,
     pilot,
@@ -66,8 +150,7 @@ export function outfit(spec, side, pilot = 0, ammo = 0) {
     side,
     hp,
     max: hp,
-    speed: spec.speed * (perk.stride || 1),
-    turn: spec.turn * (perk.steering || 1),
+    shield: perk.skill === 'vip',
     extensions: spec.guns.map(() => 0.5),
     shims: spec.guns.map(() => 0),
     loads: spec.guns.map(() => ammo),
@@ -75,15 +158,6 @@ export function outfit(spec, side, pilot = 0, ammo = 0) {
 }
 export const loadAt = (b, j = 0) => AMMO[b.loads?.[j] ?? 0]
 export const slideAt = (b, j = 0) => b.extensions?.[j] ?? 0.5
-export function shotBonus(b, j, p) {
-  const perk = b.perk || {},
-    ext = slideAt(b, j)
-  return (
-    loadAt(b, j).hit *
-    (0.77 + 0.52 * ext) *
-    (perk.hit || 1) *
-    (b.loads?.[j] === 2 ? perk.clay || 1 : 1) *
-    (p >= 0.8 ? perk.smash || 1 : 1) *
-    (ext > 0.5 ? perk.leverage || 1 : 1)
-  )
+export function shotBonus(b, j) {
+  return loadAt(b, j).hit * (0.77 + 0.52 * slideAt(b, j)) * (b.perk?.hit || 1)
 }

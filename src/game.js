@@ -86,6 +86,7 @@ export function prepareTurn(g) {
   const b = active(g)
   g.start = { x: b.x, z: b.z }
   g.supply = null
+  b.sprinted = false
   if (g.lesson || g.round < (b.resupply || 1) || (b.shield && b.hp === b.max)) return g
   const repair = b.hp < b.max && (b.shield || b.lastPickup === 'shield' || b.hp <= b.max * 0.48)
   const sign = b.side ? -1 : 1
@@ -144,16 +145,57 @@ export function applyImpact(g, result) {
   if (result.blocked) t.shield = false
   if (result.lost) t.disabled.push(result.index)
   t.hp -= result.damage
+  const b = active(g)
+  const effect = (boat, msg) => {
+    result.skill = boat.perk.trait + ' · ' + msg
+  }
+  if (result.rescued) {
+    t.spent = true
+    effect(t, '尺子已救回')
+  }
+  if (!t.hp) return
+  const direct = result.damage > 0 && ['hull', 'ruler'].includes(result.part)
+  if (direct && b.perk.skill === 'prank') {
+    for (const j of workingGuns(t)) t.extensions[j] = 0
+    effect(b, '对手已收尺')
+  }
+  if (direct && b.perk.skill === 'detention') {
+    t.detained = true
+    effect(b, '下回合不能调尺')
+  }
+  if (result.damage && b.perk.skill === 'paint') {
+    t.painted = !t.painted
+    effect(b, t.painted ? '已上色' : '引爆！')
+  }
+  if (
+    !b.spent &&
+    ((b.perk.skill === 'retry' && !result.damage && !result.blocked && !result.lost) ||
+      (b.perk.skill === 'spring' && b.extensions[g.gun] >= 0.99 && direct))
+  ) {
+    b.spent = true
+    g.repeat = true
+    effect(b, '获得补射')
+  }
+  if (result.damage && t.perk.skill === 'snack' && !t.spent && t.hp <= t.max / 2) {
+    const heal = Math.min(25, t.max - t.hp)
+    t.hp += heal
+    t.spent = true
+    result.heal = heal
+    effect(t, '耐久 +' + heal)
+  }
 }
 export function finishShot(g) {
   if (target(g).hp <= 0) {
     g.phase = 'over'
     return
   }
-  const next = workingGuns(active(g)).find((j) => j > g.gun)
+  g.bonus = !!g.repeat
+  g.repeat = false
+  const next = g.bonus ? g.gun : workingGuns(active(g)).find((j) => j > g.gun)
   g.followUp = next !== undefined
   if (g.followUp) g.gun = next
   else {
+    active(g).detained = false
     g.turn = 1 - g.turn
     g.gun = workingGuns(active(g))[0]
     if (!g.turn) g.round++
@@ -233,7 +275,8 @@ export function propose(g, mode, { dx = 0, dz = 0, angle = 0, gun = g.gun, value
     issue = ''
   if (g.phase !== 'aim') issue = '暂时不能操作'
   if (mode === 'ruler') {
-    if (b.disabled.includes(gun)) issue = '炮台已损毁'
+    if (b.detained) issue = '本回合禁止调尺'
+    else if (b.disabled.includes(gun)) issue = '炮台已损毁'
     else if (!Number.isInteger(gun) || gun < g.gun || gun >= b.guns.length) issue = '这把尺子已发射'
     else {
       pose.extensions[gun] = clamp(value, 0, 1)
@@ -264,14 +307,16 @@ export function propose(g, mode, { dx = 0, dz = 0, angle = 0, gun = g.gun, value
     }
   }
   seatBoat(pose, mapFor(g))
-  return { mode, gun, side: g.turn, pose, cost, issue, from }
+  const sprint = mode === 'move' && b.perk.skill === 'sprint' && !b.sprinted && Math.hypot(dx, dz) >= 2
+  return { mode, sprint, gun, side: g.turn, pose, cost, issue, from }
 }
 export function accept(g, action) {
   if (action.issue || g.phase !== 'aim' || action.side !== g.turn || action.cost > g.ap + 1e-7) return false
   const { x, z, angle, extensions } = action.pose
   Object.assign(active(g), { x, z, angle, extensions: [...extensions] })
   seatBoat(active(g), mapFor(g))
-  g.ap = Math.max(0, g.ap - action.cost)
+  if (action.sprint) active(g).sprinted = true
+  else g.ap = Math.max(0, g.ap - action.cost)
   if (g.ap < 1e-6) g.ap = 0
   return true
 }
@@ -361,11 +406,12 @@ export function legal(b, other, ground = { blocks: [] }, props = ground.props ||
 }
 export function snapshot(g) {
   const { x, z, angle, extensions } = active(g)
-  return { x, z, y: active(g).y, angle, extensions: [...extensions], ap: g.ap }
+  return { x, z, y: active(g).y, angle, extensions: [...extensions], sprinted: active(g).sprinted, ap: g.ap }
 }
 export function restore(g, s) {
   Object.assign(active(g), { x: s.x, z: s.z, angle: s.angle, extensions: [...s.extensions] })
   seatBoat(active(g), mapFor(g))
+  active(g).sprinted = s.sprinted
   g.ap = s.ap
 }
 export function bearing(from, dest, offset) {
@@ -375,10 +421,16 @@ export function bearing(from, dest, offset) {
   return Math.atan2(Math.sin(heading - from.angle), Math.cos(heading - from.angle))
 }
 export function gauge(time, b) {
-  return 1 - Math.abs(((time / (1.52 * (b?.perk?.pace || 1))) % 2) - 1)
+  const rise = 1.52
+  const memory = b?.perk?.skill === 'memory' && Number.isFinite(b.lastPower)
+  const pause = memory ? 0.32 : 0
+  const phase = rise + pause - Math.abs((time % (2 * (rise + pause))) - (rise + pause))
+  if (!memory) return phase / rise
+  const stop = b.lastPower * rise
+  return (phase < stop ? phase : Math.max(stop, phase - pause)) / rise
 }
 export function velocity(power, b, j = 0) {
-  const factor = b ? (1.2 - 0.4 * slideAt(b, j)) * loadAt(b, j).speed * (b.perk?.launch || 1) : 1
+  const factor = b ? (1.2 - 0.4 * slideAt(b, j)) * loadAt(b, j).speed : 1
   // Rotate the launch vector by the actual change of slope, preserving
   // kinetic energy. Raising the support also changes the release position.
   const flat = (2.6 + 18.7 * power) * factor,

@@ -221,7 +221,9 @@ function refresh() {
   let action =
     g.phase === 'charge' ? '蓄力' : g.phase === 'aim' ? '行动' : g.phase === 'over' ? '获胜' : '开炮'
   ids.turnText.textContent =
-    side + action + (b.disabled.length ? ' 单炮' : b.guns.length > 1 ? ' ' + (g.gun + 1) + '/2' : '')
+    side +
+    (g.bonus ? '补射' : action) +
+    (b.disabled.length ? ' 单炮' : b.guns.length > 1 ? ' ' + (g.gun + 1) + '/2' : '')
   fire.disabled = !!board.voyage || robot || !['aim', 'charge'].includes(g.phase)
   fire.classList.toggle('charging', g.phase === 'charge' && !robot)
   fire.querySelector('strong').textContent = board.voyage
@@ -246,6 +248,10 @@ function refresh() {
     o.querySelector('.hp div').style.width = (a.hp / a.max) * 100 + '%'
     if (healthTween?.index !== i) o.querySelector('.hp em').style.width = (a.hp / a.max) * 100 + '%'
     o.classList.toggle('shielded', !!a.shield)
+    o.classList.toggle('painted', !!a.painted && !a.shield)
+    o.title = [a.perk.trait, a.perk.desc, a.spent ? '已使用' : '', a.detained ? '本回合禁止调尺' : '']
+      .filter(Boolean)
+      .join(' · ')
     o.classList.toggle('danger', a.hp > 0 && a.hp <= a.max * 0.28)
     o.setAttribute('aria-label', sides[i] + a.name + ' 耐久 ' + a.hp + ' / ' + a.max)
   }
@@ -328,6 +334,7 @@ function meter(p) {
   ids.tip.style.bottom = p * 100 + '%'
 }
 function shoot(p) {
+  active(g).lastPower = p
   const pickup = commitPosition(g)
   if (pickup) announce(pickup, 1.5)
   controls.history = []
@@ -416,7 +423,8 @@ function aiStep(dt) {
         turn = clamp(a.angle, -limit, limit)
       a.action = propose(g, 'aim', { angle: turn })
     } else {
-      const v = clamp(0.98 - distance(g) * 0.032 + Math.random() * 0.22, 0.08, 0.94)
+      const spring = b.perk.skill === 'spring' && !b.spent && distance(g) < 21
+      const v = spring ? 1 : clamp(0.98 - distance(g) * 0.032 + Math.random() * 0.22, 0.08, 0.94)
       b.shims[g.gun] = cpuArc(g)
       const old = b.extensions[g.gun]
       a.action = propose(g, 'ruler', { value: clamp(v, old - g.ap, old + g.ap) })
@@ -457,6 +465,8 @@ function onImpact(result) {
       audio.play(result.fall ? 'critical' : result.damage >= HEAVY ? 'heavy' : 'ping')
   }
   applyImpact(g, result)
+  if (result.skill) announce(result.skill, 1.75)
+  if (result.rescued) audio.play('key')
   if (result.blocked) audio.play('wood')
   if (result.lost) audio.play('heavy')
   if (t.hp <= 0) {
@@ -538,8 +548,10 @@ function onEnd() {
     show('over')
   } else {
     flight = null
-    audio.play('turn')
-    if (g.followUp) announce('第二把尺子就位，再来一炮！')
+    audio.play(g.bonus ? 'key' : 'turn')
+    if (g.bonus) announce(active(g).perk.trait + ' · 原位补射！', 1.8)
+    else if (active(g).detained) announce(sides[g.turn] + '本回合不能推拉尺子', 1.9)
+    else if (g.followUp) announce('第二把尺子就位，再来一炮！')
     else if (!cpu) announce('轮到' + sides[g.turn] + '，请交换操作', 1.25)
     refresh()
   }
@@ -572,11 +584,17 @@ function loop() {
       if (elapsed >= 0.085) {
         g.phase = 'flight'
         flight = launch(g, force, closeups)
+        if (flight.pierce) announce('全垒打 · 穿过掩体！', 1.5)
       }
       board.shadows()
     } else if (g.phase === 'flight') {
       const before = flight.result
       const result = advance(flight, dt, !closeups)
+      if (flight.skipped && !flight.bounceFX) {
+        audio.play('ricochet')
+        announce('水漂高手 · 再跳一下！', 1.1)
+        flight.bounceFX = true
+      }
       if (flight.relay && !flight.ricochet) {
         flight.ricochet = true
         audio.play('ricochet')

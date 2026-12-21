@@ -87,7 +87,7 @@ export class Controls {
     const hit = this.board.hitTest(g.turn, e.clientX, e.clientY)
     const mode = hit?.gun !== undefined ? 'ruler' : hit ? 'move' : 'aim'
     if (g.followUp && (mode !== 'ruler' || hit.gun < g.gun)) {
-      this.feedback('请拖动第二把尺子', 1)
+      this.feedback(g.bonus ? '补射只能调尺' : '请拖动第二把尺子', 1)
       return
     }
     this.ui.notice.classList.remove('show')
@@ -172,7 +172,9 @@ export class Controls {
               : '收尺 · 远射'
     tip.textContent = action.issue
       ? action.issue + ' · 松手取消'
-      : desc + (action.cost > 0 ? '  −' + Number(action.cost.toFixed(2)) + ' 点' : '')
+      : action.sprint
+        ? desc + ' · 冲刺免费'
+        : desc + (action.cost > 0 ? '  −' + Number(action.cost.toFixed(2)) + ' 点' : '')
     tip.hidden = false
     tip.classList.toggle('denied', !!action.issue)
     tip.style.left = Math.min(innerWidth - 103, Math.max(103, x)) + 'px'
@@ -196,6 +198,7 @@ export class Controls {
       audio.play('deny')
       this.feedback(a.issue + '，已取消', 0.9)
     } else if (a.cost > 1e-6 && accept(g, a)) {
+      if (a.sprint) this.feedback('接力冲刺 · 行动力已返还', 1.4)
       this.history.push(a.from)
       this.board.travel(a)
       audio.play(a.mode === 'move' ? 'sail' : a.mode === 'ruler' ? 'click' : 'turn')
