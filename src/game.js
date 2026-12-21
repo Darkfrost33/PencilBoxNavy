@@ -137,10 +137,15 @@ export function prepareTurn(g) {
   b.sprinted = false
   if ((g.ground?.exit !== undefined && g.round === 1) || g.round < (b.resupply || 1)) return g
   const repair = b.hp < b.max && (b.shield || b.lastPickup === 'shield' || b.hp <= b.max * 0.48)
+  // A level can place each opening supply. If this loadout cannot
+  // reach it, fall back to the normal legal-movement search.
+  const drop = g.round === 1 && mapFor(g).drops?.[g.turn]
+  const opening = drop && propose(g, 'move', { dx: drop.x - b.x, dz: drop.z - b.z })
   // On the chase course put the supply along the opponent's sailing arc.
   const arc = isCPU(g) && g.ground?.orbit && orbitMove(g)
-  if (arc) {
-    const { x, z } = arc.pose
+  const fixed = opening && !opening.issue ? opening : arc
+  if (fixed) {
+    const { x, z } = fixed.pose
     g.supply = {
       x,
       z,

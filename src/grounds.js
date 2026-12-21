@@ -76,6 +76,7 @@ export const MAPS = [
 const sceneryParts = {
   dock: (x, z, w, d) => ({ x, z, w, d, h: 1.42, kind: 'dock' }),
   board: (x, z, w = 4.45, d = 1.12, h = 3.54) => ({ kind: 'board', x, z, w, d, h }),
+  supply: (x, z, side) => ({ x, z, side }),
   tower: (x, z, w = 2.06, h = 5.2) => ({ kind: 'tower', x, z, w, d: w, h }),
   books,
   pencil,
@@ -93,7 +94,8 @@ export function layout(id, recipe = {}) {
   }
   for (const [kind, ...args] of place) {
     const part = sceneryParts[kind](...args)
-    if (kind === 'pad') map.hills = [...(map.hills || []), part]
+    if (kind === 'supply') map.drops = { ...map.drops, [part.side]: part }
+    else if (kind === 'pad') map.hills = [...(map.hills || []), part]
     else if (kind === 'pencil' || kind === 'gum') map.props.push(part)
     else map.blocks.push(part)
   }
@@ -230,6 +232,20 @@ export function mapSketch(id, boats, ground = MAPS[id]) {
     art +=
       '<path fill="none" stroke="#fdfae5" stroke-width="4" d="M-25 -20v32m-10 -10 10 10 10 -10M25 20v-32m-10 10 10 -10 10 10"/>'
   for (const o of props) art += mark(o, o.kind, '#fe5442', 3, 'stroke="#fff8d3" stroke-width="2"')
+  for (const o of Object.values(ground.drops || {})) {
+    art +=
+      '<circle cx="' +
+      o.x * 10 +
+      '" cy="' +
+      o.z * 10 +
+      '" r="10" fill="#1969a7" stroke="#fff3c0" stroke-width="3"/>'
+    art +=
+      '<path transform="translate(' +
+      o.x * 10 +
+      ' ' +
+      o.z * 10 +
+      ')" d="M-5 -4L0 -6 5 -4V1L0 6 -5 1Z" stroke="none" fill="#ffe174"/>'
+  }
   boats.forEach((b, i) => {
     art += mark(
       { ...b, w: 4.5, d: 2.17 },
