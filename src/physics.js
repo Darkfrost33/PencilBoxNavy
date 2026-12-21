@@ -393,6 +393,7 @@ export class Flight {
   }
   record(r, ball) {
     ball.done = true
+    if (this.count > 1) r.pellet = this.balls.indexOf(ball)
     r.victim ??= this.target.side
     if (this.rabbit) {
       const first = this.rabbit.first
@@ -417,6 +418,7 @@ export class Flight {
       if (!contacts.length) continue
       groups.push({
         ...(contacts.find(direct) || contacts[0]),
+        pellets: contacts.map(({ hit, part, index, pellet }) => ({ hit, part, index, pellet })),
         damage: Math.min(
           victim.hp,
           contacts.reduce((n, item) => n + item.damage, 0),

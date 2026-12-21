@@ -105,6 +105,7 @@ export const AMMO = [
     speed: 1,
     hit: 1,
     size: [0.73, 0.42, 0.73],
+    inkArea: 0.22,
     mass: 0.035,
   },
   {
@@ -114,6 +115,7 @@ export const AMMO = [
     speed: 0.8,
     hit: 1.16,
     size: [0.99, 0.63, 1.12],
+    inkArea: 0.34,
     mass: 0.066,
   },
   {
@@ -124,6 +126,7 @@ export const AMMO = [
     speed: 1.09,
     hit: 0.82,
     size: [0.76, 0.76, 0.76],
+    inkArea: 0.2,
     mass: 0.028,
   },
   {
@@ -133,6 +136,7 @@ export const AMMO = [
     speed: 0.97,
     hit: 0.76,
     size: [0.78, 0.46, 0.98],
+    inkArea: 0.24,
     mass: 0.032,
     bounce: true,
   },
@@ -141,6 +145,8 @@ export const AMMO = [
     unlockAfter: 5,
     desc: '一炮三颗，扇形散开，单颗较轻',
     spread: [0, -0.103, 0.103],
+    colors: [0xf04b55, 0x11a49f, 0xffb82c],
+    inkArea: 0.075,
     speed: 0.97,
     hit: 0.35,
     size: [0.46, 0.32, 0.47],

@@ -1,4 +1,4 @@
-# 课桌海战 8.2.2 · 粉笔码头
+# 课桌海战 8.2.3 · 三色散射
 
 **[打开游戏](https://darkfrost33.github.io/PencilBoxNavy/)**　建议使用支持 WebGL 2 的 Chrome 或 Edge。主菜单的「游戏规则」是一本双页插图册。点左右页或横向滑动，就能翻看十二条规则。
 
@@ -136,6 +136,8 @@
 
 ![点击战斗头像查看特性](docs/traits.jpg)
 
+三色散射的每颗橡皮都会在击中的部位留下对应颜色的墨点。墨点跟着盒身和尺子移动。沈彩虹的「颜料炸弹」生效时，血条旁会显示「引爆 +18」，下一次命中时结算一次额外伤害。
+
 ![颜料标记和可塑球黏附](docs/ink.jpg)
 
 | 橡皮 | 初速 | 直击系数 | 手感 |
@@ -206,7 +208,7 @@
 | [src/controls.js](src/controls.js) | 绕船画弧转向、拖动铅笔盒与尺子、虚影确认、右键取消与撤销 |
 | [src/editions.js](src/editions.js) | 笔盒外观、配色和立体配件 |
 | [src/guard.js](src/guard.js) | 盾牌轮廓、运动周期和碰撞姿态 |
-| [src/traits.js](src/traits.js)、[src/status.js](src/status.js) | 角色特性卡、护盾、颜料标记和黏附效果 |
+| [src/traits.js](src/traits.js)、[src/status.js](src/status.js)、[src/ink.js](src/ink.js) | 角色特性卡、护盾、颜料标记和黏附效果 |
 | [src/physics.js](src/physics.js) | cannon-es 刚体、碰撞、阻尼、尺子落位和伤害 |
 | [src/scene.js](src/scene.js)、[src/art.js](src/art.js) | Three.js 模型、重击镜头、粒子、印刷图案和木桌 |
 | [src/main.js](src/main.js)、[src/sound.js](src/sound.js) | 回合、血条、命中反馈、菜单和合成声音 |

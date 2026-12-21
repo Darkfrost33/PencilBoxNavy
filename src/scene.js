@@ -1,5 +1,6 @@
+import { inkLayer } from './ink.js'
 import { editions, fittings } from './editions.js'
-import { effectsForBoat, inkStamp, bagClearance } from './status.js'
+import { effectsForBoat, bagClearance } from './status.js'
 import { mapFor, seatBoat } from './grounds.js'
 import { scenery } from './scenery.js'
 import { imagination, comic } from './fantasy.js'
@@ -100,7 +101,7 @@ function rubber(p, index, pellet = null) {
     return obj
   }
   if (AMMO[index].spread) {
-    const colors = [0xf04b55, 0x11a49f, 0xffb82c]
+    const colors = AMMO[index].colors
     colors.forEach((color, i) => {
       if (pellet !== null && i !== pellet) return
       const piece = group(g)
@@ -329,8 +330,7 @@ function supplies(scene) {
     shell.material = lid.material = cross.visible ? red : blue
   }
 }
-function boat(parent, b, live = false) {
-  const stamps = []
+function boat(parent, b) {
   const base = group(parent),
     mount = group(base),
     g = group(mount)
@@ -417,7 +417,6 @@ function boat(parent, b, live = false) {
         width = w / 2 - 0.13
       tray(p, width, radius, k)
       flat(p, width - 0.35, d - 0.35, artMat, 0, 0.184, 0, 0.13)
-      if (live) stamps.push(inkStamp(p, width - 0.24, d * 0.62, 0, 0.207, k * 0.87, k * 0.34))
       if (b.skin !== 10 && b.skin !== 11) stubs(p, 0.7 * k, 1, 3.54)
       hardware(p, (k * width) / 2, h * 0.55, 0, (k * Math.PI) / 2)
       rod(g, 0.114, 0.114, 0.7, silver, 0, h - 0.05, k * 0.88).rotation.x = Math.PI / 2
@@ -433,7 +432,6 @@ function boat(parent, b, live = false) {
     shell(cover, w, d, radius, 0.065, 0, 0.106, enamel)
     shell(cover, w, d, radius, 0.05, 0.104, 0.026, silver)
     flat(cover, w - 0.16, d - 0.16, artMat, 0, 0.026, 0, Math.max(0.06, radius - 0.08)).rotation.z = Math.PI
-    if (live) stamps.push(inkStamp(cover, Math.min(w * 0.83, d * 1.93), d * 0.93, -w * 0.068, 0.042, 0, 0.02))
     contact(g, 0, d * 0.5 + lidDepth(b) * 0.5, w, lidDepth(b), 0.013, 0.22)
     for (let k of [-1, 1]) {
       rod(g, 0.102, 0.102, 0.54, silver, k * w * 0.314, h + 0.026, d * 0.5).rotation.z = Math.PI / 2
@@ -454,10 +452,7 @@ function boat(parent, b, live = false) {
     box(mount, RW + 0.118, 0.09, 0.19, 0xeab557, x, h + 0.024, lever(b).lip, 0.04)
     return makeRuler(mount, b, x, j)
   })
-  if (live)
-    for (const side of [-1, 1])
-      stamps.push(inkStamp(mount, b.w * 0.73, h * 0.92, 0, h * 0.51, side * (b.d * 0.5 + 0.025), 0, true))
-  return { base, g: mount, rulers, stamps }
+  return { base, g: mount, hull: g, rulers }
 }
 function pencil(p, x, z, a, color, len = 4.3) {
   const g = group(p, x, 0.107, z)
@@ -841,6 +836,7 @@ export class Board {
     this.voyage = this.ghost = null
     this.focus = this.vis = undefined
     this.locked = false
+    this.models?.forEach((m) => m.ink.dispose())
     this.objects.traverse((o) => {
       if (
         o.geometry &&
@@ -855,7 +851,8 @@ export class Board {
     this.imagine.reset()
     while (this.status.length < g.boats.length) this.status.push(effectsForBoat(this.scene))
     this.models = g.boats.map((b) => {
-      const m = boat(this.objects, b, true)
+      const m = boat(this.objects, b)
+      m.ink = inkLayer(m)
       return { ...m, ghost: previewGhost(this.objects, b), ...marker(m.base, b) }
     })
     this.balls.flat().forEach((ball) => (ball.visible = false))
@@ -1089,9 +1086,7 @@ export class Board {
         flight,
         current && !flight,
       )
-      m.stamps.forEach((stamp) => {
-        stamp.visible = !!b.painted
-      })
+      m.ink.update(b.ink, dt, this.reduced, time)
 
       m.base.visible = !this.imagine(b, this.voyage, flight, time, this.reduced) && shown(i)
       m.ghost(this.ghost)

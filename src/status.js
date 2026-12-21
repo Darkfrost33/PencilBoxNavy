@@ -1,7 +1,6 @@
 import { guardPose, rim, thickness, lean } from './guard.js'
 import * as T from 'three'
 import { shieldGain } from './roster.js'
-import { paint, random } from './art.js'
 import { lidDepth, lidSide, clamp, local, lever } from './game.js'
 
 // Test the real tray, lid and protruding ruler separately. A passing ship
@@ -26,108 +25,6 @@ export function bagClearance(b, s) {
   return d
 }
 
-// A transparent overprint follows the actual hinged panel. Twin trays use
-// narrow splashes along their floor and the outside wall of the box.
-let inkMaterial
-function inkPrint() {
-  const rnd = random(816)
-  return paint(
-    512,
-    384,
-    (c) => {
-      const dot = (x, y, r, fill) => {
-        c.beginPath()
-        c.arc(x, y, r, 0, Math.PI * 2)
-        c.fillStyle = fill
-        c.fill()
-      }
-      c.save()
-      c.translate(249, 187)
-      c.rotate(-0.26)
-      const splash = new Path2D()
-      splash.moveTo(-135, -18)
-      for (let i = 0; i < 13; i++) {
-        const a = (i * Math.PI * 2) / 13 + Math.PI,
-          mid = a + 0.22,
-          end = a + (Math.PI * 2) / 13
-        const len = 135 + rnd() * 87
-        splash.bezierCurveTo(
-          Math.cos(a) * 90,
-          Math.sin(a) * 92,
-          Math.cos(mid) * len,
-          Math.sin(mid) * len * 0.83,
-          Math.cos(mid) * len * 0.85,
-          Math.sin(mid) * len * 0.68,
-        )
-        splash.quadraticCurveTo(
-          Math.cos(mid) * 86,
-          Math.sin(mid) * 70,
-          Math.cos(end) * 110,
-          Math.sin(end) * 97,
-        )
-      }
-      splash.closePath()
-      c.lineJoin = 'round'
-      for (const [stroke, width] of [
-        ['#6d124d', 18],
-        ['#fff5d5', 11],
-      ]) {
-        c.strokeStyle = stroke
-        c.lineWidth = width
-        c.stroke(splash)
-      }
-      c.fillStyle = '#f52583'
-      c.fill(splash)
-      for (let i = 0; i < 14; i++) {
-        const a = i * 2.4,
-          x = Math.cos(a) * (173 + rnd() * 45),
-          y = Math.sin(a) * (120 + rnd() * 33),
-          r = 5 + rnd() * 11
-        dot(x, y, r + 3, '#fff6ce')
-        dot(x, y, r, '#ef1977')
-      }
-      dot(-56, -54, 17, '#ffb3d2')
-      dot(-22, -71, 8, '#ffc7d3')
-      c.restore()
-      c.beginPath()
-      c.moveTo(253, 115)
-      c.lineTo(203, 201)
-      c.lineTo(248, 196)
-      c.lineTo(236, 263)
-      c.lineTo(307, 166)
-      c.lineTo(263, 172)
-      c.lineTo(288, 115)
-      c.closePath()
-      c.strokeStyle = '#8b1644'
-      c.lineWidth = 9
-      c.stroke()
-      c.fillStyle = '#ffe358'
-      c.fill()
-    },
-    true,
-  )
-}
-export function inkStamp(parent, w, d, x, y, z, turn = 0, wall = false) {
-  if (!inkMaterial)
-    inkMaterial = new T.MeshBasicMaterial({
-      map: inkPrint(),
-      transparent: true,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      side: T.DoubleSide,
-    })
-  const stamp = new T.Mesh(unitPanel, inkMaterial)
-  stamp.position.set(x, y, z)
-  stamp.scale.set(w, d, 1)
-  stamp.rotation.set(wall ? 0 : -Math.PI / 2, 0, turn)
-  stamp.visible = false
-  stamp.renderOrder = 2
-  parent.add(stamp)
-  return stamp
-}
-
-const unitPanel = new T.PlaneGeometry(1, 1)
 const sphere = new T.SphereGeometry(1, 20, 14)
 const gem = new T.OctahedronGeometry(1)
 const shieldProfile = new T.Shape(rim.map(([x, y]) => new T.Vector2(x, y)))

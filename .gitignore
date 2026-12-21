@@ -9,6 +9,7 @@ playwright-report/
 desktop/bin/
 desktop/obj/
 /分享包/
+/宣传物料/
 *.exe
 *.log
 /*.html

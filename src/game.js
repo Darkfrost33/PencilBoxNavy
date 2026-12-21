@@ -1,5 +1,6 @@
 import { deskScale, mapFor, setupGround, seatBoat, surface } from './grounds.js'
 import { outfit, loadAt, slideAt, springStep, shieldGain } from './roster.js'
+export const MAX_INK = 12
 export const RAD = Math.PI / 180,
   AP_UNIT = 10,
   AP = AP_UNIT * 6,
@@ -239,6 +240,32 @@ export function applyImpact(g, result) {
   applyContact(g, result, true)
   for (const extra of result.others || []) applyContact(g, extra, false)
 }
+// Keep paint in the struck part's coordinates so turning and sliding never move the hit.
+function inkSpot(t, contact, ammo) {
+  const p = deckLocal(t, contact.hit)
+  const gun = contact.part === 'ruler' ? contact.index : null
+  if (gun != null) {
+    const arm = lever(t, gun)
+    const y = p.y - arm.pivotY
+    const z = p.z - arm.lip
+    p.x -= t.guns[gun]
+    p.y = y * Math.cos(arm.tilt) + z * Math.sin(arm.tilt)
+    p.z = z * Math.cos(arm.tilt) - y * Math.sin(arm.tilt) - arm.center
+  } else if (contact.part === 'desk') {
+    // Splash damage has a desk contact only. Anchor the spray to the nearest edge.
+    const side = lidSide(t)
+    const x = clamp(p.x * side, -t.w / 2, t.w / 2 + lidDepth(t))
+    p.x = x * side
+    p.z = clamp(p.z, -t.d / 2, t.d / 2)
+    p.y = x > t.w / 2 ? t.h + (x - t.w / 2) * Math.tan(t.lid * RAD) : t.h * 0.4
+  }
+  return {
+    ...p,
+    gun,
+    radius: Math.sqrt((t.w * t.d * ammo.inkArea) / Math.PI),
+    color: ammo.colors?.[contact.pellet] ?? 0xf52583,
+  }
+}
 function applyContact(g, result, primary) {
   const t = g.boats[result.victim] || target(g)
   if (result.lost) t.disabled.push(result.index)
@@ -259,11 +286,22 @@ function applyContact(g, result, primary) {
   }
   if (!t.hp) {
     t.painted = false
+    t.ink = []
     t.stuck = false
     return
   }
   const direct = result.damage > 0 && ['hull', 'ruler'].includes(result.part)
-  if (direct && loadAt(b, g.gun).sticky) {
+  const ammo = loadAt(b, g.gun)
+  if (result.detonated) t.ink = []
+  // A detonating volley consumes the old charge but still leaves its own cosmetic dots.
+  const charging = b.perk.skill === 'paint' && !result.detonated
+  if (result.damage && (ammo.spread || charging)) {
+    const spots = (result.pellets || [result])
+      .filter((c) => c.hit && (charging || ['hull', 'ruler'].includes(c.part)))
+      .map((c) => inkSpot(t, c, ammo))
+    if (spots.length) t.ink = [...(t.ink || []), ...spots].slice(-MAX_INK)
+  }
+  if (direct && ammo.sticky) {
     t.stuck = true
     result.skill = '可塑球黏住了 · 下回合体力 −20'
   }
