@@ -169,7 +169,7 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
     ${starter ? `<div class="firstPrize">★　获胜解锁${prizeAt(1)}</div>` : `<button id="editGear"><span>${FLEET[s.hull].name} · ${AMMO[s.ammo].name}</span><b>${allowed?.ammo.length === 1 ? '更换笔盒' : '更改配装'}　›</b></button>`}
    </section>
   </div>
-  <div class="clubFoot"><button class="paper clubBack">${__DEV__ && testing ? '控制台' : '主菜单'}</button>${done ? '<button id="albumEnd">★ 通关纪念画</button>' : ''}${s.cleared && !testing ? '<button id="restartRun">' + (confirm ? '确认清空进度' : '重新闯关') + '</button>' : ''}<button id="launchStage" class="primary">${level < s.cleared ? '重温本关' : '开始挑战'}　›</button></div>`
+  <div class="clubFoot"><button class="paper clubBack">${confirm ? '取消' : __DEV__ && testing ? '控制台' : '主菜单'}</button>${done ? '<button id="albumEnd">★ 通关纪念画</button>' : ''}${s.cleared && !testing ? '<button id="restartRun">' + (confirm ? '确认清空进度' : '重新闯关') + '</button>' : ''}<button id="launchStage" class="primary">${level < s.cleared ? '重温本关' : '开始挑战'}　›</button></div>`
     panel.querySelectorAll('[data-stage]').forEach(
       (b) =>
         (b.onclick = () => {
@@ -225,7 +225,11 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
         confirm = false
       })
     })
-    handle('.clubBack', exit)
+    handle('.clubBack', () => {
+      if (!confirm) return exit()
+      confirm = false
+      draw()
+    })
     handle('#launchStage', () => {
       persist()
       start(level)

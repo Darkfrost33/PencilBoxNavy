@@ -1,4 +1,4 @@
-import { active, target, point, lever, leverPoint } from './game.js'
+import { active, target, point, lever, leverPoint, inSupply, FIRST_SUPPLY_ROUND } from './game.js'
 
 // Advice follows the live match and disappears as soon as the action is clear.
 export function ready(g) {
@@ -35,10 +35,11 @@ export function coach(g, ui, board) {
     tip = '沿黄尺往盒里推，飞得更远'
     const r = lever(b, g.gun)
     mark(ui.coachPoint, leverPoint(b, g.gun, r.center, 0.08, r.tilt))
-  } else if (g.ground.supplyLesson && g.supply && g.round === 1) {
+  } else if (g.ground.supplyLesson && g.supply && g.round === FIRST_SUPPLY_ROUND) {
     const s = g.supply
     title = '补给'
-    tip = Math.hypot(b.x - s.x, b.z - s.z) <= 1.18 ? '开炮拿两面环绕盾，最多四面' : '拖笔盒进圈，开炮拿两面盾'
+    const action = s.kind === 'repair' ? '开炮修补船身' : '开炮拿两面盾'
+    tip = inSupply(g) ? action : '拖笔盒进圈，' + action
     mark(ui.coachPoint, { ...s, y: s.y + 0.73 })
   } else if (g.ground.arcLesson && b.shims[g.gun] < 0.5) {
     title = '垫高'

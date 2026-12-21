@@ -3,6 +3,7 @@ import { outfit, loadAt, slideAt, springStep, shieldGain } from './roster.js'
 export const RAD = Math.PI / 180,
   AP_UNIT = 10,
   AP = AP_UNIT * 6,
+  FIRST_SUPPLY_ROUND = 3,
   LIFT = -0.41,
   RW = 0.73
 // Each design has a real tray. The lid unfolds along a long edge, next to the launch well.
@@ -111,8 +112,6 @@ export function createMatch(types = [0, 1], cpu = true, pilots = [0, 1], ammo = 
     setupGround({ boats, map, shieldTime: 0, turn: 0, cpu, round: 1, ap: AP, gun: 0, phase: 'aim' }),
   )
 }
-// The marker belongs to this turn. Only the firing position counts, so an
-// undo, cancelled charge or extra barrel cannot collect a second reward.
 export function orbitMove(g) {
   const b = active(g),
     t = target(g),
@@ -135,17 +134,13 @@ export function prepareTurn(g) {
   g.start = { x: b.x, z: b.z, angle: b.angle }
   g.supply = null
   b.sprinted = false
-  if ((g.ground?.exit !== undefined && g.round === 1) || g.round < (b.resupply || 1)) return g
+  if (g.ground?.noSupplies || g.round < FIRST_SUPPLY_ROUND || g.round < (b.resupply || 0)) return g
   const repair = b.hp < b.max && (b.shield || b.lastPickup === 'shield' || b.hp <= b.max * 0.48)
   if (!repair && !shieldGain(b)) return g
-  // A level can place each opening supply. If this loadout cannot
-  // reach it, fall back to the normal legal-movement search.
-  const drop = g.round === 1 && mapFor(g).drops?.[g.turn]
-  const opening = drop && propose(g, 'move', { dx: drop.x - b.x, dz: drop.z - b.z })
-  // On the chase course put the supply along the opponent's sailing arc.
-  const arc = isCPU(g) && g.ground?.orbit && orbitMove(g)
-  const fixed = opening && !opening.issue ? opening : arc
-  if (fixed) {
+  // Boats may have moved before the first drop. Use the map's point only if still reachable.
+  const drop = g.round === FIRST_SUPPLY_ROUND && mapFor(g).drops?.[g.turn]
+  const fixed = drop && propose(g, 'move', { dx: drop.x - b.x, dz: drop.z - b.z })
+  if (fixed && !fixed.issue) {
     const { x, z } = fixed.pose
     g.supply = {
       x,

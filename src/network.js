@@ -8,8 +8,8 @@ import { roster, copyRoster, validSkin } from './loadouts.js'
 
 // Every guest has one ordered data channel to the host. Only the host
 // relays actions and publishes authoritative post-flight checkpoints.
-// Clients replay shield collisions locally and must agree on the orbit and pickup rules.
-const prefix = 'pencilbox-navy-v82-'
+// All peers must agree on supply timing and shield physics.
+const prefix = 'pencilbox-navy-v822-'
 const valid = (n, max) => Number.isInteger(n) && n >= 0 && n < max
 const bounded = (n, max = 1) => Number.isFinite(n) && Math.abs(n) <= max
 const unit = (n) => bounded(n) && n >= 0
@@ -234,7 +234,7 @@ export function lobby(panel, board, start, leave) {
     dialog.setAttribute('aria-describedby', 'leaveNote')
     dialog.innerHTML = `<form method="dialog">
       <strong id="leaveTitle">确定退出房间？</strong>
-      <p id="leaveNote">${side ? '退出后，本次对局会取消。' : '你是房主，退出后将解散房间。'}</p>
+      <p id="leaveNote">${side ? (connected ? '退出后，本次对局会取消。' : '退出后需要重新加入房间。') : '你是房主，退出后将解散房间。'}</p>
       <footer>
         <button class="paper" value="stay" autofocus>留在房间</button>
         <button class="primary" value="leave">确认退出</button>
@@ -256,7 +256,7 @@ export function lobby(panel, board, start, leave) {
     panel.innerHTML =
       '<h2 id="panelTitle">好友联机</h2>' + html + '<button class="paper" id="roomExit">返回主菜单</button>'
     const exit = el('#roomExit')
-    if (connected && !closed) {
+    if (!closed && (connected || el('#roomNumber'))) {
       exit.textContent = '退出房间'
       exit.onclick = confirmExit
     } else exit.onclick = () => leave()
@@ -555,9 +555,5 @@ export function lobby(panel, board, start, leave) {
     }
   }
   home()
-  function back() {
-    const previous = el('.atlases .clubBack') || el('#previousStep, #roomExit')
-    previous?.click()
-  }
-  return { close, back }
+  return { close }
 }

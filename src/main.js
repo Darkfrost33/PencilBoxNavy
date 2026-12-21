@@ -600,17 +600,18 @@ function bindFire(btn) {
   }
 }
 window.addEventListener('keydown', (e) => {
-  if (ids.traits.open) return
-  if (e.key === 'Escape' && g && (!menu || menu === 'pause' || menu === 'help')) {
+  if (!g || e.isComposing || e.defaultPrevented) return
+  if (e.key === 'Escape') {
+    // Let native dialogs handle their own cancel without also leaving the menu behind them.
+    if (e.repeat) return e.preventDefault()
+    if ($('dialog[open]') || menu === 'home') return
     e.preventDefault()
-    if (!e.repeat) {
-      if (menu === 'pause') resume()
-      else if (menu === 'help') back()
-      else show('pause')
-    }
+    if (menu) back()
+    else if (controls.pointer || held) cancelInput()
+    else show('pause')
     return
   }
-  if (e.code !== 'Space' || e.ctrlKey || e.metaKey || e.altKey || menu) return
+  if (e.code !== 'Space' || e.ctrlKey || e.metaKey || e.altKey || menu || ids.traits.open) return
   e.preventDefault()
   if (!e.repeat) down('charge')
 })
@@ -1029,11 +1030,7 @@ function resume() {
   else if (menu === 'intro' && g.boats.length > 2) announce('你是蓝方 · 各自为战，留到最后获胜', 2.75)
   else if (menu === 'intro' && !g.ground)
     announce(
-      g.map
-        ? mapFor(g).name + ' · ' + mapFor(g).hint
-        : g.supply
-          ? '拖船进圈拿护盾 · 绕船拖动转向'
-          : '拖盒移动 · 推拉尺子 · 绕船拖动转向',
+      g.map ? mapFor(g).name + ' · ' + mapFor(g).hint : '拖盒移动 · 推拉尺子 · 绕船拖动转向',
       2.75,
     )
   menu = ''
@@ -1048,11 +1045,23 @@ function resume() {
   document.activeElement?.blur()
 }
 function back() {
-  if (menu === 'online') return room.back()
-  if (menu === 'club' && panel.classList.contains('assembly')) {
-    panel.querySelector('#previousStep').click()
-    return
+  // Reuse the visible step's cancel action, including the room exit confirmation.
+  const previous =
+    panel.querySelector('.atlases .clubBack') || panel.querySelector('#previousStep, .clubBack, #roomExit')
+  if (previous) return previous.click()
+  if (menu === 'over') {
+    if (stage !== null) return show('club', testing ? 'developer' : 'home')
+    if (duel) return returnToLobby()
+    if (__DEV__ && testing) return openConsole()
+    return goHome()
   }
+  return closeMenu()
+}
+function returnToLobby() {
+  goHome()
+  show('online', 'home')
+}
+function closeMenu() {
   if (menu === 'developer') return goHome()
   if (__DEV__ && dialogBack === 'developer') return openConsole()
   if (dialogBack === 'club') return show('club', testing ? 'developer' : 'home')
@@ -1164,7 +1173,7 @@ function show(kind, origin = '', mode = cpu) {
     choose(panel, board, pending, {
       saved,
       warn: origin !== 'home' && origin !== 'over' && !!(stats[0].shots || g.ap < AP),
-      cancel: back,
+      cancel: closeMenu,
       start: () => {
         stage = null
         ground = pending.map || 0
@@ -1279,14 +1288,7 @@ function show(kind, origin = '', mode = cpu) {
         !g.turn,
       )
     } else if (duel) {
-      action(
-        '返回联机大厅',
-        () => {
-          goHome()
-          show('online', 'home')
-        },
-        true,
-      )
+      action('返回联机大厅', returnToLobby, true)
     } else if (__DEV__ && testing) {
       action('返回控制台', openConsole, true)
     } else {

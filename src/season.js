@@ -5,6 +5,8 @@ import { CLASS, AMMO, HERO, SHIELD_PAIR } from './roster.js'
 const chapters = {
   0: {
     name: '粉笔码头',
+    noSupplies: true,
+    rivalHealth: 0.5,
     hint: '从码头的开口驶出，再试试蓄力',
     exit: 0.72,
     place: [
@@ -15,6 +17,8 @@ const chapters = {
   },
   1: {
     name: '弯道追逐',
+    noSupplies: true,
+    rivalHealth: 2 / 3,
     hint: '飞燕会绕行，绕自己的船拖动来转向',
     orbit: true,
     place: [
@@ -31,7 +35,7 @@ const chapters = {
       ['gum', 4.72, -5.1],
     ],
   },
-  3: { hint: '进补给圈，开炮获得两面环绕盾', supplyLesson: true },
+  3: { hint: '第 3 回合起，进补给圈再开炮领取', supplyLesson: true },
   4: { hint: '把支点滑向高抛，越过正中的书堆', arcLesson: true },
   5: {
     name: '双峰书湾',
@@ -213,6 +217,6 @@ export function schoolMatch(s, stage = s.cleared) {
   hero.turn *= 1 + turn * 0.1
   perk.hit = 1 + hit * 0.05
   // Later opponents are a little tougher; accuracy improves separately.
-  foe.hp = foe.max = foe.hp + Math.floor(stage / 3) * 5
+  foe.hp = foe.max = Math.round(foe.hp * (chapters[stage]?.rivalHealth ?? 1)) + Math.floor(stage / 3) * 5
   return prepareTurn(setupGround(g))
 }
