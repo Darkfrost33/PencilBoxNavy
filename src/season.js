@@ -1,5 +1,5 @@
 import { setupGround } from './grounds.js'
-import { createMatch, RAD, FLEET } from './game.js'
+import { createMatch, prepareTurn, RAD, FLEET } from './game.js'
 import { CLASS, AMMO, HERO } from './roster.js'
 
 // Each classmate is faced once, followed by the two teachers.
@@ -99,5 +99,5 @@ export function schoolMatch(s, stage = s.cleared) {
   perk.hit = (perk.hit || 1) * (1 + hit * 0.05)
   // Later opponents are a little tougher; accuracy improves separately.
   foe.hp = foe.max = foe.hp + Math.floor(stage / 3) * 5
-  return setupGround(g)
+  return prepareTurn(setupGround(g))
 }

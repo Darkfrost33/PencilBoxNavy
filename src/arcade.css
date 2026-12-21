@@ -1036,3 +1036,86 @@ svg.miniMap {
 #wind[hidden] {
   display: none;
 }
+#supply {
+  pointer-events: none;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  aspect-ratio: 1/0.82;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #26a99855;
+  color: #15495b;
+  border: 3px dashed #fffee6;
+  box-shadow:
+    0 0 0 2px #245764b0,
+    inset 0 0 0 2px #27768b8c;
+}
+#supply[hidden] {
+  display: none;
+}
+#supply b,
+.label.shielded::before {
+  background: #166b71;
+  color: #fffae0;
+  border: 2px solid #fff4cb;
+  box-shadow: 0 2px 0 #193544;
+  border-radius: 16px;
+  white-space: nowrap;
+  font-size: clamp(11px, 1.1vw, 14px);
+  padding: 2px 8px;
+}
+#supply i {
+  width: 46%;
+  aspect-ratio: 1;
+  background: #fff6bd;
+  clip-path: polygon(50% 0, 93% 14%, 87% 68%, 50% 100%, 13% 68%, 7% 14%);
+}
+#supply i:before {
+  content: '';
+  position: absolute;
+  inset: 16% 32% 30%;
+  background: #349ec5;
+  clip-path: inherit;
+}
+#supply b {
+  position: absolute;
+  top: 83%;
+}
+#supply[data-kind='repair'] i {
+  clip-path: polygon(
+    33% 0,
+    67% 0,
+    67% 33%,
+    100% 33%,
+    100% 67%,
+    67% 67%,
+    67% 100%,
+    33% 100%,
+    33% 67%,
+    0 67%,
+    0 33%,
+    33% 33%
+  );
+}
+#supply[data-kind='repair'] i:before {
+  background: #ea6444;
+}
+#supply.picked {
+  border-style: solid;
+  background: #62ed9830;
+}
+#supply.picked b {
+  background: #238956;
+}
+#supply.picked i {
+  visibility: hidden;
+}
+.label.shielded::before {
+  content: '盾';
+  position: absolute;
+  right: -14px;
+  top: -10px;
+  font-size: 12px;
+  padding: 3px 6px;
+}

@@ -1,4 +1,4 @@
-import { mapFor, setupGround, seatBoat } from './grounds.js'
+import { mapFor, setupGround, seatBoat, surface } from './grounds.js'
 import { outfit, loadAt, slideAt } from './roster.js'
 export const RAD = Math.PI / 180,
   AP = 6,
@@ -78,12 +78,70 @@ export function createMatch(types = [0, 1], cpu = true, pilots = [0, 1], ammo = 
     z: i ? -3.28 : 2.87,
     angle: (i ? 205 : 25) * RAD,
   }))
-  return setupGround({ boats, map, turn: 0, cpu, round: 1, ap: AP, gun: 0, phase: 'aim' })
+  return prepareTurn(setupGround({ boats, map, turn: 0, cpu, round: 1, ap: AP, gun: 0, phase: 'aim' }))
+}
+// The marker belongs to this turn. Only the firing position counts, so an
+// undo, cancelled charge or extra barrel cannot collect a second reward.
+export function prepareTurn(g) {
+  const b = active(g)
+  g.start = { x: b.x, z: b.z }
+  g.supply = null
+  if (g.lesson || g.round < (b.resupply || 1) || (b.shield && b.hp === b.max)) return g
+  const repair = b.hp < b.max && (b.shield || b.lastPickup === 'shield' || b.hp <= b.max * 0.48)
+  const sign = b.side ? -1 : 1
+  const away = b.z > 2 ? -1 : 1
+  for (const [u, v] of [
+    [0.65, 0.8],
+    [0.35, 1],
+    [-0.55, 0.86],
+    [0.5, -0.93],
+    [-0.65, -0.8],
+    [1, 0],
+    [-1, 0],
+    [0, -1],
+  ]) {
+    const length = Math.min(3.85, b.speed * 4.65) / Math.hypot(u, v)
+    const dx = u * sign * length,
+      dz = v * away * length
+    const a = propose(g, 'move', { dx, dz })
+    if (a.issue) continue
+    const { x, z } = a.pose
+    g.supply = {
+      x,
+      z,
+      y: surface(mapFor(g), x, z),
+      kind: repair ? 'repair' : 'shield',
+      label: repair ? '修补' : '护盾',
+    }
+    break
+  }
+  return g
+}
+export function inSupply(g, pose = active(g)) {
+  return !!g.supply && Math.hypot(g.supply.x - pose.x, g.supply.z - pose.z) <= 1.18
+}
+export function commitPosition(g) {
+  if (g.followUp) return ''
+  const b = active(g)
+  b.evaded = Math.hypot(b.x - g.start.x, b.z - g.start.z) >= 2
+  const picked = inSupply(g) ? g.supply : null
+  g.supply = null
+  if (!picked) return ''
+  b.resupply = g.round + 3
+  b.lastPickup = picked.kind
+  if (picked.kind === 'shield') {
+    b.shield = true
+    return '护盾就位 · 抵挡一次命中'
+  }
+  const heal = Math.min(b.max - b.hp, 20)
+  b.hp += heal
+  return '胶带修补　+' + heal
 }
 // Keep physical slots stable. The surviving starboard gun can be the first shot.
 export const workingGuns = (b) => b.guns.map((_, j) => j).filter((j) => !b.disabled?.includes(j))
 export function applyImpact(g, result) {
   const t = target(g)
+  if (result.blocked) t.shield = false
   if (result.lost) t.disabled.push(result.index)
   t.hp -= result.damage
 }
@@ -102,6 +160,7 @@ export function finishShot(g) {
     g.ap = AP
   }
   g.phase = 'aim'
+  if (!g.followUp) prepareTurn(g)
 }
 export function point(b, x, z) {
   const s = Math.sin(b.angle),
@@ -316,7 +375,7 @@ export function bearing(from, dest, offset) {
   return Math.atan2(Math.sin(heading - from.angle), Math.cos(heading - from.angle))
 }
 export function gauge(time, b) {
-  return 1 - Math.abs(((time / (1.32 * (b?.perk?.pace || 1))) % 2) - 1)
+  return 1 - Math.abs(((time / (1.52 * (b?.perk?.pace || 1))) % 2) - 1)
 }
 export function velocity(power, b, j = 0) {
   const factor = b ? (1.2 - 0.4 * slideAt(b, j)) * loadAt(b, j).speed * (b.perk?.launch || 1) : 1
@@ -338,11 +397,15 @@ export function multiplier(d, p) {
   const range = clamp((d - 6) / 13, 0, 1)
   return 0.74 + 0.4 * range + (0.12 + 0.26 * range) * clamp(p, 0, 1)
 }
+export function aimError(g) {
+  const skill = g.stage === undefined ? 1 : 1.55 - g.stage * 0.087
+  return skill * (target(g).evaded ? 1.4 : 1)
+}
 export function plan(g, random = Math.random) {
   const b = active(g),
     t = target(g),
     range = distance(g)
-  const error = g.stage === undefined ? 1 : 1.34 - g.stage * 0.062
+  const error = aimError(g)
   const delta = bearing(b, t, b.guns[g.gun]) + (random() - 0.5) * 0.245 * error
   return {
     angle: delta,
@@ -355,9 +418,7 @@ export function estimate(g, random = Math.random) {
     t = target(g),
     m = muzzle(b, g.gun),
     d = distance(g)
-  const range =
-    Math.hypot(t.x - m.x, t.z - m.z) +
-    (random() - 0.5) * (0.095 * d + 3.65) * (g.stage === undefined ? 1 : 1.45 - g.stage * 0.074)
+  const range = Math.hypot(t.x - m.x, t.z - m.z) + (random() - 0.5) * (0.095 * d + 3.65) * aimError(g)
   for (let i = 0; i < 100; i++) {
     const v = velocity(i / 100, b, g.gun)
     const time = (v.up + Math.sqrt(Math.max(0, v.up * v.up + 31.6 * (m.y - t.h - t.y)))) / 15.8

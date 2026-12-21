@@ -1,5 +1,6 @@
 import {
   active,
+  inSupply,
   target,
   isCPU,
   bearing,
@@ -157,7 +158,11 @@ export class Controls {
     const tip = this.ui.dragCost
     const desc =
       mode === 'move'
-        ? '移动'
+        ? inSupply(g, action.pose)
+          ? '领取' + g.supply.label
+          : Math.hypot(action.pose.x - g.start.x, action.pose.z - g.start.z) >= 2 && g.cpu && !g.lesson
+            ? '机动避瞄'
+            : '移动'
         : mode === 'aim'
           ? '转向'
           : action.pose.extensions[action.gun] === b.extensions[action.gun]

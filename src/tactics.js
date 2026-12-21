@@ -1,5 +1,5 @@
 import { active, target, propose, bearing, plan, distance } from './game.js'
-import { mapFor } from './grounds.js'
+import { mapFor, wind } from './grounds.js'
 
 // Look down a lane at desk height, without predicting a hit or a charge.
 // Taller obstacles matter most. Leave space for the eraser on both sides.
@@ -36,7 +36,22 @@ export function cpuPlan(g, random = Math.random) {
   let move = choose(motion)
   if (move.issue) move = choose({})
   const error = draft.angle - bearing(b, t, b.guns[g.gun])
-  const rotation = (position) => bearing(position, t, b.guns[g.gun]) + error
+  // Estimate drift using distance alone. The CPU has no access to flight probes.
+  const level = g.stage ?? 6
+  const rotation = (position) => {
+    const dz = wind(g) * 0.5 * (Math.hypot(position.x - t.x, position.z - t.z) / 15) ** 2
+    return bearing(position, { x: t.x, z: t.z - dz }, b.guns[g.gun]) + error
+  }
+  if (level >= 2 && g.supply && random() < Math.min(0.9, 0.18 + level * 0.068)) {
+    const pick = choose({ dx: g.supply.x - b.x, dz: g.supply.z - b.z })
+    const trial = { ...g, ap: g.ap - pick.cost, boats: g.boats.map((o) => (o === b ? pick.pose : o)) }
+    if (
+      !pick.issue &&
+      !propose(trial, 'aim', { angle: rotation(pick.pose) }).issue &&
+      obstruction(map, pick.pose, t) <= obstruction(map, b, t)
+    )
+      move = pick
+  }
   if (map.blocks.length && obstruction(map, move.pose, t) > 0) {
     const rank = (a) => obstruction(map, a.pose, t) + 0.22 * a.cost
     for (const dz of [-1, 1, -2, 2, -3, 3, -4, 4]) {

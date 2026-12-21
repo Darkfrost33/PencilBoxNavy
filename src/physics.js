@@ -66,10 +66,10 @@ export function assess(boat, part, index, hit, velocity, range = 12, power = 0.5
       (leverage + 0.23 * Math.min(1, Math.abs(across) / RW))
     if (torque > (along > 0 ? 7.55 : 9.18) * (boat.perk?.steady || 1) && Math.abs(along) > 0.42)
       slip = along > 0 ? 'in' : 'out'
-    damage = 35 + Math.round(clamp(torque, 0, 9))
+    damage = 29 + Math.round(clamp(torque, 0, 9))
     text = '命中尺子'
   } else if (part === 'hull') {
-    damage = Math.round(17 + 17 * Math.max(0, 1 - proximity / 2.9))
+    damage = Math.round(14 + 14 * Math.max(0, 1 - proximity / 2.9))
     text = proximity < 0.78 ? '命中炮台' : '命中船身'
   } else {
     const extra = lidDepth(boat)
@@ -322,6 +322,9 @@ export class Flight {
       }
       if (this.result && !this.settled) {
         this.settled = true
+        if (this.result.damage && this.target.shield) {
+          Object.assign(this.result, { blocked: true, damage: 0, slip: '', text: '护盾挡住了！' })
+        }
         if (this.result.slip) this.release()
         // Soft rubber loses most of its energy on impact.
         const ball = this.ball
