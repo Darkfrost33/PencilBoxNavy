@@ -1615,3 +1615,35 @@ svg.miniMap {
 .versus > div:nth-of-type(4) {
   color: #8645af;
 }
+
+.roomSizes {
+  display: flex;
+  justify-content: center;
+  gap: 0.5em;
+  margin: 1.45em auto 1.2em;
+}
+.roomSizes button {
+  flex: 1;
+  padding: 0.58em 0.12em;
+  border: 2px solid var(--ink);
+  border-radius: 0.6em;
+  background: #fffbdf;
+  color: var(--ink);
+  font: inherit;
+  white-space: nowrap;
+  font-size: 0.94em;
+  box-shadow: 0 2px #152b40;
+}
+.roomSizes button[aria-pressed='true'] {
+  color: white;
+  background: #1668ae;
+}
+.roomSizes button:hover {
+  outline: 3px solid #ffc04d;
+}
+#panel.assembly[data-team='2'] {
+  --team: #087b53;
+}
+#panel.assembly[data-team='3'] {
+  --team: #8645af;
+}

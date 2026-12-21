@@ -1,13 +1,13 @@
 import { Peer } from 'peerjs'
-import { AP, FLEET, active, accept, propose, restore, prepareTurn } from './game.js'
+import { AP, FLEET, sides, ended, active, accept, propose, restore, prepareTurn } from './game.js'
 import { CLASS, AMMO } from './roster.js'
 import { MAPS } from './grounds.js'
 import { choose } from './menus.js'
 import { roster, copyRoster } from './loadouts.js'
 
-// The PeerServer only introduces the two browsers. Game messages use one
-// ordered, reliable DataChannel. A versioned namespace keeps old tabs apart.
-const prefix = 'pencilbox-navy-v61-'
+// Every guest has one ordered data channel to the host. Only the host
+// relays actions and publishes authoritative post-flight checkpoints.
+const prefix = 'pencilbox-navy-v7-'
 const valid = (n, max) => Number.isInteger(n) && n >= 0 && n < max
 const bounded = (n, max = 1) => Number.isFinite(n) && Math.abs(n) <= max
 const unit = (n) => bounded(n) && n >= 0
@@ -106,7 +106,7 @@ export class Duel {
   pump(g, controls, board, shoot, refresh) {
     if (g.phase !== 'aim' || board.voyage || !this.queue.length) return
     const m = this.queue.shift()
-    if (g.turn === this.side || m.serial !== this.serial) return this.fail()
+    if (g.turn === this.side || m.from !== g.turn || m.serial !== this.serial) return this.fail()
     if (m.type === 'act') {
       if (
         !['move', 'aim', 'ruler'].includes(m.mode) ||
@@ -120,13 +120,14 @@ export class Duel {
       const a = propose(g, m.mode, m)
       if (a.cost <= 0 || !accept(g, a)) return this.fail()
       controls.history.push(a.from)
-      board.travel(a)
+      if (a.mode !== 'aim') board.travel(a)
     } else if (m.type === 'undo' && controls.history.length) {
       restore(g, controls.history.pop())
     } else if (m.type === 'fire' && unit(m.p) && unit(m.seed) && bounded(m.shim)) {
       active(g).shims[g.gun] = m.shim
       shoot(m.p, m.seed)
     } else return this.fail()
+    if (!this.side) this.send(m, m.from)
     board.shadows()
     refresh()
   }
@@ -134,10 +135,13 @@ export class Duel {
   // Frame rates, hit stops and optional close-ups can differ on each device.
   settle(g) {
     if (!this.side) {
+      this.out = new Set(g.boats.filter((b) => !b.hp).map((b) => b.side))
       this.send({
         type: 'state',
         serial: this.serial,
         turn: g.turn,
+        foe: g.foe,
+        lastHit: g.lastHit ?? null,
         gun: g.gun,
         round: g.round,
         follow: !!g.followUp,
@@ -150,20 +154,31 @@ export class Duel {
       if (
         m?.type !== 'state' ||
         m.serial !== this.serial ||
-        !valid(m.turn, 2) ||
+        !valid(m.turn, g.boats.length) ||
+        !valid(m.foe, g.boats.length) ||
+        (m.lastHit !== null && !valid(m.lastHit, g.boats.length)) ||
         !valid(m.gun, g.boats[m.turn].guns.length) ||
         !valid(m.round, 1e6) ||
         !valid(m.ap, AP + 1) ||
         typeof m.follow !== 'boolean' ||
         !Array.isArray(m.boats) ||
+        m.boats.length !== g.boats.length ||
         !Array.isArray(m.props) ||
         m.props.length !== g.props.length ||
         !g.boats.every((b, i) => restoreBoat(b, m.boats[i]))
       )
         return this.fail()
       g.props.forEach((o, i) => (o.spent = !!m.props[i]))
-      Object.assign(g, { turn: m.turn, gun: m.gun, round: m.round, ap: m.ap, followUp: m.follow })
-      g.phase = g.boats.some((b) => !b.hp) ? 'over' : 'aim'
+      Object.assign(g, {
+        turn: m.turn,
+        foe: m.foe,
+        lastHit: m.lastHit,
+        gun: m.gun,
+        round: m.round,
+        ap: m.ap,
+        followUp: m.follow,
+      })
+      g.phase = ended(g) ? 'over' : 'aim'
       if (g.phase === 'aim' && !g.followUp) prepareTurn(g)
     }
     this.serial++
@@ -173,15 +188,15 @@ export class Duel {
 
 export function lobby(panel, board, start, leave) {
   let peer,
-    channel,
+    total = 2,
     timer,
     closed = false,
     side,
     number,
     duel,
-    local,
-    other,
     connected = false
+  const links = new Map(),
+    choices = []
   const el = (s) => panel.querySelector(s)
   function page(html) {
     panel.className = 'room'
@@ -192,7 +207,9 @@ export function lobby(panel, board, start, leave) {
   function close() {
     closed = true
     clearTimeout(timer)
-    channel?.close()
+    for (const c of links.values()) c.close()
+    links.clear()
+    choices.length = 0
     peer?.destroy()
   }
   function fail(reason = '对战数据不一致，请重新开房。') {
@@ -204,14 +221,17 @@ export function lobby(panel, board, start, leave) {
       el('p').textContent = reason
       el('#roomRetry').onclick = () => {
         closed = false
-        peer = channel = duel = local = other = null
+        peer = duel = null
         connected = false
         home()
       }
     }
     return false
   }
-  function send(m) {
+  function send(m, except) {
+    for (const [id, c] of links) if (id !== except) post(c, { from: side, ...m })
+  }
+  function post(channel, m) {
     if (closed) return
     if (!channel?.open) return fail('连接已断开，请重新开房。')
     try {
@@ -221,9 +241,15 @@ export function lobby(panel, board, start, leave) {
     }
   }
   function home() {
-    page(`<button id="host" class="primary">创建房间</button><div class="divider">或</div>
+    page(`<div class="roomSizes" role="group" aria-label="选择房间人数">${[2, 3, 4].map((n) => '<button data-seats="' + n + '" aria-pressed="' + (n === total) + '">' + n + ' 人' + (n === 2 ? '对决' : '混战') + '</button>').join('')}</div><button id="host" class="primary">创建房间</button><div class="divider">或</div>
     <form id="joinRoom"><input id="roomInput" aria-label="六位房间号" placeholder="六位房间号" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off"><button id="join" class="paper">加入</button></form>
-    <p>两人打开同一网页，输入房间号直连。<br>房间无密码，只分享给好友。</p>`)
+    <p>人齐后各自配装，房主选择场地。<br>房间号只分享给好友，房主要留到最后。</p>`)
+    const sizes = panel.querySelectorAll('[data-seats]')
+    for (const btn of sizes)
+      btn.onclick = () => {
+        total = Number(btn.dataset.seats)
+        for (const opt of sizes) opt.setAttribute('aria-pressed', opt === btn)
+      }
     el('#host').onclick = () =>
       connect(0, String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000)))
     el('input').oninput = (e) => (e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6))
@@ -243,9 +269,14 @@ export function lobby(panel, board, start, leave) {
         '</p>',
     )
   }
-  function launch() {
-    if (closed || !local || !other || duel) return
-    const crew = side ? [other, local] : [local, other]
+  function checkCrew() {
+    const ready = choices.filter(Boolean).length
+    if (choices[0]) el('#roomStatus').textContent = '准备就绪 ' + ready + ' / ' + total + ' 人'
+    if (ready !== total || closed || duel) return
+    send({ type: 'start', crew: choices })
+    launch(choices)
+  }
+  function launch(crew) {
     const setup = {
       cpu: false,
       map: crew[0].map,
@@ -261,6 +292,11 @@ export function lobby(panel, board, start, leave) {
     connected = true
     clearTimeout(timer)
     const initial = roster(false)
+    while (initial.types.length < total) {
+      initial.pilots.push(initial.types.length)
+      initial.types.push(0)
+      initial.ammo.push(0)
+    }
     let saved
     try {
       const prior = JSON.parse(localStorage.getItem(savedKey))
@@ -278,54 +314,109 @@ export function lobby(panel, board, start, leave) {
       seat: side,
       cancel: leave,
       start: () => {
-        local = {
+        const local = (choices[side] = {
           pilot: initial.pilots[side],
           hull: initial.types[side],
           ammo: initial.ammo[side],
           map: initial.map,
-        }
+        })
         try {
           localStorage.setItem(savedKey, JSON.stringify(local))
         } catch {}
-        waiting(side ? '红方已准备' : '蓝方已准备 · ' + MAPS[local.map].name, '等好友选好搭配…')
-        send({ type: 'ready', choice: local })
-        launch()
+        waiting(sides[side] + '已准备' + (side ? '' : ' · ' + MAPS[local.map].name), '等好友选好搭配…')
+        if (side) send({ type: 'ready', choice: local })
+        else checkCrew()
       },
     })
   }
+  function readyRoom() {
+    if (side || closed || connected) return
+    const joined = [...links.values()].filter((c) => c.open).length + 1
+    const info = { type: 'seats', joined, total }
+    for (const [id, c] of links) if (c.open) post(c, { ...info, side: id })
+    el('#roomStatus').textContent = '已到 ' + joined + ' / ' + total + ' 人 · 分享房间号，等好友加入'
+    if (joined === total) {
+      send({ type: 'welcome' })
+      gear()
+    }
+  }
   function bind(c) {
-    if (channel) {
+    const id = side ? 0 : [1, 2, 3].find((n) => n < total && !links.has(n))
+    if (connected || id === undefined) {
       c.on('open', () => {
         c.send({ type: 'full' })
         setTimeout(() => c.close(), 450)
       })
       return
     }
-    channel = c
-    if (!side) timer = setTimeout(() => fail('好友未能建立连接，请换一个网络后重试。'), 24000)
-    c.on('open', () => {
-      if (!closed && !side && c === channel) {
-        send({ type: 'welcome' })
-        gear()
+    links.set(id, c)
+    const stale = () => closed || links.get(id) !== c
+    function disconnected() {
+      if (stale()) return
+      if (!side && !connected) {
+        links.delete(id)
+        readyRoom()
+        return
       }
+      // A knocked-out guest can leave without interrupting the remaining turns.
+      if (!side && duel?.out?.has(id)) {
+        links.delete(id)
+        return
+      }
+      fail(side ? '房主已离开房间。' : '好友已离开房间。')
+    }
+    const timeout = setTimeout(() => {
+      if (!stale() && !c.open) {
+        disconnected()
+        c.close()
+      }
+    }, 24000)
+    c.on('open', () => {
+      clearTimeout(timeout)
+      if (!stale()) readyRoom()
     })
     c.on('data', (m) => {
-      if (closed || channel !== c) return
-      if (duel) return duel.receive(m)
-      if (side && !connected && m?.type === 'full') return fail('房间已经坐满了。')
-      if (side && !connected && m?.type === 'welcome') return gear()
-      if (connected && !other && m?.type === 'ready' && choiceOk(m.choice)) {
-        other = m.choice
-        return launch()
+      if (stale()) return
+      if (duel) {
+        if (side) return duel.receive(m)
+        // The host takes the sender from the connection and relays committed
+        // actions only when it has replayed them. Clients cannot send state.
+        return duel.receive({ ...m, from: id })
       }
+      if (side && !connected) {
+        if (m?.type === 'full') return fail('房间已经坐满了。')
+        if (
+          m?.type === 'seats' &&
+          [2, 3, 4].includes(m.total) &&
+          valid(m.side, m.total) &&
+          m.side &&
+          valid(m.joined, m.total + 1)
+        ) {
+          total = m.total
+          side = m.side
+          clearTimeout(timer)
+          return waiting('你是' + sides[side], '已到 ' + m.joined + ' / ' + total + ' 人 · 等好友加入')
+        }
+        if (m?.type === 'welcome') return gear()
+      }
+      if (connected && !side && !choices[id] && m?.type === 'ready' && choiceOk(m.choice)) {
+        choices[id] = m.choice
+        return checkCrew()
+      }
+      if (
+        connected &&
+        side &&
+        choices[side] &&
+        m?.type === 'start' &&
+        Array.isArray(m.crew) &&
+        m.crew.length === total &&
+        m.crew.every(choiceOk)
+      )
+        return launch(m.crew)
       fail()
     })
-    c.on('close', () => {
-      if (c === channel) fail('好友已离开房间。')
-    })
-    c.on('error', () => {
-      if (c === channel) fail('直连失败，试试换一个网络。')
-    })
+    c.on('close', disconnected)
+    c.on('error', disconnected)
   }
   function connect(seat, id) {
     if (!/^[0-9]{6}$/.test(id)) return fail('请填写六位数字房间号。')
@@ -340,7 +431,7 @@ export function lobby(panel, board, start, leave) {
         if (side) bind(p.connect(prefix + id, { reliable: true, serialization: 'json' }))
         else {
           clearTimeout(timer)
-          waiting('蓝方房间号', '把这六位数字告诉好友，等对方加入。')
+          waiting('蓝方房间号', '已到 1 / ' + total + ' 人 · 分享房间号，等好友加入')
           const copy = document.createElement('button')
           copy.className = 'paper'
           copy.textContent = '复制房间号'
@@ -360,7 +451,7 @@ export function lobby(panel, board, start, leave) {
           if (peer === p && !closed) bind(c)
         })
       p.on('error', (e) => {
-        if (closed || peer !== p || channel?.open) return
+        if (closed || peer !== p || connected) return
         fail(
           e.type === 'peer-unavailable'
             ? '没找到这个房间，请核对六位数字。'
@@ -370,7 +461,7 @@ export function lobby(panel, board, start, leave) {
         )
       })
       p.on('disconnected', () => {
-        if (peer === p && !closed && !channel?.open) fail('联机服务已断开，请重新连接。')
+        if (peer === p && !closed && !connected) fail('联机服务已断开，请重新连接。')
       })
     } catch {
       fail('当前浏览器不支持直连，请使用新版浏览器。')
