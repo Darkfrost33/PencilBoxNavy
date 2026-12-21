@@ -360,20 +360,24 @@ export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
     if (map.gap) channel(map.gap).visible = true
     for (const h of map.hills || []) hill(group(stage, h.x, 0, h.z), h)
     if (map.bridge) crossing(map.bridge)
-    let spin
+    let spin, docks, sinkAt
     for (const b of map.blocks) {
+      if (b.kind === 'dock') {
+        docks ??= group(stage)
+        pier(group(docks, b.x, b.base || 0, b.z), b)
+        continue
+      }
       const parent = group(stage, b.x, b.base || 0, b.z)
       if (b.kind === 'books') books(parent, b)
       else if (b.kind === 'tower') tower(parent, b)
       else if (b.kind === 'board') {
         parent.rotation.y = Math.PI / 2
         blackboard(parent, { ...b, d: b.w })
-      } else if (b.kind === 'dock') pier(parent, b)
-      else if (b.kind === 'fan') spin = pinwheel(parent)
+      } else if (b.kind === 'fan') spin = pinwheel(parent)
       else goal(parent, b)
     }
     const pieces = props.map(loose)
-    return (f, g, time) => {
+    return (f, g, time, reduced) => {
       spin?.(g, time)
       pieces.forEach((p, i) => {
         const live = f?.relay?.id === i
@@ -383,6 +387,16 @@ export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
           p.quaternion.copy(f.relay.body.quaternion)
         }
       })
+      if (!docks) return false
+      // The model crosses the exit after the move is accepted. Undo restores the pier.
+      if (!g.ground.departed) sinkAt = undefined
+      else if (g.boats[0].z <= g.ground.exit) sinkAt ??= time
+      const t = sinkAt == null ? 0 : reduced ? 1 : Math.min(1, (time - sinkAt) / 0.48)
+      const y = -1.9 * t * t * (3 - 2 * t)
+      const changed = docks.position.y !== y
+      docks.visible = t < 1
+      docks.position.y = y
+      return changed || (sinkAt != null && t < 1)
     }
   }
 }

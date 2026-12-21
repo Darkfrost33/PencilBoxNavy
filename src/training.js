@@ -2,7 +2,7 @@ import { active, target, point, lever, leverPoint } from './game.js'
 
 // Advice follows the live match and disappears as soon as the action is clear.
 export function ready(g) {
-  return g.turn !== 0 || g.ground?.exit == null || g.round > 1 || active(g).z <= g.ground.exit
+  return g.turn !== 0 || g.ground?.exit == null || g.round > 1 || !!g.ground.departed
 }
 export function coach(g, ui, board) {
   const note = ui.coach

@@ -837,7 +837,7 @@ export class Board {
     this.resize()
   }
   reset(g) {
-    this.loosePieces = this.scenery(mapFor(g), g.props)
+    this.animateScenery = this.scenery(mapFor(g), g.props)
     this.voyage = this.ghost = null
     this.focus = this.vis = undefined
     this.locked = false
@@ -1155,7 +1155,10 @@ export class Board {
       }),
     )
     this.satchel(g, this.reduced ? 0 : time, this.pickup, !!this.voyage)
-    this.loosePieces(flight, g, this.reduced ? 0 : time)
+    if (this.animateScenery(flight, g, this.reduced ? 0 : time, this.reduced)) {
+      this.moving = true
+      this.shadows()
+    }
     this.comic(this.reduced ? null : flight, cam)
     this.flash(flight, cam)
     const hop = flight?.rabbit

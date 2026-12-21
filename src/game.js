@@ -458,6 +458,11 @@ export function accept(g, action) {
   if (action.issue || g.phase !== 'aim' || action.side !== g.turn || action.cost > g.ap) return false
   const { x, z, angle, extensions } = action.pose
   Object.assign(active(g), { x, z, angle, extensions: [...extensions] })
+  // Only committing the first exit clears the pier for movement, shots and supplies.
+  const map = g.ground
+  if (action.mode === 'move' && g.turn === 0 && map?.exit != null && !map.departed && z <= map.exit) {
+    g.ground = { ...map, departed: true, blocks: map.blocks.filter((o) => o.kind !== 'dock') }
+  }
   seatBoat(active(g), mapFor(g))
   if (action.sprint) active(g).sprinted = true
   else g.ap = Math.max(0, g.ap - action.cost)
@@ -553,9 +558,20 @@ export function legal(b, other, ground = { blocks: [] }, props = ground.props ||
 }
 export function snapshot(g) {
   const { x, z, angle, extensions } = active(g)
-  return { x, z, y: active(g).y, angle, extensions: [...extensions], sprinted: active(g).sprinted, ap: g.ap }
+  const state = {
+    x,
+    z,
+    y: active(g).y,
+    angle,
+    extensions: [...extensions],
+    sprinted: active(g).sprinted,
+    ap: g.ap,
+  }
+  if (g.ground?.exit != null) state.ground = g.ground
+  return state
 }
 export function restore(g, s) {
+  if (s.ground) g.ground = s.ground
   Object.assign(active(g), { x: s.x, z: s.z, angle: s.angle, extensions: [...s.extensions] })
   seatBoat(active(g), mapFor(g))
   active(g).sprinted = s.sprinted
