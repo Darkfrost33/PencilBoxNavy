@@ -1,6 +1,7 @@
 import { ready, coach, learn } from './training.js'
 import { cpuPlan, cpuArc } from './tactics.js'
-import { MAPS, mapFor, wind } from './grounds.js'
+import { lobby } from './network.js'
+import { mapFor, wind } from './grounds.js'
 import { ROUTE, rookie, readSeason, schoolMatch, graduate, saveSeason } from './season.js'
 import { clubhouse, defeat } from './club.js'
 import { lastRoster, saveRoster, copyRoster, roster } from './loadouts.js'
@@ -47,6 +48,9 @@ let stage = null,
   ground = 0,
   reward = false,
   storedRun = true
+let room = null,
+  duel = null
+const remote = () => !!duel && g.turn !== duel.side
 let controls,
   healthTween = null
 let config = [0, 1],
@@ -154,13 +158,21 @@ function reset(home = false) {
   }
 }
 function goHome() {
+  room?.close()
+  room = duel = null
   testing = false
   run = campaign
   reset(true)
 }
 function rigLocked() {
   return (
-    !!(menu && menu !== 'intro') || controls.pointer || board.voyage || held || isCPU(g) || g.phase !== 'aim'
+    !!(menu && menu !== 'intro') ||
+    controls.pointer ||
+    board.voyage ||
+    held ||
+    remote() ||
+    isCPU(g) ||
+    g.phase !== 'aim'
   )
 }
 ids.arc.onpointerdown = () => {
@@ -186,7 +198,7 @@ function updateGear() {
   const b = active(g),
     j = g.gun,
     idx = b.loads[j]
-  ids.arc.disabled = g.phase !== 'aim' || isCPU(g) || !!board.voyage
+  ids.arc.disabled = remote() || g.phase !== 'aim' || isCPU(g) || !!board.voyage
   const shim = b.shims[j]
   const arm = lever(b, j)
   const v = velocity(0.65, b, j)
@@ -211,7 +223,7 @@ function updateGear() {
 function refresh() {
   const b = active(g),
     side = sides[g.turn],
-    robot = isCPU(g)
+    robot = isCPU(g) || remote()
   document.documentElement.style.setProperty('--team', g.turn ? 'var(--red)' : 'var(--blue)')
   ids.round.textContent = String(g.round).padStart(2, '0')
   ids.controls.dataset.map = mapFor(g).name
@@ -248,7 +260,9 @@ function refresh() {
       ? '转向中'
       : '航行中'
     : robot
-      ? '电脑回合'
+      ? remote()
+        ? '好友回合'
+        : '电脑回合'
       : g.phase === 'charge'
         ? '松开发射'
         : g.phase === 'aim'
@@ -327,6 +341,20 @@ function positionLabels(anchors) {
         labels[i].classList.remove('below')
       }
     } else labels[i].classList.remove('below')
+    if (i === 0 && !ids.harbor.hidden) {
+      const port = ids.harbor.getBoundingClientRect()
+      if (
+        left + width / 2 > port.left - 10 &&
+        left - width / 2 < port.right + 10 &&
+        top > port.top - 9 &&
+        top - ht < port.bottom + 9
+      ) {
+        if (port.top > ht + 100) {
+          top = port.top - 12
+          labels[i].classList.remove('below')
+        } else left = clamp(port.right + width / 2 + 12, width / 2 + 8, w - width / 2 - 8)
+      }
+    }
     return [left, top]
   })
   if (Math.abs(pts[0][0] - pts[1][0]) < width + 8 && Math.abs(pts[0][1] - pts[1][1]) < ht + 6) {
@@ -357,8 +385,9 @@ function meter(p) {
   ids.fill.style.clipPath = 'inset(' + (100 - p * 100) + '% 0 0 0)'
   ids.tip.style.bottom = p * 100 + '%'
 }
-function shoot(p) {
-  g.shotSeed = Math.random()
+function shoot(p, seed = Math.random()) {
+  g.shotSeed = seed
+  if (duel && !remote()) duel.fire(g, p)
   active(g).lastPower = p
   const pickup = commitPosition(g)
   if (pickup) announce(pickup, 1.5)
@@ -375,7 +404,7 @@ function shoot(p) {
 }
 function down(source) {
   audio.unlock()
-  if (menu || held || isCPU(g) || g.phase !== 'aim') return
+  if (menu || held || remote() || isCPU(g) || g.phase !== 'aim') return
   if (controls.pointer || board.voyage || adjusting || !ready(g)) return
   held = { source }
   startCharge()
@@ -421,7 +450,7 @@ window.addEventListener('blur', () => {
 })
 document.addEventListener('visibilitychange', () => {
   audio.visibility(document.hidden)
-  if (document.hidden && g && !menu && g.phase !== 'over') show('pause')
+  if (document.hidden && g && !duel && !menu && g.phase !== 'over') show('pause')
 })
 window.addEventListener('resize', () => {
   controls?.cancel()
@@ -553,6 +582,10 @@ function tickHealth(time) {
     (100 * (before + (b.hp - before) * clamp((time - 0.27) / 0.4, 0, 1))) / b.max + '%'
 }
 function onEnd() {
+  if (duel?.side && !duel.queue.length) {
+    if (!noticeTime) announce('等待房主结算…', 1)
+    return
+  }
   if (flight.relay) g.props[flight.relay.id].spent = true
   if (testing && stage === null && flight.relay) {
     burst.hidden = true
@@ -560,6 +593,7 @@ function onEnd() {
     return
   }
   finishShot(g)
+  if (duel && !duel.settle(g)) return
   healthTween = null
   controls.reset()
   labels.forEach((o) => o.classList.remove('damaged'))
@@ -573,7 +607,7 @@ function onEnd() {
       reward = true
       storedRun = !testing && saveSeason(run)
     }
-    audio.play(cpu && g.turn ? 'loss' : 'win')
+    audio.play((cpu && g.turn) || remote() ? 'loss' : 'win')
     refresh()
     show('over')
   } else {
@@ -582,6 +616,7 @@ function onEnd() {
     if (active(g).stuck) announce('可塑球黏住了 · 本回合只有 4 点体力', 1.8)
     else if (active(g).detained) announce(sides[g.turn] + '本回合不能推拉尺子', 1.9)
     else if (g.followUp) announce('第二把尺子就位，再来一炮！')
+    else if (duel) announce(remote() ? '等待好友行动' : '轮到你了 · ' + sides[g.turn], 1.4)
     else if (!cpu) announce('轮到' + sides[g.turn] + '，请交换操作', 1.25)
     refresh()
   }
@@ -596,6 +631,10 @@ function loop() {
   let kick = 0,
     impact = 0
   if (!menu) {
+    duel?.pump(g, controls, board, shoot, () => {
+      dirty = true
+      refresh()
+    })
     age += dt
     if (noticeTime > 0 && (noticeTime -= dt) <= 0) notice.classList.remove('show')
     if (board.voyage) {
@@ -698,8 +737,8 @@ function loop() {
     return
   currentTime = stamp
   const anchors = board.frame(g, dt, age, flight, kick, impact)
-  positionLabels(anchors)
   coach(g, ids, board)
+  positionLabels(anchors)
   const drop = ids.supply
   drop.hidden = !g.supply || !!board.home || !!g.followUp || !['aim', 'charge'].includes(g.phase)
   if (!drop.hidden) {
@@ -718,7 +757,9 @@ function loop() {
 
 // Battles are only replaced after the user starts a match in the selection screen.
 function resume() {
-  if (menu === 'intro' && !g.ground)
+  if (menu === 'intro' && duel)
+    announce('你是' + sides[duel.side] + ' · ' + mapFor(g).name + ' · 蓝方先手', 2.8)
+  else if (menu === 'intro' && !g.ground)
     announce(
       g.map
         ? mapFor(g).name + ' · ' + mapFor(g).hint
@@ -759,6 +800,40 @@ function show(kind, origin = '', mode = cpu) {
   ids.game.inert = true
   overlay.hidden = false
   panel.innerHTML = ''
+  if (kind === 'online') {
+    room = lobby(
+      panel,
+      board,
+      (setup, match) => {
+        duel = match
+        cpu = testing = false
+        stage = null
+        config = setup.types
+        pilots = setup.pilots
+        ammo = setup.ammo
+        ground = setup.map
+        reset()
+      },
+      (reason) => {
+        if (
+          reason &&
+          duel &&
+          (g.phase === 'over' ||
+            (duel.side && duel.queue.some((m) => m.type === 'state' && m.boats?.some((b) => b.hp === 0))))
+        )
+          return
+        goHome()
+        if (typeof reason === 'string') {
+          show('online', 'home')
+          const reasonText = document.createElement('p')
+          reasonText.setAttribute('role', 'alert')
+          reasonText.textContent = reason
+          panel.querySelector('h2').after(reasonText)
+        }
+      },
+    )
+    return
+  }
   if (kind === 'club') {
     clubhouse(
       panel,
@@ -833,7 +908,13 @@ function show(kind, origin = '', mode = cpu) {
       '<p class="summary">第 ' +
         g.round +
         ' 回合　·　' +
-        (stage !== null ? '第 ' + (stage + 1) + ' 关' : cpu ? '人机对战' : '同屏双人') +
+        (stage !== null
+          ? '第 ' + (stage + 1) + ' 关'
+          : duel
+            ? '联机 · 你是' + sides[duel.side]
+            : cpu
+              ? '人机对战'
+              : '同屏双人') +
         '　·　' +
         sides[g.turn] +
         '行动</p>',
@@ -856,7 +937,7 @@ function show(kind, origin = '', mode = cpu) {
       show('pause')
     })
     if (window.chrome?.webview) action('切换全屏', () => window.chrome.webview.postMessage('fullscreen'))
-    action('重新开始本局', reset)
+    if (!duel) action('重新开始本局', reset)
     if (testing) {
       if (stage !== null)
         action('测试本关胜利', () => {
@@ -915,6 +996,15 @@ function show(kind, origin = '', mode = cpu) {
         () => (!g.turn && stage === ROUTE.length - 1 ? show('ending', 'club') : show('club', 'home')),
         !g.turn,
       )
+    } else if (duel) {
+      action(
+        '返回联机大厅',
+        () => {
+          goHome()
+          show('online', 'home')
+        },
+        true,
+      )
     } else if (testing) {
       action('返回控制台', openConsole, true)
     } else {
@@ -944,7 +1034,7 @@ function consolePanel() {
   panel.innerHTML =
     '<h2 id="panelTitle">开发者控制台</h2><p>选择关卡直接整备。测试进度独立，返回主菜单后丢弃。</p><div class="levels">' +
     ROUTE.map(
-      ({ map, pilot }, i) =>
+      ({ pilot }, i) =>
         '<button data-test-stage="' +
         i +
         '">' +
@@ -994,6 +1084,7 @@ ids.intro.onclick = resume
 ids.arcade.onclick = () => show('club', 'home')
 ids.solo.onclick = () => show('setup', 'home', true)
 ids.duo.onclick = () => show('setup', 'home', false)
+ids.online.onclick = () => show('online', 'home')
 ids.rules.onclick = () => show('help', 'home')
 
 ids.help.onclick = () => show('help')
@@ -1021,13 +1112,14 @@ try {
     ids,
     board,
     () => g,
-    () => !!menu || !!held || adjusting,
+    () => !!menu || !!held || adjusting || remote(),
     announce,
     () => {
       dirty = true
       if (!controls.pointer) refresh()
     },
   )
+  controls.replicate = (a) => (a ? duel?.action(a) : duel?.undo())
   goHome()
   requestAnimationFrame(loop)
 } catch (error) {

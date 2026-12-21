@@ -1193,7 +1193,84 @@ svg.miniMap {
 }
 @media (max-width: 600px) {
   #coach {
-    bottom: 122px;
+    bottom: 140px;
     gap: 0.42em;
   }
+}
+#panel.room {
+  width: min(445px, 100%);
+  padding: 2.1em clamp(1.1em, 4vw, 2.6em);
+  font-size: clamp(14px, 2.4vw, 17px);
+  border-radius: 15px;
+}
+.room p {
+  font-size: 0.94em;
+  line-height: 1.8;
+  color: #526078;
+  margin: 1.35em 0;
+}
+.room [role='alert'] {
+  color: #b63424;
+}
+.room .paper {
+  font-size: 1em;
+  padding: 0.52em 1.1em;
+  white-space: nowrap;
+}
+#panel.room h2 {
+  margin: 0;
+}
+.room .divider {
+  margin: 1.3em 0 0.85em;
+  color: #947251;
+  display: flex;
+  align-items: center;
+  gap: 0.78em;
+}
+.room .divider:before,
+.room .divider:after {
+  content: '';
+  flex: 1;
+  border-top: 2px dashed #cca278;
+}
+#joinRoom {
+  display: flex;
+  gap: 0.7em;
+}
+#roomInput {
+  width: 0;
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  background: #fffdf2;
+  border: 2px solid var(--ink);
+  box-shadow: inset 0 2px 3px #c5a26270;
+  border-radius: 0.62em;
+  font: inherit;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+  user-select: text;
+}
+#roomInput:focus {
+  outline: 3px solid #f4ad44;
+}
+#roomExit {
+  margin-top: 0.4em;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: #245b92;
+}
+#roomNumber {
+  display: block;
+  user-select: all;
+  font-size: clamp(28px, 8vw, 46px);
+  padding: 0.2em 0 0.18em 0.13em;
+  letter-spacing: 0.13em;
+  border: 3px dashed #c68f3b;
+  background: #ffea9b;
+  transform: rotate(-2deg);
+  margin: 0.45em 0 0.72em;
+  border-radius: 0.27em;
+  font-variant-numeric: tabular-nums;
 }

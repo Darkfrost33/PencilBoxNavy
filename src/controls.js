@@ -75,10 +75,16 @@ export class Controls {
   sync() {
     const g = this.getGame()
     this.ui.undo.disabled =
-      !this.history.length || !!this.pointer || !!this.board.voyage || isCPU(g) || g.phase !== 'aim'
+      this.blocked() ||
+      !this.history.length ||
+      !!this.pointer ||
+      !!this.board.voyage ||
+      isCPU(g) ||
+      g.phase !== 'aim'
     this.ui.objectHint.hidden = true
     if (!this.pointer)
-      this.ui.sea.style.cursor = g.phase !== 'aim' || isCPU(g) || this.board.voyage ? 'default' : 'crosshair'
+      this.ui.sea.style.cursor =
+        this.blocked() || g.phase !== 'aim' || isCPU(g) || this.board.voyage ? 'default' : 'crosshair'
   }
   begin(e) {
     if (e.button !== 0 || this.pointer || !this.canAct()) return
@@ -200,6 +206,7 @@ export class Controls {
     } else if (a.cost > 1e-6 && accept(g, a)) {
       if (a.sprint) this.feedback('接力冲刺 · 行动力已返还', 1.4)
       this.history.push(a.from)
+      this.replicate?.(a)
       this.board.travel(a)
       audio.play(a.mode === 'move' ? 'sail' : a.mode === 'ruler' ? 'click' : 'turn')
     }
@@ -216,6 +223,7 @@ export class Controls {
     const g = this.getGame(),
       state = this.history.pop()
     restore(g, state)
+    this.replicate?.(null)
     this.board.shadows()
     audio.play('click')
     this.refresh()

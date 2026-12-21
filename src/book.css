@@ -98,6 +98,8 @@
   font-family: Georgia, serif;
 }
 .notebook nav {
+  position: static;
+  gap: 0.2em;
   padding: 1.48em 0.68em 0.54em;
   display: flex;
   align-items: center;

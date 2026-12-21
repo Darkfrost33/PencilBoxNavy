@@ -32,13 +32,13 @@ function info(pending, side, stage, index) {
   }
   return { name: hero.name, tag: '', detail: hero.desc, tip: hero.desc }
 }
-export function choose(panel, board, pending, { saved, warn, start, cancel }) {
+export function choose(panel, board, pending, { saved, warn, start, cancel, seat = null }) {
   const first = pending.ship ? 1 : 0
   let step = first,
-    side = 0,
+    side = seat ?? 0,
     returnStep = 0,
     priorCPU
-  const player = () => (side ? (pending.cpu ? 'CPU' : '2P') : '1P')
+  const player = () => (seat !== null ? (side ? '红方' : '蓝方') : side ? (pending.cpu ? 'CPU' : '2P') : '1P')
   panel.innerHTML = `<div class="pageHead">
    <span id="playerFlag"></span>
    <div class="stepTrack"></div>
@@ -138,11 +138,21 @@ export function choose(panel, board, pending, { saved, warn, start, cancel }) {
       showItem(pending[stage.key][side])
     }
     browse(Math.floor(pending[stage.key][side] / capacity))
-    const final = step === 2 && (pending.cpu ? !side : side)
+    const final = step === 2 && (seat !== null || (pending.cpu ? !side : side))
     el('#nextStep span').textContent =
-      step < 2 ? '下一步' : first ? '保存配装' : final ? '开始决斗' : pending.cpu ? '完成' : '轮到 2P'
+      step < 2
+        ? '下一步'
+        : first
+          ? '保存配装'
+          : seat !== null
+            ? '准备就绪'
+            : final
+              ? '开始决斗'
+              : pending.cpu
+                ? '完成'
+                : '轮到 2P'
     const mapBtn = el('#mapPicker')
-    mapBtn.hidden = !final || !!first
+    mapBtn.hidden = !final || !!first || seat === 1
     if (!mapBtn.hidden) {
       const boats = createMatch().boats
       const id = pending.map || 0
@@ -190,13 +200,15 @@ export function choose(panel, board, pending, { saved, warn, start, cancel }) {
         panel.scrollTop = 0
       }
     }
-    el('#previousStep span').textContent = step > first || (side && !pending.cpu) ? '上一步' : '返回'
+    el('#previousStep span').textContent =
+      step > first || (seat === null && side && !pending.cpu) ? '上一步' : '返回'
     el('#reuse').hidden = !saved || step !== 0 || warn
     if (saved) el('#reuse').title = steps.map(({ key, list }) => list[saved[key][side]].name).join(' · ')
     el('#replaceNote').hidden = !warn || !final
     panel.scrollTop = 0
   }
   function confirmed() {
+    if (seat !== null) return start()
     if (pending.cpu && side) {
       side = 0
       step = returnStep
@@ -220,7 +232,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel }) {
   function previous() {
     audio.play('key')
     if (step > first) step--
-    else if (side) {
+    else if (side && seat === null) {
       side = 0
       if (pending.cpu) {
         for (const { key } of steps) pending[key][1] = priorCPU[key][1]

@@ -29,7 +29,7 @@ let html = (await readFile('src/index.html', 'utf8'))
   .replace('/*CSS*/', () => css + '\n' + selection + '\n' + arcade)
   .replace('__ENDING__', () => 'data:image/webp;base64,' + ending.toString('base64'))
   .replace('/*JS*/', () => result.outputFiles[0].text.replaceAll('</script', '<\\/script'))
-for (const lib of ['three', 'cannon-es']) {
+for (const lib of ['three', 'cannon-es', 'peerjs']) {
   const license = await readFile('node_modules/' + lib + '/LICENSE', 'utf8')
   html += '\n<!-- ' + lib + '\n' + license + ' -->'
 }
