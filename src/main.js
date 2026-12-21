@@ -1,3 +1,4 @@
+import { traitBook } from './traits.js'
 import { ready, coach, learn } from './training.js'
 import { cpuPlan, cpuArc } from './tactics.js'
 import { lobby } from './network.js'
@@ -41,6 +42,7 @@ import {
 const $ = (s) => document.querySelector(s)
 const ids = Object.fromEntries([...document.querySelectorAll('[id]')].map((o) => [o.id, o]))
 const { sea, overlay, panel, fire, notice, power, burst } = ids
+const traits = traitBook(ids.traits)
 const teamColors = ['var(--blue)', 'var(--red)', '#087b53', '#8645af']
 const campaign = readSeason()
 let run = campaign,
@@ -89,8 +91,13 @@ const labels = sides.map((side, i) => {
   node.className = 'label team' + i + (i === 1 ? ' red' : '')
   node.style.setProperty('--team', teamColors[i])
   node.innerHTML =
-    '<i class="pilot"></i><div class="nameplate">' +
+    '<button class="pilot" aria-haspopup="dialog"></button><div class="nameplate">' +
     '<span></span><b></b></div><div class="hp"><em></em><div></div><i class="patch"></i><i class="barrier"></i></div><aside class="condition"></aside><aside class="skillPop" hidden></aside>'
+  node.querySelector('.pilot').onclick = () => {
+    if (menu || held || controls.pointer || !g.boats[i]?.hp) return
+    traits.open(g, i)
+    audio.play('key')
+  }
   ids.labels.append(node)
   return node
 })
@@ -110,6 +117,7 @@ function announce(text, seconds = 1.5) {
   noticeTime = seconds
 }
 function reset(home = false) {
+  traits.close()
   controls?.cancel()
   healthTween = null
   if (home) stage = null
@@ -139,7 +147,9 @@ function reset(home = false) {
     o.querySelector('.skillPop').hidden = true
     o.dataset.conditions = ''
     o.querySelector('.pilot').innerHTML = portrait(g.boats[i].pilot)
-    o.querySelector('.pilot').title = g.boats[i].perk.name
+    const btn = o.querySelector('.pilot')
+    btn.title = btn.ariaLabel = '查看' + sides[i] + ' · ' + g.boats[i].perk.name + '的特性'
+    o.dataset.sprinted = ''
   })
   ai = flight = held = null
   elapsed = 0
@@ -284,6 +294,8 @@ function refresh() {
   for (let i = 0; i < g.boats.length; i++) {
     const o = labels[i],
       a = g.boats[i]
+    if (a.sprinted && !o.dataset.sprinted) skillPop(i, '接力冲刺 · 体力已返还', 'heal')
+    o.dataset.sprinted = a.sprinted ? 'yes' : ''
     o.hidden = !a.hp && g.phase !== 'flight'
     o.classList.toggle('mine', duel?.side === i)
     o.querySelector('span').textContent =
@@ -310,6 +322,7 @@ function refresh() {
       .join(' · ')
     o.classList.toggle('danger', a.hp > 0 && a.hp <= a.max * 0.28)
   }
+  traits.update(g)
   updateAP()
 }
 function statusPlate(i) {
@@ -358,6 +371,18 @@ function statusPlate(i) {
   o.setAttribute('aria-label', sides[i] + b.name + ' 耐久 ' + b.hp + ' / ' + b.max + ' ' + rack.innerText)
 }
 function skillPop(i, text, type = 'skill') {
+  const badge = labels[i].querySelector('.pilot')
+  badge.animate(
+    reduce
+      ? [{ outline: '3px solid #ffd655' }, { outline: '3px solid #ffd655' }]
+      : [
+          { scale: 1 },
+          { scale: 1.21, rotate: '-7deg', boxShadow: '0 0 0 4px #ffd655', offset: 0.23 },
+          { scale: 1.06, rotate: '3deg', boxShadow: '0 0 0 8px #ffe07655', offset: 0.58 },
+          { scale: 1 },
+        ],
+    { duration: 680, easing: 'ease-out' },
+  )
   const node = labels[i].querySelector('.skillPop')
   node.getAnimations().forEach((a) => a.cancel())
   node.hidden = false
@@ -407,7 +432,9 @@ function positionLabels(anchors) {
     const controlsLeft = ids.pause.parentNode.getBoundingClientRect().left
     if (top < ht + (flat ? 52 : 82) && left + width / 2 > controlsLeft - 12)
       left = controlsLeft - width / 2 - 15
-    labels[i].style.opacity = (board.zoom > 0.05 && g.turn === i) || x < 0 || x > w ? '0' : '1'
+    const hidden = (board.zoom > 0.05 && g.turn === i) || x < 0 || x > w
+    labels[i].style.opacity = hidden ? '0' : '1'
+    labels[i].style.visibility = hidden ? 'hidden' : 'visible'
     const portrait = w / h < 1.18
     if (
       top < ht + 8 ||
@@ -491,14 +518,21 @@ function startCharge() {
 function meter(p) {
   updateRange()
   const b = active(g)
-  power.classList.toggle(
-    'memory',
-    b.perk.skill === 'memory' && Number.isFinite(b.lastPower) && Math.abs(p - b.lastPower) < 0.00001,
-  )
+  const memory =
+    b.perk.skill === 'memory' && Number.isFinite(b.lastPower) && Math.abs(p - b.lastPower) < 0.00001
+  if (memory && !power.classList.contains('memory')) skillPop(g.turn, '记住刻度 · 停一拍')
+  power.classList.toggle('memory', memory)
   ids.fill.style.clipPath = 'inset(' + (100 - p * 100) + '% 0 0 0)'
   ids.tip.style.bottom = p * 100 + '%'
 }
 function shoot(p, seed = Math.random()) {
+  if (
+    remote() &&
+    active(g).perk.skill === 'memory' &&
+    Number.isFinite(active(g).lastPower) &&
+    p === active(g).lastPower
+  )
+    skillPop(g.turn, '记住刻度 · 停一拍')
   g.shotSeed = seed
   if (duel && !remote()) duel.fire(g, p)
   active(g).lastPower = p
@@ -558,6 +592,7 @@ function bindFire(btn) {
   }
 }
 window.addEventListener('keydown', (e) => {
+  if (ids.traits.open) return
   if (e.key === 'Escape' && g && (!menu || menu === 'pause' || menu === 'help')) {
     e.preventDefault()
     if (!e.repeat) {
@@ -665,9 +700,15 @@ function onImpact(result) {
             ? 'shield'
             : 'skill'
     const text =
-      event.skill === 'paint' ? (result.detonated ? '颜料引爆 +' + result.extra : '颜料已附着') : event.text
-    skillPop(event.skill === 'paint' ? t.side : event.side, text, type)
+      event.skill === 'paint'
+        ? result.detonated
+          ? '颜料引爆 +' + result.extra
+          : '颜料炸弹 · 已附着'
+        : event.text
+    skillPop(event.side, text, type)
   }
+  if (result.detonated && active(g).perk.skill !== 'paint')
+    skillPop(t.side, '颜料引爆 +' + result.extra, 'paint')
   if (result.blocked) skillPop(t.side, '护盾破碎 · 伤害 0', 'shield')
   for (const other of result.others || []) {
     const v = g.boats[other.victim]
@@ -781,6 +822,7 @@ function loop() {
     dt = Math.min(stamp - prevTime, 0.108)
   prevTime = stamp
   requestAnimationFrame(loop)
+  if (ids.traits.open && !duel) return
   if (menu === 'intro' && stamp >= introEnd) resume()
   if (menu && !dirty) return
   let kick = 0,
@@ -808,7 +850,10 @@ function loop() {
       if (elapsed >= 0.085) {
         g.phase = 'flight'
         flight = launch(g, force, closeups)
-        if (flight.pierce) announce('全垒打 · 穿过掩体！', 1.5)
+        if (flight.pierce) {
+          skillPop(g.turn, '全垒打 · 穿透开启')
+          announce('全垒打 · 穿透开启！', 1.5)
+        }
       }
       board.shadows()
     } else if (g.phase === 'flight') {
@@ -821,6 +866,7 @@ function loop() {
       }
       if (flight.skipped && !flight.bounceFX) {
         audio.play('ricochet')
+        skillPop(g.turn, '水漂高手 · 弹起！')
         announce('水漂高手 · 再跳一下！', 1.1)
         flight.bounceFX = true
       }
@@ -917,6 +963,12 @@ function loop() {
 
 // Battles are only replaced after the user starts a match in the selection screen.
 function resume() {
+  if (menu === 'intro') {
+    for (const b of g.boats) {
+      if (b.perk.skill === 'vip') skillPop(b.side, '限量护套 · 护盾 +1', 'shield')
+      else if (b.boss?.id === 'stay') skillPop(b.side, '强制留堂 · 护盾 +1', 'shield')
+    }
+  }
   if (menu === 'intro' && duel)
     announce('你是' + sides[duel.side] + ' · ' + mapFor(g).name + ' · 蓝方先手', 2.8)
   else if (menu === 'intro' && g.boats[1].boss) announce('首领赖皮 · ' + g.boats[1].boss.desc, 3.6)
@@ -954,6 +1006,7 @@ function back() {
   else resume()
 }
 function show(kind, origin = '', mode = cpu) {
+  traits.close()
   cancelInput()
   menu = kind
   ids.home.inert = true
