@@ -9,6 +9,7 @@ export const RAD = Math.PI / 180,
 export const FLEET = [
   {
     name: '飞星号',
+    unlockAfter: 0,
     type: '标准型',
     hp: 100,
     w: 2.17,
@@ -24,6 +25,7 @@ export const FLEET = [
   },
   {
     name: '烈日号',
+    unlockAfter: 4,
     type: '重装型',
     hp: 130,
     w: 2.68,
@@ -39,6 +41,7 @@ export const FLEET = [
   },
   {
     name: '飞鱼号',
+    unlockAfter: 1,
     type: '轻巧型',
     hp: 78,
     w: 1.79,
@@ -54,6 +57,7 @@ export const FLEET = [
   },
   {
     name: '双子号',
+    unlockAfter: 7,
     type: '双炮型',
     hp: 88,
     w: 4.36,

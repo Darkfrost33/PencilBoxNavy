@@ -2,7 +2,7 @@ import { ready, coach, learn } from './training.js'
 import { cpuPlan, cpuArc } from './tactics.js'
 import { lobby } from './network.js'
 import { mapFor, wind } from './grounds.js'
-import { ROUTE, rookie, readSeason, schoolMatch, graduate, saveSeason } from './season.js'
+import { prizeAt, ROUTE, rookie, readSeason, schoolMatch, graduate, saveSeason } from './season.js'
 import { clubhouse, defeat } from './club.js'
 import { lastRoster, saveRoster, copyRoster, roster } from './loadouts.js'
 import { advance, HEAVY } from './effects.js'
@@ -985,6 +985,7 @@ function show(kind, origin = '', mode = cpu) {
       ? '<div class="reward">★ 属性点 +1　解锁「' +
         CLASS[loser.pilot].trait +
         '」' +
+        (!testing && prizeAt(run.cleared) ? '<br>新装备　' + prizeAt(run.cleared) : '') +
         (storedRun ? '' : ' · 仅本次保留') +
         '</div>'
       : ''
@@ -1004,7 +1005,9 @@ function show(kind, origin = '', mode = cpu) {
       if (g.turn) action('再战本关', reset, true)
       action(
         g.turn
-          ? '调整搭配'
+          ? !testing && !run.cleared
+            ? '返回整备'
+            : '调整搭配'
           : stage === ROUTE.length - 1
             ? '查看通关纪念画'
             : reward

@@ -98,9 +98,18 @@ export const CLASS = [
   },
 ]
 export const AMMO = [
-  { name: '方块橡皮', desc: '标准射程，威力均衡', speed: 1, hit: 1, size: [0.73, 0.42, 0.73], mass: 0.035 },
+  {
+    name: '方块橡皮',
+    unlockAfter: 0,
+    desc: '标准射程，威力均衡',
+    speed: 1,
+    hit: 1,
+    size: [0.73, 0.42, 0.73],
+    mass: 0.035,
+  },
   {
     name: '大力砖',
+    unlockAfter: 3,
     desc: '近距离重击，射程短',
     speed: 0.8,
     hit: 1.16,
@@ -109,6 +118,7 @@ export const AMMO = [
   },
   {
     name: '可塑球',
+    unlockAfter: 2,
     desc: '黏住船身，下回合少 20 点体力',
     sticky: true,
     speed: 1.09,
@@ -118,6 +128,7 @@ export const AMMO = [
   },
   {
     name: '小白兔',
+    unlockAfter: 6,
     desc: '随机跳一次，可造成二次伤害',
     speed: 0.97,
     hit: 0.76,
@@ -127,6 +138,7 @@ export const AMMO = [
   },
   {
     name: '三色散射',
+    unlockAfter: 5,
     desc: '一炮三颗，扇形散开，单颗较轻',
     spread: [0, -0.103, 0.103],
     speed: 0.97,

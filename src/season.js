@@ -68,6 +68,16 @@ const key = 'pencilbox.arcade.v1'
 export function rookie() {
   return { cleared: 0, levels: [0, 0, 0, 0], trait: -1, hull: 0, ammo: 0 }
 }
+// Preserve the original indices in saves even when the shelves are filtered.
+export function availableGear(cleared) {
+  const ids = (list) => list.flatMap((item, i) => (item.unlockAfter <= cleared ? [i] : []))
+  return { types: ids(FLEET), ammo: ids(AMMO) }
+}
+export const prizeAt = (cleared) =>
+  [...FLEET, ...AMMO]
+    .filter((o) => o.unlockAfter === cleared)
+    .map((o) => o.name)
+    .join('、')
 export const unlocked = (s) => ROUTE.slice(0, s.cleared).map((x) => x.pilot)
 export const balance = (s) => s.cleared - s.levels.reduce((a, b) => a + b, 0)
 export function validSeason(s) {
@@ -96,7 +106,12 @@ export function saveSeason(s) {
 export function readSeason() {
   try {
     const s = JSON.parse(localStorage.getItem(key))
-    if (validSeason(s)) return s
+    if (validSeason(s)) {
+      const gear = availableGear(s.cleared)
+      if (!gear.types.includes(s.hull)) s.hull = 0
+      if (!gear.ammo.includes(s.ammo)) s.ammo = 0
+      return s
+    }
   } catch {}
   return rookie()
 }

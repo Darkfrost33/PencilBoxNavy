@@ -34,6 +34,7 @@ function info(pending, side, stage, index) {
 }
 export function choose(panel, board, pending, { saved, warn, start, cancel, seat = null }) {
   const first = pending.ship ? 1 : 0
+  const last = pending.allowed?.ammo.length === 1 ? 1 : 2
   let step = first,
     side = seat ?? 0,
     returnStep = 0,
@@ -81,7 +82,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
     panel.dataset.team = side
     el('#playerFlag').textContent = player()
     el('.stepTrack').innerHTML = steps
-      .slice(first)
+      .slice(first, last + 1)
       .map(({ title, icon: symbol, key, list }, n) => {
         const i = n + first
         if (i < step) {
@@ -108,8 +109,10 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
     el('#editCPU').hidden = !!first || !pending.cpu || !!side
     el('#editCPU').innerHTML = portrait(pending.pilots[1]) + '电脑' + icon('pencil')
     const capacity = step ? 6 : 12
-    const total = Math.ceil(stage.list.length / capacity)
-    opts.classList.toggle('wide', !!step && stage.list.length > 4)
+    const choices = pending.allowed?.[stage.key] || stage.list.map((_, i) => i)
+    const total = Math.ceil(choices.length / capacity)
+    opts.classList.toggle('wide', !!step && choices.length > 4)
+    opts.classList.toggle('pair', !!step && choices.length === 2)
     const pager = el('.shelfPager')
     pager.hidden = total <= 1
     function browse(page) {
@@ -119,10 +122,9 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
       pager.firstElementChild.onclick = () => browse(page - 1)
       pager.lastElementChild.onclick = () => browse(page + 1)
       const offset = page * capacity
-      opts.innerHTML = stage.list
+      opts.innerHTML = choices
         .slice(offset, offset + capacity)
-        .map((option, n) => {
-          const i = offset + n
+        .map((i) => {
           const { name, tag, tip } = info(pending, side, step, i)
           return `<button class="pick" data-option="${i}" aria-label="${name}${tag ? '，' + tag : ''}" title="${name} · ${tip}">
        ${image(i)}${step ? `<small>${name}</small>` : ''}<i class="tick">${icon('tick')}</i></button>`
@@ -131,16 +133,16 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
       Array.from(opts.children).forEach(
         (item, i) =>
           (item.onclick = () => {
-            showItem(i + offset)
+            showItem(choices[i + offset])
             audio.play('key')
           }),
       )
       showItem(pending[stage.key][side])
     }
-    browse(Math.floor(pending[stage.key][side] / capacity))
+    browse(Math.floor(choices.indexOf(pending[stage.key][side]) / capacity))
     const final = step === 2 && (seat !== null || (pending.cpu ? !side : side))
     el('#nextStep span').textContent =
-      step < 2
+      step < last
         ? '下一步'
         : first
           ? '保存配装'
@@ -223,7 +225,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
   }
   function next() {
     if (step !== 2 || first || (pending.cpu ? side : !side)) audio.play('key')
-    if (step === 2) confirmed()
+    if (step === last) confirmed()
     else {
       step++
       draw()
