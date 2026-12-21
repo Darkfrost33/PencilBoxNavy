@@ -767,7 +767,7 @@ function previewGhost(parent, b) {
     return lines
   })
   return (action) => {
-    copy.base.visible = action?.side === b.side && action.mode !== 'aim'
+    copy.base.visible = action?.side === b.side && (action.mode !== 'aim' || action.cost > 0)
     if (!copy.base.visible) return
     const { pose, mode, issue, gun } = action
     const ruler = mode === 'ruler'
@@ -963,10 +963,6 @@ export class Board {
       }
       seatBoat(display, mapFor(g))
       g = { ...g, boats: g.boats.map((b, i) => (side === i ? display : b)) }
-    }
-    if (this.ghost?.mode === 'aim') {
-      const { side, pose } = this.ghost
-      g = { ...g, boats: g.boats.map((b, i) => (i === side ? pose : b)) }
     }
     const mid = g.boats.map(silhouette)
     const shown = (i) => g.boats[i].hp > 0 || flight?.sunk?.includes(i)
@@ -1178,20 +1174,9 @@ export class Board {
     const guide = document.getElementById('guide')
     const a = this.ghost
     const move = a?.mode === 'move' && a.effort > 0.08
-    const turn = a?.mode === 'aim'
-    guide.style.display = move || turn ? 'block' : 'none'
-    guide.classList.toggle('heading', turn)
+    guide.style.display = move ? 'block' : 'none'
     guide.classList.toggle('denied', !!a?.issue)
-    if (turn) {
-      // A constant length along the barrel, independent of power or targets.
-      const pose = a.rejected || a.pose,
-        j = g.gun
-      const along = (d) =>
-        this.screen({ ...point(pose, pose.guns[j], -pose.d / 2 - d), y: pose.y + pose.h + 0.4 })
-      const from = along(0.16),
-        to = along(5.35)
-      guide.querySelector('path').setAttribute('d', 'M' + from.x + ',' + from.y + ' L' + to.x + ',' + to.y)
-    } else if (move) {
+    if (move) {
       const from = this.screen({ ...a.from, y: a.from.y + 1.15 })
       const to = this.screen({ ...a.pose, y: a.pose.y + 1.15 })
       guide.querySelector('path').setAttribute('d', 'M' + from.x + ',' + from.y + ' L' + to.x + ',' + to.y)

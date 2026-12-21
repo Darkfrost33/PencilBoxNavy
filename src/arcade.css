@@ -1303,13 +1303,6 @@ svg.miniMap {
   right: 0;
   border-top: 1px solid currentColor;
 }
-#guide.heading path {
-  stroke: #59ff9a;
-  stroke-width: 4;
-}
-#guide.heading polygon {
-  fill: #59ff9a;
-}
 #guide.denied path {
   stroke: #ff665c;
 }

@@ -204,13 +204,6 @@ export class Controls {
       // tracking, but avoid a spurious extra AP at an exact cost boundary.
       const angle = (Math.round((p.turn(x, y) / RAD) * 1000) * RAD) / 1000
       action = propose(g, mode, { angle })
-      // Keep the last legal pose on the desk, but reject the whole gesture if released in red.
-      if (!action.issue) p.lastPose = action.pose
-      else {
-        action.rejected = action.pose
-        action.pose = p.lastPose || b
-      }
-      this.board.shadows()
     }
     this.board.ghost = action
     const tip = this.ui.dragCost
@@ -251,7 +244,6 @@ export class Controls {
   release() {
     const id = this.pointer?.id
     this.pointer = null
-    if (this.board.ghost?.mode === 'aim') this.board.shadows()
     this.board.ghost = null
     this.board.locked = false
     this.ui.gestureHint.hidden = this.ui.dragCost.hidden = this.ui.cancelTip.hidden = true

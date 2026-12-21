@@ -1,6 +1,6 @@
 {
   "name": "pencil-box-navy",
-  "version": "8.0.0",
+  "version": "8.0.1",
   "description": "课桌海战 · 3D 铅笔盒对战与课间挑战赛",
   "scripts": {
     "build": "node scripts/build.mjs",
