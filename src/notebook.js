@@ -75,7 +75,7 @@ const boom = (x, y, s = 1) =>
 const pages = [
   [
     '拖动笔盒',
-    '拖住盒盖或盒边。绿影松手就走，红影松手取消。',
+    '拖盒盖或盒边。绿影松手移动，红影取消。',
     tin(77, 135, -11, 0.85) +
       path('M93 110Q119 43 183 55', 'none', green, 4, '6 8') +
       tin(229, 65, -11, 0.82, green) +
@@ -246,7 +246,7 @@ export function notebook(panel, exit) {
       .slice(n, n + 2)
       .map(
         ([title, tip, pic], i) =>
-          `<article><header><i>${String(n + i + 1).padStart(2, '0')}</i>${title}</header><svg viewBox="0 0 310 196" fill="none" stroke="${ink}" stroke-linejoin="round" stroke-linecap="round" stroke-width="3" aria-hidden="true">${pic}</svg><p>${tip}</p><footer>—　${n + i + 1}　—</footer></article>`,
+          `<article><div class="chapter"><i>${String(n + i + 1).padStart(2, '0')}</i>${title}</div><svg viewBox="0 0 310 196" fill="none" stroke="${ink}" stroke-linejoin="round" stroke-linecap="round" stroke-width="3" aria-hidden="true">${pic}</svg><p>${tip}</p><footer>—　${n + i + 1}　—</footer></article>`,
       )
       .join('')
     back.disabled = !page

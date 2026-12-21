@@ -59,19 +59,21 @@
     linear-gradient(to left, transparent 86%, #81501e27 99%, #83562377),
     repeating-linear-gradient(transparent 0 calc(1.7em - 1px), #5d92b53b calc(1.7em - 1px) 1.7em), #fffae6;
 }
-.spread header {
+.spread .chapter {
   font-size: 1.53em;
   letter-spacing: 0.066em;
   display: inline-block;
   background: linear-gradient(transparent 70%, #ffd855bb 70%);
   transform: rotate(-2deg);
 }
-.spread header i {
+.spread .chapter i {
   color: #c5472f;
   font-family: Georgia, serif;
   margin-right: 0.4em;
 }
 .spread svg {
+  height: auto;
+  aspect-ratio: 310/196;
   width: 95%;
   display: block;
   margin: 1em auto 0.85em;
@@ -80,6 +82,7 @@
 .spread article p {
   font-size: 1.04em;
   line-height: 1.63;
+  text-wrap: pretty;
   letter-spacing: 0.025em;
   margin: 0;
   text-align: left;
@@ -121,7 +124,7 @@
   .spread article {
     padding: 3.4em 1.3em 3em;
   }
-  .spread header {
+  .spread .chapter {
     font-size: 1.26em;
   }
   .spread article p {
