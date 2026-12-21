@@ -1,7 +1,6 @@
 import {
   active,
   inSupply,
-  clamp,
   isCPU,
   RAD,
   deckLocal,
@@ -44,11 +43,41 @@ const moveCursor = cursor(
 const rulerCursor = cursor(
   '<g transform="rotate(-33 21 21)"><rect x="6" y="17" width="30" height="12" fill="#ffbf23" rx="2"/><path d="M11 17v6m5-6v4m5-4v6m5-6v4m5-4v6M12 12h18M16 9l-4 3 4 3m10-6 4 3-4 3" fill="none"/></g>',
 )
-// Clockwise is positive screen travel. Neither the tap location nor
-// the opponent participates, so no tap can reveal a firing solution.
-export function manualTurn(pixels, width) {
-  const distance = Math.max(0, Math.abs(pixels) - 3)
-  return -Math.sign(pixels) * Math.min(180, distance * clamp(360 / width, 0.24, 0.68)) * RAD
+const turnCursor = cursor(
+  '<g stroke="#132d4d" stroke-linejoin="round"><path d="M9 20a12 12 0 0 1 22-6M33 22a12 12 0 0 1-22 6" fill="none" stroke-width="6"/><path d="M9 20a12 12 0 0 1 22-6M33 22a12 12 0 0 1-22 6" fill="none" stroke="#ffb727" stroke-width="3"/><path d="M35 8l-1 12-11-5ZM7 34l1-12 11 5Z" fill="#ffb727" stroke-width="1.6"/></g>',
+)
+// Capture a screen-space pivot once. The initial pointer bearing is arbitrary:
+// only the signed sweep rotates the ship, even across the ±π seam.
+export function manualTurn(center, startX, startY) {
+  const core = 12
+  let lastX = startX - center.x,
+    lastY = startY - center.y
+  let anchored = Math.hypot(lastX, lastY) >= core,
+    dragging = false,
+    angle = 0
+  return (x, y) => {
+    if (!dragging && Math.hypot(x - startX, y - startY) < 3) return 0
+    dragging = true
+    const dx = x - center.x,
+      dy = y - center.y
+    if (Math.hypot(dx, dy) < core) {
+      anchored = false
+      return angle
+    }
+    if (anchored) {
+      // Screen Y points down, while positive ship yaw turns counterclockwise.
+      const cross = lastY * dx - lastX * dy
+      const dot = lastX * dx + lastY * dy
+      // A fast stroke can cross the centre between two pointer events.
+      if (dot >= 0 || Math.abs(cross) > core * Math.hypot(dx - lastX, dy - lastY)) {
+        angle += Math.atan2(cross, dot)
+      }
+    }
+    lastX = dx
+    lastY = dy
+    anchored = true
+    return Math.abs(angle) < 1e-6 ? 0 : angle
+  }
 }
 export class Controls {
   constructor(ui, board, getGame, blocked, feedback, refresh) {
@@ -114,9 +143,10 @@ export class Controls {
     this.ui.notice.classList.remove('show')
     this.ui.cancelTip.hidden = e.pointerType !== 'mouse'
     this.pointer = { id: e.pointerId, mode, hit, x: e.clientX, y: e.clientY }
+    if (mode === 'aim') this.pointer.turn = manualTurn(this.board.screen(b), e.clientX, e.clientY)
     if (mode === 'ruler') this.pointer.axis = slideAxis(this.board, b, hit.gun, hit.point)
     this.ui.sea.setPointerCapture(e.pointerId)
-    this.ui.sea.style.cursor = mode === 'ruler' ? rulerCursor : mode === 'move' ? moveCursor : 'ew-resize'
+    this.ui.sea.style.cursor = mode === 'ruler' ? rulerCursor : mode === 'move' ? moveCursor : turnCursor
     this.board.locked = true
     this.sync()
     audio.play(mode === 'ruler' ? 'wood' : 'key')
@@ -170,7 +200,9 @@ export class Controls {
       const moved = Math.hypot(x - p.x, y - p.y) >= 3
       action = propose(g, mode, { dx: moved ? pt.x - start.x : 0, dz: moved ? pt.z - start.z : 0 })
     } else {
-      const angle = manualTurn(x - p.x, this.board.w)
+      // Pointer coordinates have subpixel noise. Keep full precision while
+      // tracking, but avoid a spurious extra AP at an exact cost boundary.
+      const angle = (Math.round((p.turn(x, y) / RAD) * 1000) * RAD) / 1000
       action = propose(g, mode, { angle })
       // Keep the last legal pose on the desk, but reject the whole gesture if released in red.
       if (!action.issue) p.lastPose = action.pose
@@ -188,10 +220,10 @@ export class Controls {
             : '移动'
         : mode === 'aim'
           ? action.cost
-            ? x < p.x
-              ? '↶ 左转'
-              : '右转 ↷'
-            : '左右拖动转向'
+            ? action.pose.angle > b.angle
+              ? '↶ 逆时针'
+              : '顺时针 ↷'
+            : '绕自己的船拖动'
           : action.pose.extensions[action.gun] === b.extensions[action.gun]
             ? '收进远射 · 伸出重击'
             : action.pose.extensions[action.gun] > b.extensions[action.gun]
@@ -231,7 +263,7 @@ export class Controls {
       this.replicate?.(a)
       if (a.mode !== 'aim') this.board.travel(a)
       audio.play(a.mode === 'move' ? 'sail' : a.mode === 'ruler' ? 'click' : 'turn')
-    } else if (a.mode === 'aim') this.feedback('按住桌面，左右拖动转向', 1.3)
+    } else if (a.mode === 'aim') this.feedback('按住桌面，绕自己的船拖动', 1.3)
     this.board.shadows()
     this.refresh()
   }

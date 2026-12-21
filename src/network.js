@@ -112,7 +112,9 @@ export class Duel {
         !['move', 'aim', 'ruler'].includes(m.mode) ||
         !valid(m.gun, active(g).guns.length) ||
         !unit(m.value) ||
-        !bounded(m.angle, Math.PI + 0.0001) ||
+        // A light hull can afford a continuous turn beyond half a circle.
+        // propose() still checks the full sweep against stamina and obstacles.
+        !bounded(m.angle, 2 * Math.PI) ||
         !bounded(m.dx, 10) ||
         !bounded(m.dz, 10)
       )

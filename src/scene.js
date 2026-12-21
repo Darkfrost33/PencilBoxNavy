@@ -944,7 +944,7 @@ export class Board {
     const cam = this.camera,
       w = this.w,
       h = this.h
-    this.high += ((this.top ? 1 : 0) - this.high) * (1 - Math.exp(-dt * 9))
+    if (!this.locked) this.high += ((this.top ? 1 : 0) - this.high) * (1 - Math.exp(-dt * 9))
     const high = this.high,
       elev = 0.808 + high * 0.69,
       portrait = w / h < 1.18
