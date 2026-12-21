@@ -214,13 +214,14 @@ export class Duel {
 
 export function lobby(panel, board, start, leave) {
   let peer,
-    total = 2,
+    total,
     timer,
     closed = false,
     side,
     number,
     duel,
     connected = false
+  // Keep channel identity stable while waiting. Seats can change when a guest leaves.
   const links = new Map(),
     choices = []
   const el = (s) => panel.querySelector(s)
@@ -233,7 +234,7 @@ export function lobby(panel, board, start, leave) {
   function close() {
     closed = true
     clearTimeout(timer)
-    for (const c of links.values()) c.close()
+    for (const c of links.keys()) c.close()
     links.clear()
     choices.length = 0
     peer?.destroy()
@@ -255,7 +256,7 @@ export function lobby(panel, board, start, leave) {
     return false
   }
   function send(m, except) {
-    for (const [id, c] of links) if (id !== except) post(c, { from: side, ...m })
+    for (const [c, id] of links) if (id !== except) post(c, { from: side, ...m })
   }
   function post(channel, m) {
     if (closed) return
@@ -267,15 +268,9 @@ export function lobby(panel, board, start, leave) {
     }
   }
   function home() {
-    page(`<div class="roomSizes" role="group" aria-label="选择房间人数">${[2, 3, 4].map((n) => '<button data-seats="' + n + '" aria-pressed="' + (n === total) + '">' + n + ' 人' + (n === 2 ? '对决' : '混战') + '</button>').join('')}</div><button id="host" class="primary">创建房间</button><div class="divider">或</div>
+    page(`<button id="host" class="primary">创建房间</button><div class="divider">或</div>
     <form id="joinRoom"><input id="roomInput" aria-label="六位房间号" placeholder="六位房间号" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off"><button id="join" class="paper">加入</button></form>
-    <p>人齐后各自配装，房主选择场地。<br>房间号只分享给好友，房主要留到最后。</p>`)
-    const sizes = panel.querySelectorAll('[data-seats]')
-    for (const btn of sizes)
-      btn.onclick = () => {
-        total = Number(btn.dataset.seats)
-        for (const opt of sizes) opt.setAttribute('aria-pressed', opt === btn)
-      }
+    <p>支持 2 至 4 人，房主点开始时确定人数。<br>房间号只分享给好友，房主要留到最后。</p>`)
     el('#host').onclick = () =>
       connect(0, String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000)))
     el('input').oninput = (e) => (e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6))
@@ -359,38 +354,63 @@ export function lobby(panel, board, start, leave) {
       },
     })
   }
-  function readyRoom() {
+  function readyRoom(begin = false) {
     if (side || closed || connected) return
-    const joined = [...links.values()].filter((c) => c.open).length + 1
-    const info = { type: 'seats', joined, total }
-    for (const [id, c] of links) if (c.open) post(c, { ...info, side: id })
-    el('#roomStatus').textContent = '已到 ' + joined + ' / ' + total + ' 人 · 分享房间号，等好友加入'
-    if (joined === total) {
+    const button = el('#roomStart')
+    if (!button) return
+    const guests = [...links.keys()].filter((c) => c.open)
+    const joined = guests.length + 1
+    const lock = begin && joined >= 2
+    // Send consecutive seats again just before welcome, even if someone left
+    // between the last lobby update and the host clicking Start.
+    total = lock ? joined : sides.length
+    guests.forEach((c, index) => {
+      const seat = index + 1
+      links.set(c, seat)
+      post(c, { type: 'seats', joined, total, side: seat })
+    })
+    if (closed) return
+    if (lock) {
+      for (const c of links.keys()) {
+        if (c.open) continue
+        links.delete(c)
+        c.close()
+      }
       send({ type: 'welcome' })
       gear()
+      return
     }
+    el('#roomStatus').textContent =
+      '已到 ' +
+      joined +
+      ' / ' +
+      total +
+      ' 人 · ' +
+      (joined === 1 ? '等待好友加入' : joined === total ? '房间已满' : '可继续邀请好友')
+    button.disabled = joined < 2
+    button.textContent =
+      joined < 2 ? '至少 2 人开始' : '开始游戏 · ' + joined + (joined === 2 ? ' 人对决' : ' 人混战')
   }
   function bind(c) {
-    const id = side ? 0 : [1, 2, 3].find((n) => n < total && !links.has(n))
-    if (connected || id === undefined) {
+    if (connected || links.size >= sides.length - 1) {
       c.on('open', () => {
         c.send({ type: 'full' })
         setTimeout(() => c.close(), 450)
       })
       return
     }
-    links.set(id, c)
-    const stale = () => closed || links.get(id) !== c
+    links.set(c, side ? 0 : null)
+    const stale = () => closed || !links.has(c)
     function disconnected() {
       if (stale()) return
       if (!side && !connected) {
-        links.delete(id)
+        links.delete(c)
         readyRoom()
         return
       }
       // A knocked-out guest can leave without interrupting the remaining turns.
-      if (!side && duel?.out?.has(id)) {
-        links.delete(id)
+      if (!side && duel?.out?.has(links.get(c))) {
+        links.delete(c)
         return
       }
       fail(side ? '房主已离开房间。' : '好友已离开房间。')
@@ -407,6 +427,7 @@ export function lobby(panel, board, start, leave) {
     })
     c.on('data', (m) => {
       if (stale()) return
+      const id = links.get(c)
       if (duel) {
         if (side) return duel.receive(m)
         // The host takes the sender from the connection and relays committed
@@ -414,7 +435,7 @@ export function lobby(panel, board, start, leave) {
         return duel.receive({ ...m, from: id })
       }
       if (side && !connected) {
-        if (m?.type === 'full') return fail('房间已经坐满了。')
+        if (m?.type === 'full') return fail('房间已满或已开始游戏。')
         if (
           m?.type === 'seats' &&
           [2, 3, 4].includes(m.total) &&
@@ -425,7 +446,7 @@ export function lobby(panel, board, start, leave) {
           total = m.total
           side = m.side
           clearTimeout(timer)
-          return waiting('你是' + sides[side], '已到 ' + m.joined + ' / ' + total + ' 人 · 等好友加入')
+          return waiting('你是' + sides[side], '已到 ' + m.joined + ' / ' + total + ' 人 · 等房主开始')
         }
         if (m?.type === 'welcome') return gear()
       }
@@ -461,7 +482,7 @@ export function lobby(panel, board, start, leave) {
         if (side) bind(p.connect(prefix + id, { reliable: true, serialization: 'json' }))
         else {
           clearTimeout(timer)
-          waiting('蓝方房间号', '已到 1 / ' + total + ' 人 · 分享房间号，等好友加入')
+          waiting('蓝方房间号', '等待好友加入')
           const copy = document.createElement('button')
           copy.className = 'paper'
           copy.textContent = '复制房间号'
@@ -474,6 +495,12 @@ export function lobby(panel, board, start, leave) {
             }
           }
           el('#roomNumber').after(copy)
+          const begin = document.createElement('button')
+          begin.id = 'roomStart'
+          begin.className = 'primary'
+          begin.onclick = () => readyRoom(true)
+          el('#roomStatus').after(begin)
+          readyRoom()
         }
       })
       if (!side)

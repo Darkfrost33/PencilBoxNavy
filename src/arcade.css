@@ -1618,30 +1618,18 @@ svg.miniMap {
   color: #8645af;
 }
 
-.roomSizes {
-  display: flex;
-  justify-content: center;
-  gap: 0.5em;
-  margin: 1.45em auto 1.2em;
+#panel.room #host {
+  margin-top: 1.4em;
 }
-.roomSizes button {
-  flex: 1;
-  padding: 0.58em 0.12em;
-  border: 2px solid var(--ink);
-  border-radius: 0.6em;
-  background: #fffbdf;
-  color: var(--ink);
-  font: inherit;
-  white-space: nowrap;
-  font-size: 0.94em;
-  box-shadow: 0 2px #152b40;
+#panel.room #roomStart {
+  margin: 0 0 0.72em;
 }
-.roomSizes button[aria-pressed='true'] {
-  color: white;
-  background: #1668ae;
-}
-.roomSizes button:hover {
-  outline: 3px solid #ffc04d;
+#roomStart:disabled {
+  color: #5b6777;
+  background: #e5e0ca;
+  text-shadow: none;
+  box-shadow: inset 0 -4px #c4bca6;
+  border-color: #7e817b;
 }
 #panel.assembly[data-team='2'] {
   --team: #087b53;
