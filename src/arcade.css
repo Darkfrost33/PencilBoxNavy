@@ -1021,3 +1021,18 @@ svg.miniMap {
     animation: none;
   }
 }
+#wind {
+  display: block;
+  width: max-content;
+  margin: 5px auto 0;
+  padding: 4px 12px;
+  background: #254659;
+  color: #ffe898;
+  border: 2px solid #fff4d4;
+  border-radius: 20px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+#wind[hidden] {
+  display: none;
+}

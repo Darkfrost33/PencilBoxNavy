@@ -945,7 +945,7 @@ export class Board {
         ball.quaternion.copy(flight.ball.quaternion)
       }
     })
-    this.loosePieces(flight)
+    this.loosePieces(flight, g, this.reduced ? 0 : time)
     this.comic(this.reduced ? null : flight, cam)
     this.flash(flight, cam)
     this.particles(this.reduced ? null : flight)

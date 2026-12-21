@@ -1,5 +1,5 @@
 import { cpuPlan, cpuArc } from './tactics.js'
-import { MAPS, mapFor } from './grounds.js'
+import { MAPS, mapFor, wind } from './grounds.js'
 import { ROUTE, rookie, readSeason, schoolMatch, graduate, saveSeason } from './season.js'
 import { clubhouse, defeat } from './club.js'
 import { lastRoster, saveRoster, copyRoster, roster } from './loadouts.js'
@@ -211,6 +211,8 @@ function refresh() {
   ids.round.textContent = String(g.round).padStart(2, '0')
   ids.controls.dataset.map = mapFor(g).name
   ids.round.parentElement.title = mapFor(g).name
+  ids.wind.hidden = !wind(g)
+  ids.wind.textContent = wind(g) > 0 ? '↓　风吹向桌前' : '↑　风吹向桌后'
   if (testing) ids.round.parentElement.dataset.test = stage === null ? '试射' : '测试 ' + (stage + 1)
   else delete ids.round.parentElement.dataset.test
   let action =

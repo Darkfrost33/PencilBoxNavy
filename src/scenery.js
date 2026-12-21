@@ -1,6 +1,6 @@
 // The two halves of each printed surface share their parent's UV scale.
 // Keep the dark gap open all the way down to the classroom floor.
-import { corners, faces } from './grounds.js'
+import { wind } from './grounds.js'
 import * as T from 'three'
 export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
   const stage = group(scene)
@@ -90,46 +90,166 @@ export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
     }
   }
   const cache = new Map()
+  // Each drawing is printed once. The ink bends with the surface of the paper.
+  function drawing(cover) {
+    const page = document.createElement('canvas')
+    page.width = 768
+    page.height = 768
+    const c = page.getContext('2d')
+    const ink = ['#136884', '#9b4132', '#4e5297'][cover]
+    c.fillStyle = ['#bde4db', '#ffe5a9', '#d3d9f8'][cover]
+    c.fillRect(0, 0, 768, 768)
+    c.lineWidth = 2
+    c.strokeStyle = ink + '42'
+    for (let n = 0; n < 768; n += 32) {
+      c.beginPath()
+      c.moveTo(n, 0)
+      c.lineTo(n, 768)
+      c.moveTo(0, n)
+      c.lineTo(768, n)
+      c.stroke()
+    }
+    c.lineJoin = c.lineCap = 'round'
+    c.strokeStyle = ink
+    const shade = c.createLinearGradient(0, 0, 768, 70)
+    for (const [n, color] of [
+      [0, '#32515f32'],
+      [0.39, '#ffffff44'],
+      [0.55, '#fffef237'],
+      [1, '#1f354952'],
+    ])
+      shade.addColorStop(n, color)
+    c.fillStyle = shade
+    c.fillRect(0, 0, 768, 768)
+    c.lineWidth = 6
+    c.strokeRect(12, 12, 744, 744)
+    c.lineWidth = 2
+    c.strokeRect(23, 23, 722, 722)
+    const stroke = (path, fill) => {
+      const line = new Path2D(path)
+      if (fill) {
+        c.fillStyle = fill
+        c.fill(line)
+      }
+      c.stroke(line)
+    }
+    for (let i = 0; i < 3; i++) {
+      c.lineWidth = 5 - i
+      let path = 'M50 ' + (571 + i * 37)
+      for (let j = 0; j < 8; j++) path += ' q41 42 83 0'
+      stroke(path)
+    }
+    c.lineWidth = 8
+    c.translate(380, 352)
+    c.rotate(-0.14)
+    if (cover === 0) {
+      stroke('M-216 48 L219 48 L148 133 L-138 133 Z', '#fdf2c5')
+      stroke('M-23 16 V-192 L-171 16 Z', '#fffdf0')
+      stroke('M12 16 V-128 L146 16 Z', '#ff7657')
+      stroke('M-23 -196 L85 -168 L-23 -138 Z', '#ffde54')
+    } else if (cover === 1) {
+      stroke('M-230 10 L230 -153 L-14 167 L-63 63 Z', '#fff9df')
+      stroke('M-63 63 L230 -153 L-95 130 Z', '#ff8951')
+      c.setLineDash([16, 17])
+      stroke('M-150 125 Q-302 70 -315 230')
+      c.setLineDash([])
+    } else {
+      stroke('M-212 -38 Q0 -100 212 -38 Q34 150 -212 -38 Z', '#fffdf2')
+      stroke('M-140 -121 Q0 21 140 -121 Q0 -163 -140 -121 Z', '#ffb051')
+      stroke('M0 -18 L37 67 L129 67 L54 118 L82 202 L0 150 L-76 202 L-52 118 L-127 67 L-39 67 Z', '#ffda65')
+    }
+    for (const [x, y, k] of [
+      [-253, -175, 0.9],
+      [204, 140, 0.6],
+      [169, -190, 0.53],
+    ]) {
+      c.save()
+      c.translate(x, y)
+      c.scale(k, k)
+      stroke('M-6 -39 Q0 -4 35 0 Q0 3 -4 42 Q-9 3 -41 -1 Q-10 -5 -6 -39', '#fff9bf')
+      c.restore()
+    }
+    const map = new T.CanvasTexture(page)
+    map.colorSpace = T.SRGBColorSpace
+    map.anisotropy = 4
+    return new T.MeshStandardMaterial({ map, side: T.DoubleSide })
+  }
   function hill(p, spec) {
-    const { w, d, h, slope, cover } = spec
+    const { grid, w, d, cover, cell } = spec
     if (!cache.has(spec)) {
-      const verts = corners(spec).flat()
+      const verts = [],
+        uv = [],
+        tri = []
+      const nz = grid[0].length
+      grid.forEach((row, i) =>
+        row.forEach((y, j) => {
+          const k = i * nz + j
+          verts.push(i * cell - w / 2, y + 0.033, d / 2 - j * cell)
+          uv.push(i / (grid.length - 1), j / (nz - 1))
+          if (i < grid.length - 1 && j < nz - 1) tri.push(k, k + nz, k + 1, k + 1, k + nz, k + nz + 1)
+        }),
+      )
       const geo = new T.BufferGeometry()
       geo.setAttribute('position', new T.Float32BufferAttribute(verts, 3))
-      geo.setIndex(faces.flatMap(([a, b, c, d]) => [a, b, c, a, c, d]))
-      const geometry = geo.toNonIndexed()
-      geometry.computeVertexNormals()
-      cache.set(spec, geometry)
+      geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+      geo.setIndex(tri)
+      geo.computeVertexNormals()
+      cache.set(spec, geo)
     }
-    mesh(p, cache.get(spec), 0xffedba, 0, 0, 0)
-    // Page contours follow each incline, with a coloured edge and cover on top.
-    const tint = [0x2b947e, 0xda5040, 0xf6a12a][cover]
-    for (let k = 0; k < 9; k++) {
-      const r = k / 9
-      const a = w - 2 * r * slope,
-        b = d - 2 * r * slope
-      for (const j of [-1, 1]) {
-        const color = k ? 0xd4ac71 : tint
-        box(p, a, k ? 0.018 : 0.086, 0.037, color, 0, h * r + 0.027, (j * b) / 2)
-        box(p, 0.037, k ? 0.018 : 0.086, b, color, (j * a) / 2, h * r + 0.027, 0)
+    const key = 'paper' + cover
+    if (!cache.has(key)) cache.set(key, drawing(cover))
+    mesh(p, cache.get(spec), cache.get(key), 0, 0, 0)
+    for (const s of [-1, 1]) {
+      const tape = box(p, 0.41, 0.022, 0.9, 0xffefbe, s * (w / 2 - 0.04), 0.058, s * (d / 2 - 0.36))
+      tape.rotation.y = -0.63
+    }
+  }
+  function blackboard(p, { d, h }) {
+    box(p, 0.38, h - 0.51, d, 0xad6934, 0, h / 2 + 0.23, 0, 0.05)
+    for (const k of [-1, 1]) {
+      box(p, 0.04, h - 0.83, d - 0.32, 0x245c52, k * 0.2, h / 2 + 0.24, 0)
+      box(p, 0.97, 0.5, 0.36, 0x754b31, 0, 0.25, k * (d * 0.4), 0.04)
+      box(p, 0.39, 0.14, d - 0.25, 0xd9974e, k * 0.36, 0.81, 0, 0.035)
+      for (let i = 0; i < 3; i++)
+        rod(p, 0.069, 0.069, 0.78, [0xffe961, 0xffffff, 0xff9383][i], k * 0.36, 0.95, i - 1, 10).rotation.x =
+          Math.PI / 2
+      for (let i = -2; i <= 2; i++)
+        box(p, 0.024, 0.79, 0.069, 0xebe7bd, k * 0.232, 2.41, i * 0.51).rotation.x = i === 2 ? 1.35 : 0.12
+      box(p, 0.029, 0.071, 1.8, 0xffefc6, k * 0.235, 2.38, -0.26).rotation.x = -0.2
+      box(p, 0.03, 0.042, 2.63, 0xb1e4cb, k * 0.23, 1.71, 0.12)
+    }
+  }
+  function pinwheel(p) {
+    box(p, 1.58, 0.64, 1.62, 0xe35342, 0, 0.32, 0, 0.11)
+    box(p, 1.6, 0.24, 1.63, 0xffedac, 0, 0.36, 0, 0.07)
+    rod(p, 0.135, 0.135, 2.51, 0xf49431, 0, 1.68, 0, 6)
+    const rotor = group(p, 0, 2.64, 0.24)
+    rotor.rotation.x = -0.48
+    const blades = group(rotor)
+    for (let i = 0; i < 4; i++) {
+      const hub = group(blades)
+      hub.rotation.z = (i * Math.PI) / 2
+      const key = 'wing'
+      if (!cache.has(key)) {
+        const s = new T.Shape()
+        s.moveTo(0, 0)
+        s.lineTo(-0.39, 0.93)
+        s.lineTo(0.49, 0.77)
+        s.lineTo(0, 0)
+        cache.set(key, new T.ShapeGeometry(s))
       }
+      const wing = mesh(hub, cache.get(key), [0xff634a, 0x53bec9, 0xffd449, 0xf9f8d5][i], 0, 0, 0)
+      wing.rotation.y = 0.24
+      wing.material.side = T.DoubleSide
     }
-    // Printed chevrons lie flush against the sloping paper on all four sides.
-    for (let j = 0; j < 4; j++) {
-      const edge = group(p)
-      edge.rotation.y = (j * Math.PI) / 2
-      const arrows = group(edge, 0, h / 2, (j % 2 ? w : d) / 2 - slope / 2)
-      arrows.rotation.x = Math.atan2(h, slope)
-      const size = Math.min(1, slope / 2)
-      arrows.scale.setScalar(size)
-      for (const offset of [-0.28, 0.26])
-        for (const side of [-1, 1]) {
-          box(arrows, 0.62, 0.042, 0.18, tint, side * 0.25, 0.063, offset).rotation.y = -side * 0.56
-        }
+    rod(rotor, 0.18, 0.18, 0.24, 0xffdb47, 0, 0, 0.08).rotation.x = Math.PI / 2
+    const flag = group(p, 0, 0.035, -2.09)
+    box(flag, 0.145, 0.04, 1.4, 0xffefbe, 0, 0, 0)
+    for (let k of [-1, 1]) box(flag, 0.13, 0.04, 0.76, 0xffefbe, k * 0.22, 0, 0.41).rotation.y = -k * 0.72
+    return (g, time) => {
+      blades.rotation.z = time * wind(g)
+      flag.rotation.y = wind(g) > 0 ? 0 : Math.PI
     }
-    const top = book(p, 0, 0, 0, cover)
-    top.scale.set((w - slope * 2) / 4.38, 0.42, (d - slope * 2) / 5.53)
-    top.position.y = h - 0.085
   }
   function crossing({ half, length, h }) {
     box(stage, length, h, 2 * half, 0xffbd36, 0, h / 2, 0, 0.08)
@@ -210,14 +330,20 @@ export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
     if (map.gap) channel(map.gap).visible = true
     for (const h of map.hills || []) hill(group(stage, h.x, 0, h.z), h)
     if (map.bridge) crossing(map.bridge)
+    let spin
     for (const b of map.blocks) {
       const parent = group(stage, b.x, b.base || 0, b.z)
       if (b.kind === 'books') books(parent, b)
       else if (b.kind === 'tower') tower(parent, b)
+      else if (b.kind === 'board') {
+        parent.rotation.y = Math.PI / 2
+        blackboard(parent, { ...b, d: b.w })
+      } else if (b.kind === 'fan') spin = pinwheel(parent)
       else goal(parent, b)
     }
     const pieces = props.map(loose)
-    return (f) =>
+    return (f, g, time) => {
+      spin?.(g, time)
       pieces.forEach((p, i) => {
         const live = f?.relay?.id === i
         p.visible = !props[i].spent && !(live && f.result && f.elapsed - f.impactTime > 0.44)
@@ -226,5 +352,6 @@ export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
           p.quaternion.copy(f.relay.body.quaternion)
         }
       })
+    }
   }
 }

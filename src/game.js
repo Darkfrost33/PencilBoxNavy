@@ -288,7 +288,10 @@ export function legal(b, other, ground = { blocks: [] }, props = ground.props ||
   for (const block of ground.blocks) {
     if (block.kind === 'beam' && (b.y || 0) + b.h + 1.65 < block.base) continue
     if (rects.some((r) => intersect(r, { ...block, angle: Math.PI / 2 })))
-      return block.kind === 'tower' ? '碰到笔筒' : block.kind === 'books' ? '碰到书堆' : '碰到球门'
+      return (
+        '碰到' +
+        ({ board: '黑板', fan: '风车', tower: '笔筒', books: '书堆', dock: '码头' }[block.kind] || '球门')
+      )
   }
   // Only the tray occupies the table. Lids and extended rulers can pass
   // above loose pieces. A fired obstacle stops blocking the next move.

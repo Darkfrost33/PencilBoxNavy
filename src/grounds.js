@@ -1,6 +1,24 @@
 // Width is world X, depth is Z. Measurements are in 5 cm desk units.
 const books = (x, z, h, w, d) => ({ x, z, w, d, h, kind: 'books' })
-const pad = (x, z, w, d, h, slope, cover = 0) => ({ x, z, w, d, h, slope, cover })
+// A curled drawing sheet, sampled in local X and -Z for Cannon's heightfield.
+function pad(x, z, width, depth, h, cover = 0) {
+  const cell = 0.28,
+    nx = Math.round(width / cell),
+    nz = Math.round(depth / cell)
+  const grid = Array.from({ length: nx + 1 }, (_, i) =>
+    Array.from({ length: nz + 1 }, (_, j) => {
+      const u = i / nx,
+        v = j / nz
+      const arch = Math.sin(Math.PI * u) ** 1.33
+      const edge = Math.sin(Math.PI * v) ** 0.78
+      return arch * edge * h * (1 + 0.14 * Math.sin(2 * Math.PI * (v - u)))
+    }),
+  )
+  return { x, z, w: nx * cell, d: nz * cell, h, cover, cell, grid }
+}
+export function wind(g) {
+  return mapFor(g).wind ? (g.round % 2 ? 1 : -1) * mapFor(g).wind : 0
+}
 const gum = (x, z) => ({ x, z, w: 1.24, d: 1.52, h: 0.96, kind: 'gum' })
 const pencil = (x, z) => ({ x, z, w: 0.68, d: 3.42, h: 0.68, kind: 'pencil' })
 export const MAPS = [
@@ -14,12 +32,12 @@ export const MAPS = [
     props: [pencil(2.5, -1.1), gum(3.0, 2.54), gum(-2.97, 0.58), pencil(-2.52, 3.58)],
   },
   {
-    name: '作业本丘陵',
-    hint: '沿书页爬坡，占领高处增加射程',
+    name: '美术课纸浪',
+    hint: '沿拱形画纸上坡，借仰角远射',
     hills: [
-      pad(-4.4, -1.65, 8.8, 9.5, 1.58, 2.56),
-      pad(4.44, 2.24, 8.65, 8.83, 1.12, 2.14, 1),
-      pad(3.28, -4.41, 6.1, 4.41, 0.6, 1.18, 2),
+      pad(-4.4, -1.65, 8.8, 9.5, 1.58),
+      pad(4.44, 2.24, 8.65, 8.83, 1.12, 1),
+      pad(3.28, -4.41, 6.1, 4.41, 0.6, 2),
     ],
     blocks: [],
     props: [gum(2.76, -1.22), gum(-2.76, 1.22)],
@@ -39,40 +57,43 @@ export const MAPS = [
       ...[-1, 1].map((k) => ({ kind: 'post', x: 0, z: k * 4.02, w: 1.22, d: 1.17, h: 4.86 })),
       { kind: 'beam', x: 0, z: 0, w: 0.92, d: 6.9, base: 3.51, h: 1.1 },
     ],
-    hills: [pad(-5.76, -2.36, 8, 9.44, 1.27, 2.31, 2), pad(5.76, 2.36, 8, 9.44, 1.27, 2.31, 0)],
+    hills: [pad(-5.76, -2.36, 8, 9.44, 1.27, 2), pad(5.76, 2.36, 8, 9.44, 1.27, 0)],
     props: [gum(3.18, -2.04), gum(-3.18, 2.04), pencil(1.78, 5.74), pencil(-1.78, -5.74)],
+  },
+  {
+    name: '风车走廊',
+    hint: '每回合换风向，低射或靠近以减小风偏',
+    wind: 2.7,
+    blocks: [
+      { kind: 'board', x: -0.85, z: -4.12, w: 4.45, d: 1.12, h: 3.54 },
+      { kind: 'fan', x: 0.5, z: 4.5, w: 1.58, d: 1.62, h: 3.62 },
+    ],
+    props: [pencil(-2.36, 2.5), gum(2.57, -2.06)],
   },
 ]
 export function mapFor(g) {
+  if (g.ground) return g.ground
   return MAPS[g.map] || MAPS[0]
 }
-// Truncated pyramids. The four sloping faces are shared by drawing, the
-// support plane under a moving case and the static Cannon collider.
-export const faces = [
-  [0, 1, 2, 3],
-  [4, 7, 6, 5],
-  [0, 4, 5, 1],
-  [1, 5, 6, 2],
-  [2, 6, 7, 3],
-  [3, 7, 4, 0],
-]
-export function corners({ w, d, h, slope }) {
-  return [0, 1].flatMap((k) => {
-    const a = w / 2 - k * slope,
-      c = d / 2 - k * slope
-    return [
-      [-a, h * k, -c],
-      [a, h * k, -c],
-      [a, h * k, c],
-      [-a, h * k, c],
-    ]
-  })
-}
+// Piecewise linear interpolation on the very same triangle diagonal as the mesh.
 export function surface(map, x, z) {
   let y = 0
   for (const p of map.hills || []) {
-    const run = Math.min(p.w / 2 - Math.abs(p.x - x), p.d / 2 - Math.abs(p.z - z))
-    y = Math.max(y, p.h * Math.min(1, run / p.slope))
+    const u = (x - p.x + p.w / 2) / p.cell,
+      v = (p.z - z + p.d / 2) / p.cell
+    const i = Math.floor(u),
+      j = Math.floor(v)
+    const a = p.grid[i],
+      b = p.grid[i + 1]
+    if (!a || !b || j < 0 || j >= a.length - 1) continue
+    const dx = u - i,
+      dz = v - j
+    y = Math.max(
+      y,
+      dx + dz <= 1
+        ? a[j] * (1 - dx - dz) + b[j] * dx + a[j + 1] * dz
+        : b[j + 1] * (dx + dz - 1) + b[j] * (1 - dz) + a[j + 1] * (1 - dx),
+    )
   }
   if (map.bridge && Math.abs(z) <= map.bridge.half && Math.abs(x) <= map.bridge.length / 2) y = map.bridge.h
   return y
@@ -155,12 +176,26 @@ export function mapSketch(id, boats) {
   for (const o of hills)
     for (const k of [0, 0.45, 1])
       art += mark(
-        { ...o, w: o.w - k * o.slope * 2, d: o.d - k * o.slope * 2 },
+        { ...o, w: o.w * (1 - k * 0.5), d: o.d * (1 - k * 0.5) },
         'hill',
         k === 1 ? ['#5fb199', '#fddc8c', '#ef9063'][o.cover] : '#ffe9c1',
       )
   for (const o of blocks)
-    art += mark(o, o.kind, { books: '#42977d', tower: '#265c71', post: '#c74332', beam: '#ffda57' }[o.kind])
+    art += mark(
+      o,
+      o.kind,
+      {
+        board: '#225e52',
+        fan: '#fc6541',
+        books: '#42977d',
+        tower: '#265c71',
+        post: '#c74332',
+        beam: '#ffda57',
+      }[o.kind],
+    )
+  if (MAPS[id].wind)
+    art +=
+      '<path fill="none" stroke="#fdfae5" stroke-width="4" d="M-25 -20v32m-10 -10 10 10 10 -10M25 20v-32m-10 10 10 -10 10 10"/>'
   for (const o of props) art += mark(o, o.kind, '#fe5442', 3, 'stroke="#fff8d3" stroke-width="2"')
   boats.forEach((b, i) => {
     art += mark(

@@ -1,7 +1,7 @@
-import { mapFor, corners, faces } from './grounds.js'
+import { mapFor, wind } from './grounds.js'
 import { HEAVY } from './effects.js'
 import { loadAt, shotBonus } from './roster.js'
-import { World, Body, Box, Vec3, Quaternion, Sphere, ConvexPolyhedron } from 'cannon-es'
+import { World, Body, Box, Vec3, Quaternion, Sphere, Heightfield } from 'cannon-es'
 import {
   workingGuns,
   active,
@@ -30,7 +30,7 @@ function rigid(world, pos, rotation, dims, mass = 0) {
   const body = new Body({
     mass,
     shape:
-      dims instanceof ConvexPolyhedron
+      dims instanceof Heightfield
         ? dims
         : typeof dims === 'number'
           ? new Sphere(dims)
@@ -116,12 +116,14 @@ export class Flight {
     })
     const { blocks, gap, hills = [], bridge } = mapFor(g)
     for (const hill of hills) {
-      const { x, z, h } = hill
-      const shape = new ConvexPolyhedron({
-        vertices: corners(hill).map(([a, b, c]) => vec(a, b - h / 2, c)),
-        faces,
-      })
-      rigid(world, { x, y: h / 2, z }, new Quaternion(), shape).part = 'desk'
+      const { x, z, w, d, grid, cell } = hill
+      const shape = new Heightfield(grid, { elementSize: cell })
+      rigid(
+        world,
+        { x: x - w / 2, y: 0, z: z + d / 2 },
+        new Quaternion().setFromEuler(-Math.PI / 2, 0, 0),
+        shape,
+      ).part = 'desk'
     }
     if (bridge)
       rigid(world, { x: 0, y: bridge.h / 2, z: 0 }, new Quaternion(), [
@@ -219,6 +221,7 @@ export class Flight {
       this.result = assess(t, body.part, body.index, hit, ball.velocity, distance(g), power, b, g.gun)
       this.impactTime = this.elapsed + step
     })
+    this.wind = wind(g)
     this.heading = b.angle
     this.target = t
   }
@@ -307,6 +310,7 @@ export class Flight {
   tick(seconds, pauseAtHit = false) {
     this.acc += seconds
     while (this.acc >= step) {
+      if (this.wind && !this.result && !this.relay) this.ball.force.z = this.ball.mass * this.wind
       this.world.step(step)
       this.acc -= step
       this.elapsed += step
