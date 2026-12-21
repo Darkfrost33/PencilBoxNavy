@@ -88,7 +88,7 @@ function contact(p, x, z, w, d, y = 0.014, opacity = 0.6) {
 }
 const silver = mat('steel', 0xc4c1a9, { metalness: 0.34, roughness: 0.31 }),
   cream = 0xfff1ca
-function rubber(p, index) {
+function rubber(p, index, pellet = null) {
   const g = group(p)
   const [w, h, d] = AMMO[index].size
   const oval = (x, y, z, sx, sy, sz, color) => {
@@ -97,7 +97,20 @@ function rubber(p, index) {
     obj.scale.set(sx, sy, sz)
     return obj
   }
-  if (index === 2) {
+  if (AMMO[index].spread) {
+    const colors = [0xf04b55, 0x11a49f, 0xffb82c]
+    colors.forEach((color, i) => {
+      if (pellet !== null && i !== pellet) return
+      const piece = group(g)
+      if (pellet === null) {
+        piece.position.set([0, -0.241, 0.241][i], 0, [0.23, -0.19, -0.19][i])
+        piece.rotation.y = (i === 1 ? 1 : i === 2 ? -1 : 0) * 0.06
+      }
+      box(piece, w, h, d, color, 0, 0, 0, 0.08)
+      box(piece, w + 0.01, h + 0.01, 0.117, cream, 0, 0, 0, 0.035)
+      rod(piece, 0.057, 0.057, 0.009, color, 0, h / 2 + 0.006, 0, 8)
+    })
+  } else if (index === 2) {
     if (!shapes.has('putty')) {
       const geo = new T.SphereGeometry(w / 2, 44, 32)
       const v = geo.getAttribute('position')
@@ -673,8 +686,8 @@ export class Board {
     this.camera = new T.PerspectiveCamera(30, 1, 0.1, 80)
     this.desk = desk(scene)
     this.scenery = scenery(scene, this.desk, { group, box, rod, flat, mesh, book })
-    this.balls = AMMO.map((_, i) => rubber(scene, i))
-    this.balls.forEach((ball) => (ball.visible = false))
+    this.balls = AMMO.map((a, i) => (a.spread || [0]).map((_, j) => rubber(scene, i, j)))
+    this.balls.flat().forEach((ball) => (ball.visible = false))
     this.imagine = imagination(scene, { box, rod, mesh })
     this.comic = comic(scene)
     this.flash = impactLines(scene)
@@ -704,7 +717,7 @@ export class Board {
       const m = boat(this.objects, b)
       return { ...m, ghost: previewGhost(this.objects, b), ...marker(m.base, b) }
     })
-    this.balls.forEach((ball) => (ball.visible = false))
+    this.balls.flat().forEach((ball) => (ball.visible = false))
     this.shadows()
   }
   shadows() {
@@ -940,17 +953,20 @@ export class Board {
         })
       })
     })
-    this.balls.forEach((ball, i) => {
-      ball.visible =
-        i === flight?.ammo &&
-        !flight.relay &&
-        !(flight.sinkAge > 0.35) &&
-        !(flight.result?.part === 'desk' && flight.elapsed - flight.impactTime > 0.08)
-      if (ball.visible) {
-        ball.position.copy(flight.ball.position)
-        ball.quaternion.copy(flight.ball.quaternion)
-      }
-    })
+    this.balls.forEach((list, i) =>
+      list.forEach((ball, j) => {
+        const body = i === flight?.ammo && flight.balls[j]
+        ball.visible =
+          !!body &&
+          flight.relay?.ball !== body &&
+          !(flight.sinkAge > 0.35) &&
+          !(flight.result?.part === 'desk' && flight.elapsed - flight.impactTime > 0.08)
+        if (ball.visible) {
+          ball.position.copy(body.position)
+          ball.quaternion.copy(body.quaternion)
+        }
+      }),
+    )
     this.loosePieces(flight, g, this.reduced ? 0 : time)
     this.comic(this.reduced ? null : flight, cam)
     this.flash(flight, cam)

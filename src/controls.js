@@ -87,7 +87,7 @@ export class Controls {
     const hit = this.board.hitTest(g.turn, e.clientX, e.clientY)
     const mode = hit?.gun !== undefined ? 'ruler' : hit ? 'move' : 'aim'
     if (g.followUp && (mode !== 'ruler' || hit.gun < g.gun)) {
-      this.feedback(g.bonus ? '补射只能调尺' : '请拖动第二把尺子', 1)
+      this.feedback('请拖动第二把尺子', 1)
       return
     }
     this.ui.notice.classList.remove('show')

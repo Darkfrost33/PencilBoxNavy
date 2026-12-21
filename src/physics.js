@@ -42,7 +42,7 @@ function rigid(world, pos, rotation, dims, mass = 0) {
   return body
 }
 // The lip acts as a detent. Only a sufficiently large off-centre impulse releases it.
-// Use the first contact only. A ricochet cannot take a second bite of the same boat.
+// Assess one scored contact. Each projectile's collision handler controls repeat hits.
 export function assess(boat, part, index, hit, velocity, range = 12, power = 0.5, shooter = null, j = 0) {
   const p = hit.y === undefined ? local(boat, hit) : deckLocal(boat, hit)
   const proximity = Math.min(
@@ -188,57 +188,116 @@ export class Flight {
     })
     const ammo = loadAt(b, g.gun)
     this.ammo = b.loads[g.gun]
-    const ball = (this.ball = rigid(
-      world,
-      muzzle(b, g.gun),
-      mountRotation(b, lever(b, g.gun).lift),
-      this.ammo === 2 ? ammo.size[0] / 2 : ammo.size,
-      ammo.mass,
-    ))
-    ball.collisionFilterGroup = 2
-    const v = velocity(power, b, g.gun)
-    ball.velocity.set(v.flat * Math.cos(b.angle), v.up, -v.flat * Math.sin(b.angle))
-    ball.angularVelocity.set(-3.5 * Math.sin(b.angle), 1.05, -3.5 * Math.cos(b.angle))
-    ball.angularDamping = 0.59
-    ball.linearDamping = 0.105
-    ball.addEventListener('collide', ({ body, contact }) => {
-      if (this.result || this.relay) return
-      const offset = body === contact.bi ? contact.ri : contact.rj
-      const hit = body.position.vadd(offset)
-      if (body.prop) {
-        // A rubber-band kick sends the struck piece down the incoming
-        // bearing. No homing. Only its own subsequent contact can score.
-        this.relay = {
-          body,
-          id: body.prop.id,
-          start: this.elapsed + step,
-          hit,
-          speed: clamp(Math.hypot(ball.velocity.x, ball.velocity.z) * 0.96, 8, 14),
-        }
-        return
-      }
-      const contactResult = assess(t, body.part, body.index, hit, ball.velocity, distance(g), power, b, g.gun)
-      if (
-        b.perk.skill === 'skip' &&
-        !this.skipped &&
-        body.part === 'desk' &&
-        !contactResult.damage &&
-        ball.velocity.y < 0
-      ) {
-        const dx = t.x - hit.x,
-          dz = t.z - hit.z
-        if (dx * ball.velocity.x + dz * ball.velocity.z > 0) {
-          this.skipVelocity = ball.velocity.clone()
-          this.skipped = true
-          return
-        }
-      }
-      this.result = contactResult
-      this.impactTime = this.elapsed + step
-    })
     this.wind = wind(g)
     this.heading = b.angle
     this.target = t
+    this.contacts = []
+    this.count = ammo.spread?.length || 1
+    const v = velocity(power, b, g.gun)
+    const seed = g.shotSeed ?? Math.random()
+    this.balls = (ammo.spread || [0]).map((offset) => {
+      const a = b.angle + offset
+      const ball = rigid(
+        world,
+        muzzle(b, g.gun),
+        mountRotation(b, lever(b, g.gun).lift),
+        ammo.sticky ? ammo.size[0] / 2 : ammo.size,
+        ammo.mass,
+      )
+      ball.collisionFilterGroup = 2
+      ball.collisionFilterMask = ~2
+      ball.velocity.set(v.flat * Math.cos(a), v.up, -v.flat * Math.sin(a))
+      ball.angularVelocity.set(-3.5 * Math.sin(a), 1.05, -3.5 * Math.cos(a))
+      ball.angularDamping = 0.59
+      ball.linearDamping = 0.105
+      ball.addEventListener('collide', ({ body, contact }) => {
+        if (ball.done || this.result || this.elapsed < (ball.freeUntil || 0)) return
+        const offset = body === contact.bi ? contact.ri : contact.rj
+        const hit = body.position.vadd(offset)
+        if (body.prop && !this.relay && !this.rabbit) {
+          this.relay = {
+            body,
+            id: body.prop.id,
+            ball,
+            heading: a,
+            start: this.elapsed + step,
+            hit,
+            speed: clamp(Math.hypot(ball.velocity.x, ball.velocity.z) * 0.96, 8, 14),
+          }
+          ball.done = true
+          return
+        }
+        const part = body.prop ? 'cover' : body.part
+        const r = assess(t, part, body.index, hit, ball.velocity, distance(g), power, b, g.gun)
+        if (ammo.spread) {
+          r.slip = ''
+          if (part === 'desk') r.damage = Math.round(r.damage * ammo.hit)
+        }
+        // A rabbit makes exactly one uncontrolled hop. Camera probes and
+        // both peers use the release seed, never a frame-dependent random call.
+        if (ammo.bounce && !this.rabbit && !r.slip && ['desk', 'hull', 'ruler'].includes(part)) {
+          this.rabbit = { first: r, time: this.elapsed + step, heading: a + (seed - 0.5) * Math.PI * 1.85 }
+          ball.freeUntil = this.elapsed + 0.095
+          ball.collisionFilterMask = 0
+          return
+        }
+        if (this.rabbit) {
+          const first = this.rabbit.first
+          r.damage = Math.round(r.damage * 0.52)
+          const main = first.damage >= r.damage && first.damage ? first : r
+          const both = first.damage && r.damage
+          const result = {
+            ...main,
+            slip: '',
+            damage: Math.min(t.hp, first.damage + r.damage),
+            text: both ? '兔兔二连！' : r.damage ? '弹跳命中！' : main.text,
+            hits: +!!first.damage + +!!r.damage,
+          }
+          if ([first.part, r.part].some((x) => ['hull', 'ruler'].includes(x))) result.part = 'hull'
+          this.record(result, ball)
+          return
+        }
+        if (
+          b.perk.skill === 'skip' &&
+          !ball.skipped &&
+          part === 'desk' &&
+          !r.damage &&
+          ball.velocity.y < 0 &&
+          (t.x - hit.x) * ball.velocity.x + (t.z - hit.z) * ball.velocity.z > 0
+        ) {
+          ball.skipVelocity = ball.velocity.clone()
+          ball.skipped = this.skipped = true
+          ball.freeUntil = this.elapsed + 0.08
+          return
+        }
+        this.record(r, ball)
+      })
+      return ball
+    })
+    this.ball = this.balls[0]
+  }
+  record(r, ball) {
+    ball.done = true
+    this.contacts.push(r)
+    if (this.contacts.length < this.count) return
+    this.impactTime = this.elapsed + step
+    if (this.count === 1) {
+      this.result = r
+      return
+    }
+    const hits = this.contacts.filter((item) => item.damage)
+    const main =
+      hits.find((item) => item.part === 'ruler' || item.part === 'hull') || hits[0] || this.contacts[0]
+    const damage = Math.min(
+      this.target.hp,
+      hits.reduce((s, item) => s + item.damage, 0),
+    )
+    this.result = {
+      ...main,
+      damage,
+      hits: hits.length,
+      text: hits.length ? '散射命中 ×' + hits.length : main.text,
+    }
   }
   kickProp() {
     const r = this.relay,
@@ -248,15 +307,15 @@ export class Flight {
     body.collisionFilterMask = ~2
     body.updateMassProperties()
     body.wakeUp()
-    const a = this.heading,
+    const a = r.heading,
       pen = body.prop.kind === 'pencil'
     body.velocity.set(r.speed * Math.cos(a), pen ? 4.6 : 4.84, -r.speed * Math.sin(a))
     body.angularVelocity.set(1.65, pen ? 3.67 : 1.88, -4.92)
     body.linearDamping = 0.23
     body.angularDamping = 0.53
-    this.ball.collisionFilterMask = 0
+    r.ball.collisionFilterMask = 0
     body.addEventListener('collide', ({ body: other, contact }) => {
-      if (this.result || (other.part !== 'hull' && other.part !== 'ruler')) return
+      if (r.scored || this.result || (other.part !== 'hull' && other.part !== 'ruler')) return
       const hit = other.position.vadd(other === contact.bi ? contact.ri : contact.rj)
       this.scoreProp(hit, body.velocity.length())
     })
@@ -265,15 +324,18 @@ export class Flight {
   scoreProp(hit, speed) {
     const kind = this.relay.body.prop.kind === 'pencil' ? '铅笔' : '橡皮'
     const damage = speed > 1.5 ? Math.round(19 + speed * 2.35) : 0
-    this.impactTime = this.elapsed + step
-    this.result = {
-      part: 'relay',
-      hit,
-      damage: Math.min(this.target.hp, damage),
-      text: kind + (damage ? '连击！' : '弹开了'),
-      slip: '',
-      fall: '',
-    }
+    this.relay.scored = true
+    this.record(
+      {
+        part: 'relay',
+        hit,
+        damage: Math.min(this.target.hp, damage),
+        text: kind + (damage ? '连击！' : '弹开了'),
+        slip: '',
+        fall: '',
+      },
+      this.relay.ball,
+    )
   }
   release() {
     const { index, slip, torque } = this.result,
@@ -327,17 +389,39 @@ export class Flight {
   tick(seconds, pauseAtHit = false) {
     this.acc += seconds
     while (this.acc >= step) {
-      if (this.wind && !this.result && !this.relay) this.ball.force.z = this.ball.mass * this.wind
+      for (const ball of this.balls) {
+        if (this.wind && !ball.done) ball.force.z = ball.mass * this.wind
+        if (ball.freeUntil && this.elapsed >= ball.freeUntil && !ball.done) {
+          ball.freeUntil = 0
+          ball.collisionFilterMask = ~2
+        }
+      }
       this.world.step(step)
-      if (this.skipVelocity) {
-        const v = this.skipVelocity
-        this.ball.velocity.set(v.x * 0.74, clamp(-v.y * 0.52, 2.9, 4.4), v.z * 0.74)
-        this.ball.position.y += 0.055
-        this.skipVelocity = null
+      if (this.rabbit && !this.rabbit.jumped) {
+        const a = this.rabbit.heading
+        this.rabbit.jumped = true
+        const speed = this.rabbit.first.part === 'desk' ? 4.3 : 2.45
+        this.ball.velocity.set(Math.cos(a) * speed, 3.45, -Math.sin(a) * speed)
+        this.ball.position.y += 0.15
+        this.ball.angularVelocity.set(7, 3, 6)
+      }
+      for (const ball of this.balls) {
+        if (ball.skipVelocity) {
+          const v = ball.skipVelocity
+          ball.velocity.set(v.x * 0.74, clamp(-v.y * 0.52, 2.9, 4.4), v.z * 0.74)
+          ball.position.y += 0.055
+          ball.skipVelocity = null
+        }
+        if (!ball.done && (this.elapsed > 5 || ball.position.y < -4)) {
+          this.record(
+            { part: 'gap', hit: ball.position.clone(), damage: 0, text: '落空', slip: '', fall: '' },
+            ball,
+          )
+        }
       }
       this.acc -= step
       this.elapsed += step
-      if (this.relay && !this.result) {
+      if (this.relay && !this.relay.scored && !this.result) {
         if (!this.relay.launched) this.kickProp()
         const body = this.relay.body
         if (this.elapsed - this.relay.start > 1.28 || body.position.y < -1.5)
@@ -354,13 +438,14 @@ export class Flight {
         }
         if (this.result.slip) this.release()
         // Soft rubber loses most of its energy on impact.
-        const ball = this.ball
-        const v = ball.velocity
-        if (v.length() > 3.1) v.scale(3.1 / v.length(), v)
-        v.y = clamp(v.y, -1.8, 1.15)
-        ball.angularVelocity.scale(0.36, ball.angularVelocity)
-        ball.linearDamping = 0.8
-        ball.angularDamping = 0.88
+        for (const ball of this.balls) {
+          const v = ball.velocity
+          if (v.length() > 3.1) v.scale(3.1 / v.length(), v)
+          v.y = clamp(v.y, -1.8, 1.15)
+          ball.angularVelocity.scale(0.36, ball.angularVelocity)
+          ball.linearDamping = 0.8
+          ball.angularDamping = 0.88
+        }
         if (pauseAtHit && (this.result.damage >= HEAVY || this.cinema?.heavy)) {
           this.acc = 0
           break
@@ -377,6 +462,7 @@ export class Flight {
 // Run the exact same fixed-step simulation privately once after release. It only
 // selects a shot for the camera. The live simulation still owns all scoring.
 export function launch(g, power, enable = true, random = Math.random) {
+  if (g.shotSeed === undefined) g = { ...g, shotSeed: Math.random() }
   const f = new Flight(g, power)
   if (!enable) return f
   const probe = new Flight(g, power)

@@ -3,9 +3,9 @@ export const CLASS = [
   {
     name: '林晓晴',
     role: '班长',
-    trait: '重写一遍',
-    desc: '首次落空，可原地补射一次',
-    skill: 'retry',
+    trait: '错题本',
+    desc: '首次落空时获得护盾',
+    skill: 'review',
     when: '每局一次',
   },
   {
@@ -84,9 +84,9 @@ export const CLASS = [
     name: '周老师',
     role: '科学老师',
     trait: '弹簧实验',
-    desc: '伸尺到底直击，可原位补射一次',
+    desc: '长短尺交替开炮，每次增伤 15%，最多三层',
     skill: 'spring',
-    when: '每局一次',
+    when: '收至 ⅓ 或伸至 ⅔',
   },
   {
     name: '严主任',
@@ -101,28 +101,38 @@ export const AMMO = [
   { name: '方块橡皮', desc: '标准射程，威力均衡', speed: 1, hit: 1, size: [0.73, 0.42, 0.73], mass: 0.035 },
   {
     name: '大力砖',
-    desc: '初速 −16%，直击 +36%',
-    speed: 0.84,
-    hit: 1.36,
+    desc: '近距离重击，射程短',
+    speed: 0.8,
+    hit: 1.16,
     size: [0.99, 0.63, 1.12],
     mass: 0.066,
   },
   {
     name: '可塑球',
-    desc: '初速 +12%，直击 −12%',
-    speed: 1.12,
-    hit: 0.88,
+    desc: '黏住船身，下回合少 2 点体力',
+    sticky: true,
+    speed: 1.09,
+    hit: 0.82,
     size: [0.76, 0.76, 0.76],
     mass: 0.028,
   },
   {
     name: '小白兔',
-    desc: '擦边范围 +60%，直击 −6%',
+    desc: '随机跳一次，可造成二次伤害',
     speed: 0.97,
-    hit: 0.94,
+    hit: 0.76,
     size: [0.78, 0.46, 0.98],
     mass: 0.032,
-    splash: 1.6,
+    bounce: true,
+  },
+  {
+    name: '三色散射',
+    desc: '一炮三颗，扇形散开，单颗较轻',
+    spread: [0, -0.103, 0.103],
+    speed: 0.97,
+    hit: 0.35,
+    size: [0.46, 0.32, 0.47],
+    mass: 0.014,
   },
 ]
 export const HERO = 12
@@ -158,6 +168,17 @@ export function outfit(spec, side, pilot = 0, ammo = 0) {
 }
 export const loadAt = (b, j = 0) => AMMO[b.loads?.[j] ?? 0]
 export const slideAt = (b, j = 0) => b.extensions?.[j] ?? 0.5
+export function springStep(b, j) {
+  const v = slideAt(b, j)
+  const end = v <= 1 / 3 ? -1 : v >= 2 / 3 ? 1 : 0
+  const count = end && end === -b.springEnd ? Math.min(3, (b.springCount || 0) + 1) : 0
+  return { springEnd: end, springCount: count }
+}
 export function shotBonus(b, j) {
-  return loadAt(b, j).hit * (0.77 + 0.52 * slideAt(b, j)) * (b.perk?.hit || 1)
+  return (
+    loadAt(b, j).hit *
+    (0.77 + 0.52 * slideAt(b, j)) *
+    (b.perk?.hit || 1) *
+    (b.perk?.skill === 'spring' ? 1 + 0.15 * springStep(b, j).springCount : 1)
+  )
 }

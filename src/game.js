@@ -1,5 +1,5 @@
 import { mapFor, setupGround, seatBoat, surface } from './grounds.js'
-import { outfit, loadAt, slideAt } from './roster.js'
+import { outfit, loadAt, slideAt, springStep } from './roster.js'
 export const RAD = Math.PI / 180,
   AP = 6,
   LIFT = -0.41,
@@ -109,6 +109,7 @@ export function prepareTurn(g) {
     [1, 0],
     [-1, 0],
     [0, -1],
+    [0, 1],
   ]) {
     const length = Math.min(3.85, b.speed * 4.65) / Math.hypot(u, v)
     const dx = u * sign * length,
@@ -168,8 +169,16 @@ export function applyImpact(g, result) {
     t.spent = true
     effect(t, '尺子已救回')
   }
+  if (b.perk.skill === 'spring') {
+    Object.assign(b, springStep(b, g.gun))
+    if (b.springCount) effect(b, '增伤 ' + 15 * b.springCount + '%')
+  }
   if (!t.hp) return
   const direct = result.damage > 0 && ['hull', 'ruler'].includes(result.part)
+  if (direct && loadAt(b, g.gun).sticky) {
+    t.stuck = true
+    result.skill = '可塑球黏住了 · 下回合体力 −2'
+  }
   if (direct && b.perk.skill === 'prank') {
     for (const j of workingGuns(t)) t.extensions[j] = 0
     effect(b, '对手已收尺')
@@ -184,12 +193,16 @@ export function applyImpact(g, result) {
   }
   if (
     !b.spent &&
-    ((b.perk.skill === 'retry' && !result.damage && !result.blocked && !result.lost && !result.rescued) ||
-      (b.perk.skill === 'spring' && b.extensions[g.gun] >= 0.99 && direct))
+    b.perk.skill === 'review' &&
+    !result.damage &&
+    !result.blocked &&
+    !result.lost &&
+    !result.rescued &&
+    !b.shield
   ) {
     b.spent = true
-    g.repeat = true
-    effect(b, '获得补射')
+    b.shield = true
+    effect(b, '获得护盾')
   }
   if (result.damage && t.perk.skill === 'snack' && !t.spent && t.hp <= t.max / 2) {
     const heal = Math.min(25, t.max - t.hp)
@@ -204,17 +217,16 @@ export function finishShot(g) {
     g.phase = 'over'
     return
   }
-  g.bonus = !!g.repeat
-  g.repeat = false
-  const next = g.bonus ? g.gun : workingGuns(active(g)).find((j) => j > g.gun)
+  const next = workingGuns(active(g)).find((j) => j > g.gun)
   g.followUp = next !== undefined
   if (g.followUp) g.gun = next
   else {
     active(g).detained = false
+    active(g).stuck = false
     g.turn = 1 - g.turn
     g.gun = workingGuns(active(g))[0]
     if (!g.turn) g.round++
-    g.ap = AP
+    g.ap = AP - (active(g).stuck ? 2 : 0)
   }
   g.phase = 'aim'
   if (!g.followUp) prepareTurn(g)

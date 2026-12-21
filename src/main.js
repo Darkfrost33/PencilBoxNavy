@@ -5,7 +5,7 @@ import { ROUTE, rookie, readSeason, schoolMatch, graduate, saveSeason } from './
 import { clubhouse, defeat } from './club.js'
 import { lastRoster, saveRoster, copyRoster, roster } from './loadouts.js'
 import { advance, HEAVY } from './effects.js'
-import { AMMO, CLASS, portrait } from './roster.js'
+import { AMMO, CLASS, portrait, springStep } from './roster.js'
 import { choose, opening, rules, preview } from './menus.js'
 import { Board } from './scene.js'
 import { icon } from './icons.js'
@@ -222,9 +222,24 @@ function refresh() {
   let action =
     g.phase === 'charge' ? '蓄力' : g.phase === 'aim' ? '行动' : g.phase === 'over' ? '获胜' : '开炮'
   ids.turnText.textContent =
-    side +
-    (g.bonus ? '补射' : action) +
-    (b.disabled.length ? ' 单炮' : b.guns.length > 1 ? ' ' + (g.gun + 1) + '/2' : '')
+    side + action + (b.disabled.length ? ' 单炮' : b.guns.length > 1 ? ' ' + (g.gun + 1) + '/2' : '')
+  if (g.phase === 'aim' && b.perk.skill === 'spring') {
+    const { springCount, springEnd } = springStep(b, g.gun)
+    ids.turnText.textContent +=
+      ' · ' +
+      (springCount
+        ? '弹簧 ×' + springCount
+        : springEnd
+          ? springEnd > 0
+            ? '长尺'
+            : '短尺'
+          : b.springEnd === 1
+            ? '收尺'
+            : b.springEnd === -1
+              ? '伸尺'
+              : '收或伸')
+  }
+  if (g.phase === 'aim' && b.stuck) ids.turnText.textContent += ' · 黏住'
   fire.disabled = !ready(g) || !!board.voyage || robot || !['aim', 'charge'].includes(g.phase)
   fire.classList.toggle('charging', g.phase === 'charge' && !robot)
   fire.querySelector('strong').textContent = board.voyage
@@ -253,6 +268,7 @@ function refresh() {
     o.classList.toggle('painted', !!a.painted && !a.shield)
     o.title = [
       a.shield ? '护盾生效' : '',
+      a.stuck ? '可塑球 · 体力 −2' : '',
       a.perk.trait,
       a.perk.desc,
       a.spent ? '已使用' : '',
@@ -341,6 +357,7 @@ function meter(p) {
   ids.tip.style.bottom = p * 100 + '%'
 }
 function shoot(p) {
+  g.shotSeed = Math.random()
   active(g).lastPower = p
   const pickup = commitPosition(g)
   if (pickup) announce(pickup, 1.5)
@@ -430,8 +447,12 @@ function aiStep(dt) {
         turn = clamp(a.angle, -limit, limit)
       a.action = propose(g, 'aim', { angle: turn })
     } else {
-      const spring = b.perk.skill === 'spring' && !b.spent && distance(g) < 21
-      const v = spring ? 1 : clamp(0.98 - distance(g) * 0.032 + Math.random() * 0.22, 0.08, 0.94)
+      const spring = b.perk.skill === 'spring'
+      const v = spring
+        ? b.springEnd === -1
+          ? 0.72
+          : 0.28
+        : clamp(0.98 - distance(g) * 0.032 + Math.random() * 0.22, 0.08, 0.94)
       b.shims[g.gun] = cpuArc(g)
       const old = b.extensions[g.gun]
       a.action = propose(g, 'ruler', { value: clamp(v, old - g.ap, old + g.ap) })
@@ -499,7 +520,7 @@ function onImpact(result) {
     title +
     '</span>' +
     (result.lost ? '<small>还剩一门炮</small>' : result.damage ? '<b>−' + result.damage + '</b>' : '') +
-    (direct && result.damage > 12 && !result.fall && result.part !== 'relay'
+    (!result.hits && direct && result.damage > 12 && !result.fall && result.part !== 'relay'
       ? '<small>' + result.range + ' ×' + result.boost.toFixed(2) + '</small>'
       : '')
   if (result.fall) {
@@ -556,8 +577,8 @@ function onEnd() {
     show('over')
   } else {
     flight = null
-    audio.play(g.bonus ? 'key' : 'turn')
-    if (g.bonus) announce(active(g).perk.trait + ' · 原位补射！', 1.8)
+    audio.play('turn')
+    if (active(g).stuck) announce('可塑球黏住了 · 本回合只有 4 点体力', 1.8)
     else if (active(g).detained) announce(sides[g.turn] + '本回合不能推拉尺子', 1.9)
     else if (g.followUp) announce('第二把尺子就位，再来一炮！')
     else if (!cpu) announce('轮到' + sides[g.turn] + '，请交换操作', 1.25)
@@ -598,6 +619,11 @@ function loop() {
     } else if (g.phase === 'flight') {
       const before = flight.result
       const result = advance(flight, dt, !closeups)
+      if (flight.rabbit && !flight.bounceFX) {
+        flight.bounceFX = true
+        audio.play('ricochet')
+        announce('小白兔 · 再跳一下！', 0.72)
+      }
       if (flight.skipped && !flight.bounceFX) {
         audio.play('ricochet')
         announce('水漂高手 · 再跳一下！', 1.1)
@@ -928,7 +954,7 @@ function consolePanel() {
         '　' +
         CLASS[pilot].name +
         '</b><small>' +
-        MAPS[map].name +
+        mapFor(schoolMatch(rookie(), i)).name +
         '</small></span></button>',
     ).join('') +
     '</div><div class="labActions"><button class="paper" id="devBack">主菜单</button><button class="paper" data-demo="out">试射 · 击飞</button><button class="paper" data-demo="in">试射 · 内落</button><button class="paper" data-demo="twin">试射 · 断炮</button><button class="paper" data-demo="pen">试射 · 铅笔</button><button class="paper" data-demo="gum">试射 · 橡皮</button><button class="primary" id="devEnd">预览通关画</button></div>'
