@@ -1,12 +1,13 @@
-import { mapFor } from './grounds.js'
+import { mapFor, corners, faces } from './grounds.js'
 import { HEAVY } from './effects.js'
 import { loadAt, shotBonus } from './roster.js'
-import { World, Body, Box, Vec3, Quaternion, Sphere } from 'cannon-es'
+import { World, Body, Box, Vec3, Quaternion, Sphere, ConvexPolyhedron } from 'cannon-es'
 import {
   active,
   target,
   local,
-  point,
+  deckPoint,
+  deckLocal,
   muzzle,
   velocity,
   clamp,
@@ -27,7 +28,12 @@ const pose = (angle, pitch = 0) => new Quaternion().setFromEuler(pitch, angle - 
 function rigid(world, pos, rotation, dims, mass = 0) {
   const body = new Body({
     mass,
-    shape: typeof dims === 'number' ? new Sphere(dims) : new Box(vec(dims[0] / 2, dims[1] / 2, dims[2] / 2)),
+    shape:
+      dims instanceof ConvexPolyhedron
+        ? dims
+        : typeof dims === 'number'
+          ? new Sphere(dims)
+          : new Box(vec(dims[0] / 2, dims[1] / 2, dims[2] / 2)),
     position: vec(pos.x, pos.y, pos.z),
     quaternion: rotation,
   })
@@ -37,7 +43,7 @@ function rigid(world, pos, rotation, dims, mass = 0) {
 // The lip acts as a detent. Only a sufficiently large off-centre impulse releases it.
 // Use the first contact only. A ricochet cannot take a second bite of the same boat.
 export function assess(boat, part, index, hit, velocity, range = 12, power = 0.5, shooter = null, j = 0) {
-  const p = local(boat, hit)
+  const p = hit.y === undefined ? local(boat, hit) : deckLocal(boat, hit)
   const proximity = Math.min(...boat.guns.map((x) => Math.hypot(p.x - x, p.z + boat.d * 0.5 - 0.068)))
   let missDistance = 0,
     damage = 0,
@@ -105,18 +111,44 @@ export class Flight {
       restitution: 0.115,
       contactEquationRelaxation: 4,
     })
-    const { blocks, gap } = mapFor(g)
+    const { blocks, gap, hills = [], bridge } = mapFor(g)
+    for (const hill of hills) {
+      const { x, z, h } = hill
+      const shape = new ConvexPolyhedron({
+        vertices: corners(hill).map(([a, b, c]) => vec(a, b - h / 2, c)),
+        faces,
+      })
+      rigid(world, { x, y: h / 2, z }, new Quaternion(), shape).part = 'desk'
+    }
+    if (bridge)
+      rigid(world, { x: 0, y: bridge.h / 2, z: 0 }, new Quaternion(), [
+        bridge.length,
+        bridge.h,
+        bridge.half * 2,
+      ]).part = 'desk'
+    for (const o of g.props) {
+      if (o.spent) continue
+      const body = rigid(world, o, new Quaternion(), [o.w, o.h, o.d])
+      body.part = 'prop'
+      body.prop = o
+    }
     if (gap) {
       for (const sign of [-1, 1])
         rigid(world, { x: sign * (75 + gap / 2), y: -0.36, z: 0 }, new Quaternion(), [150, 0.72, 300]).part =
           'desk'
       rigid(world, { x: 0, y: -3.31, z: 0 }, new Quaternion(), [300, 0.52, 300]).part = 'gap'
     } else rigid(world, { x: 0, y: -0.26, z: 0 }, new Quaternion(), [300, 0.52, 300]).part = 'desk'
-    for (const { x, z, w, d, h } of blocks)
-      rigid(world, { x, y: h / 2, z }, new Quaternion(), [w, h, d]).part = 'cover'
+    for (const { x, z, w, d, h, base = 0 } of blocks)
+      rigid(world, { x, y: base + h / 2, z }, new Quaternion(), [w, h, d]).part = 'cover'
     // Use a floor, four sides and a hinged lid, leaving the well open for the lever.
+    const mountRotation = (boat, tilt = 0, turn = 0) => {
+      if (!boat.grade && !boat.bank) return pose(boat.angle + turn, tilt)
+      return new Quaternion()
+        .setFromEuler(boat.grade, boat.angle - Math.PI / 2, boat.bank, 'YXZ')
+        .mult(new Quaternion().setFromEuler(tilt, turn, 0, 'YXZ'))
+    }
     const tray = (x, y, z, w, h, d, tilt = 0, turn = 0) => {
-      const piece = rigid(world, { ...point(t, x, z), y }, pose(t.angle + turn, tilt), [w, h, d])
+      const piece = rigid(world, deckPoint(t, x, y, z), mountRotation(t, tilt, turn), [w, h, d])
       piece.part = 'hull'
     }
     tray(0, 0.09, 0, t.w, 0.18, t.d)
@@ -140,7 +172,7 @@ export class Flight {
     } else tray(0, t.h * 0.5, 0, 0.18, t.h, t.d)
     this.rulers = t.guns.map((x, j) => {
       const arm = lever(t, j)
-      const r = rigid(world, leverPoint(t, j, arm.center, 0, arm.tilt), pose(t.angle, arm.tilt), [
+      const r = rigid(world, leverPoint(t, j, arm.center, 0, arm.tilt), mountRotation(t, arm.tilt), [
         RW,
         0.092,
         arm.length,
@@ -154,7 +186,7 @@ export class Flight {
     const ball = (this.ball = rigid(
       world,
       muzzle(b, g.gun),
-      pose(b.angle, lever(b, g.gun).lift),
+      mountRotation(b, lever(b, g.gun).lift),
       this.ammo === 2 ? ammo.size[0] / 2 : ammo.size,
       ammo.mass,
     ))
@@ -165,13 +197,61 @@ export class Flight {
     ball.angularDamping = 0.59
     ball.linearDamping = 0.105
     ball.addEventListener('collide', ({ body, contact }) => {
-      if (this.result) return
+      if (this.result || this.relay) return
       const offset = body === contact.bi ? contact.ri : contact.rj
       const hit = body.position.vadd(offset)
+      if (body.prop) {
+        // A rubber-band kick sends the struck piece down the incoming
+        // bearing. No homing. Only its own subsequent contact can score.
+        this.relay = {
+          body,
+          id: body.prop.id,
+          start: this.elapsed + step,
+          hit,
+          speed: clamp(Math.hypot(ball.velocity.x, ball.velocity.z) * 0.96, 8, 14),
+        }
+        return
+      }
       this.result = assess(t, body.part, body.index, hit, ball.velocity, distance(g), power, b, g.gun)
       this.impactTime = this.elapsed + step
     })
+    this.heading = b.angle
     this.target = t
+  }
+  kickProp() {
+    const r = this.relay,
+      body = r.body
+    body.type = Body.DYNAMIC
+    body.mass = 0.053
+    body.collisionFilterMask = ~2
+    body.updateMassProperties()
+    body.wakeUp()
+    const a = this.heading,
+      pen = body.prop.kind === 'pencil'
+    body.velocity.set(r.speed * Math.cos(a), pen ? 4.6 : 4.84, -r.speed * Math.sin(a))
+    body.angularVelocity.set(1.65, pen ? 3.67 : 1.88, -4.92)
+    body.linearDamping = 0.23
+    body.angularDamping = 0.53
+    this.ball.collisionFilterMask = 0
+    body.addEventListener('collide', ({ body: other, contact }) => {
+      if (this.result || (other.part !== 'hull' && other.part !== 'ruler')) return
+      const hit = other.position.vadd(other === contact.bi ? contact.ri : contact.rj)
+      this.scoreProp(hit, body.velocity.length())
+    })
+    r.launched = true
+  }
+  scoreProp(hit, speed) {
+    const kind = this.relay.body.prop.kind === 'pencil' ? '铅笔' : '橡皮'
+    const damage = speed > 1.5 ? Math.round((19 + speed * 2.35) * (this.target.perk?.guard || 1)) : 0
+    this.impactTime = this.elapsed + step
+    this.result = {
+      part: 'relay',
+      hit,
+      damage: Math.min(this.target.hp, damage),
+      text: kind + (damage ? '连击！' : '弹开了'),
+      slip: '',
+      fall: '',
+    }
   }
   release() {
     const { index, slip, torque } = this.result,
@@ -199,15 +279,19 @@ export class Flight {
   resolveDrop() {
     const r = this.fallen,
       b = this.target
-    const p = local(b, r.position),
+    const p = deckLocal(b, r.position),
       z = Math.abs(p.z) - b.d * 0.5,
       x = Math.abs(p.x) - b.w * 0.5
-    const onDesk = r.position.y < b.h * 0.72 && Math.max(x, z) > 0.15
-    const inCase = r.position.y < b.h * 0.68 && x < -0.18 && z < -0.25
+    const onDesk =
+      (p.y < b.h * 0.72 || (Math.max(x, z) > 0.5 && r.velocity.length() < 0.65)) && Math.max(x, z) > 0.15
+    const inCase = p.y < b.h * 0.68 && x < -0.18 && z < -0.25
     this.result.fall = onDesk ? 'out' : inCase ? 'in' : ''
     if (this.result.fall) {
       this.result.damage = b.hp
       this.result.text = onDesk ? '尺子飞出船外' : '尺子跌入盒内'
+    } else {
+      // The ruler recoiled but was caught on the rim.
+      this.result.text = '尺子卡在盒沿'
     }
     this.resolved = true
   }
@@ -217,6 +301,12 @@ export class Flight {
       this.world.step(step)
       this.acc -= step
       this.elapsed += step
+      if (this.relay && !this.result) {
+        if (!this.relay.launched) this.kickProp()
+        const body = this.relay.body
+        if (this.elapsed - this.relay.start > 1.28 || body.position.y < -1.5)
+          this.scoreProp(body.position.clone(), 0)
+      }
       if (this.result && !this.settled) {
         this.settled = true
         if (this.result.slip) this.release()
@@ -248,19 +338,22 @@ export function launch(g, power, enable = true, random = Math.random) {
   if (!enable) return f
   const probe = new Flight(g, power)
   let r
-  for (let i = 0; i < 80 && !r; i++) r = probe.tick(0.05)
+  for (let i = 0; i < 115 && !r; i++) r = probe.tick(0.05)
   if (!r || r.part === 'cover' || r.part === 'gap') return f
   const heavy = !!r.fall || r.damage >= HEAVY || r.damage >= target(g).hp
   const chance = heavy
     ? 1
-    : r.part === 'desk'
-      ? r.missDistance <= 2.35
-        ? 0.31
-        : 0
-      : r.damage >= 26
-        ? 0.24
-        : 0.08
+    : r.part === 'relay' && r.damage
+      ? 1
+      : r.part === 'desk'
+        ? r.missDistance <= 2.35
+          ? 0.31
+          : 0
+        : r.damage >= 26
+          ? 0.24
+          : 0.08
   if (!chance || random() >= chance) return f
+  if (probe.relay && !r.damage) return f
   const moment = probe.impactTime
   const start = moment * (0.36 + 0.17 * random())
   f.cinema = { heavy, start, moment, strength: heavy ? 1 : 0.69, lead: moment - start }

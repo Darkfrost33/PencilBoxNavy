@@ -8,6 +8,10 @@ function simulationTime(t) {
   return Math.min(afterStop, slow) * rate + Math.max(0, afterStop - slow)
 }
 export function advance(f, dt, reduced) {
+  if (f.stop > 0 && !reduced) {
+    f.stop -= dt
+    return f.result
+  }
   let seconds = dt
   if (f.fxAge !== undefined) {
     seconds = simulationTime(f.fxAge + dt) - simulationTime(f.fxAge)

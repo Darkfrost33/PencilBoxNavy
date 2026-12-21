@@ -1,4 +1,4 @@
-import { mapFor } from './grounds.js'
+import { mapFor, seatBoat } from './grounds.js'
 import { scenery } from './scenery.js'
 import { imagination, comic } from './fantasy.js'
 import { Sketch } from './sketch.js'
@@ -163,7 +163,28 @@ function makeRuler(parent, b, x, j) {
     return eraser
   })
   fulcrum.rotation.x = arm.tilt
-  return { r, fulcrum, erasers }
+  // Two coloured spacer blocks sit under the pivot and the loaded end.
+  const support = group(parent, x, 0, arm.lip)
+  support.userData.gun = j
+  const shim = (color) => {
+    const m = group(support)
+    box(m, RW + 0.24, 0.93, 0.41, color, 0, 0.5, 0, 0.045)
+    box(m, RW + 0.26, 0.16, 0.43, cream, 0, 0.74, 0, 0.03)
+    return m
+  }
+  const post = shim(0x0cb999),
+    foot = shim(0xfa572c)
+  function adjust(a) {
+    fulcrum.position.y = a.pivotY
+    post.visible = a.pad > 0.001
+    post.position.y = b.h + 0.045
+    post.scale.y = a.pad + 0.016
+    foot.visible = a.wedge > 0.001
+    foot.position.set(0, 0.18, (a.inside - 0.24) * Math.cos(a.tilt))
+    foot.scale.y = a.wedge + 0.04 + 0.24 * Math.sin(a.tilt)
+  }
+  adjust(arm)
+  return { r, fulcrum, erasers, adjust, support }
 }
 // Closed-loop extrusions create hollow walls and rolled rims, with a separate recessed floor.
 function shell(p, w, d, r, thickness, y, height, m) {
@@ -543,7 +564,7 @@ function particles(scene) {
       bits.setMatrixAt(i, obj.matrix)
     }
     bits.instanceMatrix.needsUpdate = true
-    pulse.position.set(p.x, 0.052, p.z)
+    pulse.position.set(p.x, (f.result.part === 'desk' ? p.y : f.target.y) + 0.052, p.z)
     pulse.scale.setScalar(0.56 + Math.sqrt(t) * scale * 5)
     pulse.material.opacity = Math.max(0, 1 - t / 0.45) * Math.min(0.95, 0.55 + scale)
   }
@@ -601,15 +622,17 @@ function previewGhost(parent, b) {
     if (!copy.base.visible) return
     const { pose, mode, issue, gun } = action
     const ruler = mode === 'ruler'
-    copy.base.position.set(pose.x, 0, pose.z)
-    copy.base.rotation.y = pose.angle - Math.PI / 2
+    copy.base.position.set(pose.x, pose.y, pose.z)
+    copy.base.rotation.set(pose.grade, pose.angle - Math.PI / 2, pose.bank, 'YXZ')
     material.color.set(issue ? 0xff251f : 0x12f680)
     material.opacity = ruler ? 0.56 : 0.32
     highlight.color.set(issue ? 0xffbbb2 : 0xd2ffcf)
     copy.g.children.forEach((o) => (o.visible = !ruler))
-    copy.rulers.forEach(({ r, fulcrum, erasers }, j) => {
+    copy.rulers.forEach(({ r, fulcrum, erasers, adjust, support }, j) => {
       fulcrum.visible = !ruler || gun === j
       const arm = lever(pose, j)
+      adjust(arm)
+      support.visible = fulcrum.visible
       r.position.z = arm.center
       fulcrum.rotation.x = arm.tilt
       ticks[j].visible = true
@@ -663,7 +686,7 @@ export class Board {
     this.resize()
   }
   reset(g) {
-    this.scenery(mapFor(g))
+    this.loosePieces = this.scenery(mapFor(g), g.props)
     this.voyage = this.ghost = null
     this.focus = this.vis = undefined
     this.locked = false
@@ -771,7 +794,7 @@ export class Board {
     const high = this.high,
       elev = 0.808 + high * 0.69,
       portrait = w / h < 1.18
-    const yaw = (this.yaw = portrait && !this.home ? -1.115 : 0),
+    const yaw = (this.yaw = portrait && !this.home ? -1.115 : g.map === 6 ? 0.38 : 0),
       dist = 40
     if (this.voyage) {
       const { age, duration, side, from, pose } = this.voyage
@@ -779,6 +802,7 @@ export class Board {
         u = k * k * (3 - 2 * k)
       const display = { ...pose }
       for (const key of ['x', 'z', 'angle']) display[key] = from[key] + u * (pose[key] - from[key])
+      seatBoat(display, mapFor(g))
       g = { ...g, boats: g.boats.map((b, i) => (side === i ? display : b)) }
     }
     const mid = g.boats.map(silhouette)
@@ -800,8 +824,8 @@ export class Board {
       for (const k of [-1, 1])
         for (const j of [-1, 1]) {
           const v = point(mid[i], k * mid[i].w * 0.5, j * mid[i].d * 0.5)
-          const y = b.h + (k === lidSide(b) ? b.w * Math.sin(b.lid * RAD) : 0)
-          points.push({ ...v, y }, { ...v, y: k === lidSide(b) && b.lid !== null ? y - 0.1 : 0 })
+          const y = b.y + b.h + (k === lidSide(b) ? b.w * Math.sin(b.lid * RAD) : 0)
+          points.push({ ...v, y }, { ...v, y: k === lidSide(b) && b.lid !== null ? y - 0.1 : b.y })
         }
       return points
     })
@@ -827,8 +851,11 @@ export class Board {
     }
     // Track the airborne eraser on selected shots. Keep the base framing
     // separate so returning to it never depends on the frame rate.
-    const t = flight?.fxAge ?? 2
-    const amplitude = !this.reduced && t < 0.32 ? 0.136 * Math.exp(-t * 9) : 0
+    const t =
+      flight?.result?.fall && flight.stop !== undefined
+        ? 0.17 - flight.stop + flight.sinkAge
+        : (flight?.fxAge ?? 2)
+    const amplitude = !this.reduced && t < 0.32 ? (flight.result?.fall ? 0.225 : 0.136) * Math.exp(-t * 9) : 0
     const zoom = (this.zoom = closeup(flight))
     const blend = 1 - Math.exp(-dt * 8)
     if (!this.locked || !this.focus) {
@@ -838,7 +865,7 @@ export class Board {
     }
     cam.position.copy(this.focus)
     if (zoom) {
-      const p = flight.result?.hit || flight.ball.position,
+      const p = flight.result?.hit || flight.relay?.body.position || flight.ball.position,
         b = flight.target
       const follow = flight.result?.fall || flight.sinking ? 0.18 : 0.55
       cam.position.lerp(
@@ -862,8 +889,8 @@ export class Board {
         current = g.turn === i
       m.base.visible = !this.imagine(b, this.voyage, flight, time, this.reduced)
       m.ghost(this.ghost)
-      m.base.position.set(b.x, 0, b.z)
-      m.base.rotation.y = b.angle - Math.PI * 0.5
+      m.base.position.set(b.x, b.y, b.z)
+      m.base.rotation.set(b.grade, b.angle - Math.PI * 0.5, b.bank, 'YXZ')
       const recoil = current ? kick : 0,
         dmg = !current && flight?.result?.damage
       m.g.position.z = 0.11 * recoil + (dmg ? 0.22 : 0) * impact
@@ -873,11 +900,12 @@ export class Board {
       const gun = current ? g.gun : 0
       m.arrows.position.x = b.guns[gun] - m.activeRing.position.x
       const armTip = lever(b, gun)
-      m.arrows.position.y = b.h + 0.1 + armTip.outside * Math.sin(armTip.tilt)
+      m.arrows.position.y = armTip.pivotY + armTip.outside * Math.sin(armTip.tilt)
       m.arrows.position.z =
         armTip.lip - armTip.outside * Math.cos(armTip.tilt) - 0.69 - 0.08 * Math.sin(time * 4.4)
-      m.rulers.forEach(({ r, fulcrum, erasers }, j) => {
+      m.rulers.forEach(({ r, fulcrum, erasers, adjust }, j) => {
         const arm = lever(b, j)
+        adjust(arm)
         const fire = current && j === g.gun
         const tipped = !current && flight?.fallen && flight.result.index === j
         if (tipped) {
@@ -907,6 +935,7 @@ export class Board {
     this.balls.forEach((ball, i) => {
       ball.visible =
         i === flight?.ammo &&
+        !flight.relay &&
         !(flight.sinkAge > 0.35) &&
         !(flight.result?.part === 'desk' && flight.elapsed - flight.impactTime > 0.08)
       if (ball.visible) {
@@ -914,6 +943,7 @@ export class Board {
         ball.quaternion.copy(flight.ball.quaternion)
       }
     })
+    this.loosePieces(flight)
     this.comic(this.reduced ? null : flight, cam)
     this.flash(flight, cam)
     this.particles(this.reduced ? null : flight)
@@ -922,8 +952,8 @@ export class Board {
     const move = a?.mode === 'move' && a.cost > 0.08
     guide.style.display = move ? 'block' : 'none'
     if (move) {
-      const from = this.screen({ ...a.from, y: 1.15 })
-      const to = this.screen({ ...a.pose, y: 1.15 })
+      const from = this.screen({ ...a.from, y: a.from.y + 1.15 })
+      const to = this.screen({ ...a.pose, y: a.pose.y + 1.15 })
       guide.querySelector('path').setAttribute('d', 'M' + from.x + ',' + from.y + ' L' + to.x + ',' + to.y)
     }
     this.sketch.render(this.scene, cam)

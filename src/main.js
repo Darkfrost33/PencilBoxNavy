@@ -1,6 +1,6 @@
 import { cpuPlan, cpuArc } from './tactics.js'
-import { ARCS, mapFor } from './grounds.js'
-import { ROUTE, readSeason, schoolMatch, graduate, saveSeason } from './season.js'
+import { MAPS, mapFor } from './grounds.js'
+import { ROUTE, rookie, readSeason, schoolMatch, graduate, saveSeason } from './season.js'
 import { clubhouse, defeat } from './club.js'
 import { lastRoster, saveRoster, copyRoster, roster } from './loadouts.js'
 import { advance, HEAVY } from './effects.js'
@@ -12,6 +12,8 @@ import { Controls } from './controls.js'
 import * as audio from './sound.js'
 import { launch } from './physics.js'
 import {
+  lever,
+  velocity,
   propose,
   accept,
   RAD,
@@ -32,7 +34,10 @@ const $ = (s) => document.querySelector(s)
 const ids = Object.fromEntries([...document.querySelectorAll('[id]')].map((o) => [o.id, o]))
 const { sea, overlay, panel, fire, notice, power, burst } = ids
 const sides = ['蓝方', '红方']
-const run = readSeason()
+const campaign = readSeason()
+let run = campaign,
+  testing = false,
+  adjusting = false
 let stage = null,
   ground = 0,
   reward = false,
@@ -124,7 +129,8 @@ function reset(home = false) {
   dirty = true
   stats = g.boats.map(() => ({ shots: 0, hits: 0 }))
   summary = ''
-  burst.hidden = power.hidden = true
+  adjusting = false
+  ids.koLines.hidden = burst.hidden = power.hidden = true
   notice.classList.remove('show')
   noticeTime = 0
   resume()
@@ -133,36 +139,62 @@ function reset(home = false) {
   ids.home.hidden = !home
   menu = home ? 'home' : 'intro'
   ids.game.inert = true
-  if (!home) {
+  if (!home && !(testing && stage === null)) {
     ids.intro.innerHTML = opening(g)
     ids.intro.hidden = false
     audio.unlock()
-    audio.play('bell')
+    audio.play('opening')
     introEnd = now() + 1.46
   }
 }
 function goHome() {
+  testing = false
+  run = campaign
   reset(true)
 }
-ids.arc.onclick = () => {
-  if (menu || controls.pointer || board.voyage || held || isCPU(g) || g.phase !== 'aim') return
-  const b = active(g)
-  b.arc = (b.arc + 1) % ARCS.length
-  audio.play('key')
-  announce(ARCS[b.arc].name + ' · ' + ARCS[b.arc].desc)
-  refresh()
+function rigLocked() {
+  return (
+    !!(menu && menu !== 'intro') || controls.pointer || board.voyage || held || isCPU(g) || g.phase !== 'aim'
+  )
+}
+ids.arc.onpointerdown = () => {
+  if (!rigLocked()) adjusting = true
+}
+for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
+  ids.arc.addEventListener(event, () => {
+    adjusting = false
+  })
+ids.arc.oninput = () => {
+  if (rigLocked()) return updateGear()
+  const b = active(g),
+    v = Number(ids.arc.value) / 100
+  const next = Math.abs(v) <= 0.035 ? 0 : v
+  if (Math.round(next * 5) !== Math.round(b.shims[g.gun] * 5)) audio.play('slide')
+  b.shims[g.gun] = next
+  board.shadows()
+  dirty = true
+  updateGear()
+  announce(ids.arc.ariaValueText, 1.2)
 }
 function updateGear() {
   const b = active(g),
     j = g.gun,
     idx = b.loads[j]
   ids.arc.disabled = g.phase !== 'aim' || isCPU(g) || !!board.voyage
-  ids.arc.querySelector('span').textContent = ARCS[b.arc].name
-  ids.arc.dataset.arc = b.arc
-  ids.arc.title = '切换弹道 · ' + ARCS[b.arc].desc
-  ids.arc
-    .querySelector('path')
-    .setAttribute('d', ['M3 25 Q18 -10 36 25', 'M4 25 Q18 -21 36 25', 'M3 25 Q18 4 36 25'][b.arc])
+  const shim = b.shims[j]
+  const arm = lever(b, j)
+  const v = velocity(0.65, b, j)
+  const deg = Math.round(Math.atan2(v.up, v.flat) / RAD)
+  const msg =
+    shim > 0
+      ? '支点垫高 ' + (arm.pad * 5).toFixed(1) + ' cm'
+      : shim < 0
+        ? '尺尾垫高 ' + (arm.wedge * 5).toFixed(1) + ' cm'
+        : '标准支点'
+  ids.arc.value = Math.round(shim * 100)
+  ids.arc.ariaValueText = msg + ' · 出射约 ' + deg + '°'
+  ids.rig.dataset.position = shim > 0 ? 'high' : shim < 0 ? 'low' : 'mid'
+  ids.rig.title = ids.arc.ariaValueText
   if (!board.home && ids.ammo.dataset.type !== String(idx)) {
     ids.ammo.dataset.type = idx
     ids.ammo.title = AMMO[idx].name + ' · ' + AMMO[idx].desc + ' · 本局锁定'
@@ -176,8 +208,10 @@ function refresh() {
     robot = isCPU(g)
   document.documentElement.style.setProperty('--team', g.turn ? 'var(--red)' : 'var(--blue)')
   ids.round.textContent = String(g.round).padStart(2, '0')
-  ids.arc.parentElement.dataset.map = mapFor(g).name
+  ids.controls.dataset.map = mapFor(g).name
   ids.round.parentElement.title = mapFor(g).name
+  if (testing) ids.round.parentElement.dataset.test = stage === null ? '试射' : '测试 ' + (stage + 1)
+  else delete ids.round.parentElement.dataset.test
   let action =
     g.phase === 'charge' ? '蓄力' : g.phase === 'aim' ? '行动' : g.phase === 'over' ? '获胜' : '开炮'
   ids.turnText.textContent = side + action + (b.guns.length > 1 ? ' ' + (g.gun + 1) + '/2' : '')
@@ -300,7 +334,7 @@ function shoot(p) {
 function down(source) {
   audio.unlock()
   if (menu || held || isCPU(g) || g.phase !== 'aim') return
-  if (controls.pointer || board.voyage) return
+  if (controls.pointer || board.voyage || adjusting) return
   held = { source }
   startCharge()
 }
@@ -311,6 +345,7 @@ function up(source) {
   if (g.phase === 'charge') shoot(gauge(now() - chargeAt, active(g)))
 }
 function cancelInput() {
+  adjusting = false
   controls?.cancel()
   held = null
   if (g.phase === 'charge' && !isCPU(g)) {
@@ -372,7 +407,7 @@ function aiStep(dt) {
       a.action = propose(g, 'aim', { angle: turn })
     } else {
       const v = clamp(0.98 - distance(g) * 0.032 + Math.random() * 0.22, 0.08, 0.94)
-      b.arc = cpuArc(g)
+      b.shims[g.gun] = cpuArc(g)
       const old = b.extensions[g.gun]
       a.action = propose(g, 'ruler', { value: clamp(v, old - g.ap, old + g.ap) })
     }
@@ -409,7 +444,7 @@ function onImpact(result) {
     if (closeups && (result.damage >= HEAVY || result.fall))
       ids.hitLight.animate([{ opacity: 0.62 }, { opacity: 0 }], { duration: 340, easing: 'ease-out' })
     if (result.damage > 12 || result.fall)
-      audio.play(result.fall ? 'sink' : result.damage >= HEAVY ? 'heavy' : 'ping')
+      audio.play(result.fall ? 'critical' : result.damage >= HEAVY ? 'heavy' : 'ping')
   }
   t.hp -= result.damage
   if (t.hp <= 0) {
@@ -434,9 +469,22 @@ function onImpact(result) {
     title +
     '</span>' +
     (result.damage ? '<b>−' + result.damage + '</b>' : '') +
-    (direct && result.damage > 12 && !result.fall
+    (direct && result.damage > 12 && !result.fall && result.part !== 'relay'
       ? '<small>' + result.range + ' ×' + result.boost.toFixed(2) + '</small>'
       : '')
+  if (result.fall) {
+    burst.dataset.fall = result.fall
+    burst.innerHTML =
+      '<div class="finisher">' +
+      portrait(active(g).pilot) +
+      '<div><small>' +
+      (result.fall === 'in' ? '内落 · 尺子跌入盒内' : '击飞 · 尺子飞出船外') +
+      '</small><span>一击击沉！</span></div><b>−' +
+      result.damage +
+      '</b></div>'
+    ids.koLines.hidden = !closeups
+    if (closeups) flight.stop = 0.17
+  }
   burst.hidden = false
   summary = result.fall ? result.text + '，一击致胜！' : result.text + '，' + t.name + '耐久归零'
   refresh()
@@ -453,19 +501,25 @@ function tickHealth(time) {
     (100 * (before + (b.hp - before) * clamp((time - 0.27) / 0.4, 0, 1))) / b.max + '%'
 }
 function onEnd() {
+  if (flight.relay) g.props[flight.relay.id].spent = true
+  if (testing && stage === null && flight.relay) {
+    burst.hidden = true
+    openConsole()
+    return
+  }
   finishShot(g)
   healthTween = null
   controls.reset()
   labels.forEach((o) => o.classList.remove('damaged'))
   hit = false
   ai = null
-  burst.hidden = true
+  ids.koLines.hidden = burst.hidden = true
   dirty = true
   board.shadows()
   if (g.phase === 'over') {
     if (stage !== null && graduate(run, g)) {
       reward = true
-      storedRun = saveSeason(run)
+      storedRun = !testing && saveSeason(run)
     }
     audio.play(cpu && g.turn ? 'loss' : 'win')
     refresh()
@@ -511,6 +565,11 @@ function loop() {
     } else if (g.phase === 'flight') {
       const before = flight.result
       const result = advance(flight, dt, !closeups)
+      if (flight.relay && !flight.ricochet) {
+        flight.ricochet = true
+        audio.play('ricochet')
+        announce('借力反弹！', 0.75)
+      }
       if (!before && flight.result)
         audio.play(
           flight.result.part === 'cover'
@@ -545,7 +604,19 @@ function loop() {
         const x = large ? p.x + side * Math.min(innerWidth * 0.265, 320) : p.x
         burst.style.left = clamp(x, 90, innerWidth - 90) + 'px'
         burst.style.top = clamp(p.y + (large ? 26 : -18) - t * 44, 170, innerHeight - 135) + 'px'
-        if (t > (flight.sinking && !reduce ? 1.97 : result.damage > 12 ? 0.98 : 0.88)) onEnd()
+        if (
+          t >
+          (flight.sinking && !reduce
+            ? result.fall
+              ? 2.46
+              : 1.97
+            : result.part === 'relay'
+              ? 1.55
+              : result.damage > 12
+                ? 0.98
+                : 0.88)
+        )
+          onEnd()
       }
       board.shadows()
     }
@@ -582,6 +653,13 @@ function resume() {
   document.activeElement?.blur()
 }
 function back() {
+  if (menu === 'club' && panel.classList.contains('assembly')) {
+    panel.querySelector('#previousStep').click()
+    return
+  }
+  if (menu === 'developer') return goHome()
+  if (dialogBack === 'developer') return openConsole()
+  if (dialogBack === 'club') return show('club', testing ? 'developer' : 'home')
   if (dialogBack === 'home') goHome()
   else if (dialogBack) show(dialogBack)
   else resume()
@@ -605,8 +683,26 @@ function show(kind, origin = '', mode = cpu) {
         stage = index
         reset()
       },
-      goHome,
+      testing ? openConsole : goHome,
+      testing,
+      () => show('ending', 'club'),
     )
+    return
+  }
+  if (kind === 'developer') {
+    consolePanel()
+    return
+  }
+  if (kind === 'ending') {
+    panel.className = 'graduation'
+    panel.innerHTML =
+      '<h2 id="panelTitle">全班制霸！</h2><div class="print"></div><footer>四年二班　·　课间十分钟 <strong>12 / 12</strong></footer><button class="primary" id="albumBack">' +
+      (origin === 'developer' ? '返回控制台' : '返回挑战赛') +
+      '</button>'
+    panel.querySelector('.print').append(ids.graduation.content.cloneNode(true))
+    panel.querySelector('#albumBack').onclick = back
+    audio.play('ending')
+    panel.scrollTop = 0
     return
   }
   const titles = { setup: '选择角色', help: '课间规则', pause: '暂停对战', over: sides[g.turn] + '获胜！' }
@@ -652,7 +748,7 @@ function show(kind, origin = '', mode = cpu) {
       '<p class="summary">第 ' +
         g.round +
         ' 回合　·　' +
-        (cpu ? '人机对战' : '同屏双人') +
+        (stage !== null ? '第 ' + (stage + 1) + ' 关' : cpu ? '人机对战' : '同屏双人') +
         '　·　' +
         sides[g.turn] +
         '行动</p>',
@@ -676,6 +772,21 @@ function show(kind, origin = '', mode = cpu) {
     })
     if (window.chrome?.webview) action('切换全屏', () => window.chrome.webview.postMessage('fullscreen'))
     action('重新开始本局', reset)
+    if (testing) {
+      if (stage !== null)
+        action('测试本关胜利', () => {
+          g.turn = 0
+          g.gun = 0
+          g.phase = 'over'
+          target(g).hp = 0
+          flight = null
+          summary = '模拟胜利 · 临时测试'
+          reward = graduate(run, g)
+          storedRun = false
+          show('over')
+        })
+      action('开发者控制台', openConsole)
+    }
     action('返回主菜单', goHome)
   }
   if (kind === 'over') {
@@ -711,14 +822,16 @@ function show(kind, origin = '', mode = cpu) {
       action(
         g.turn
           ? '调整搭配'
-          : reward
-            ? run.cleared === ROUTE.length
-              ? '查看通关纪念册'
-              : '加点与下一关'
-            : '返回挑战赛',
-        () => show('club', 'home'),
+          : stage === ROUTE.length - 1
+            ? '查看通关纪念画'
+            : reward
+              ? '加点与下一关'
+              : '返回挑战赛',
+        () => (!g.turn && stage === ROUTE.length - 1 ? show('ending', 'club') : show('club', 'home')),
         !g.turn,
       )
+    } else if (testing) {
+      action('返回控制台', openConsole, true)
     } else {
       action('再来一局', reset, true)
       action('重新选人', () => show('setup', 'over'))
@@ -736,6 +849,61 @@ function show(kind, origin = '', mode = cpu) {
   panel.scrollTop = 0
   panel.querySelector('.primary').focus({ preventScroll: true })
 }
+function openConsole() {
+  testing = true
+  run = rookie()
+  show('developer', 'home')
+}
+function consolePanel() {
+  panel.className = 'lab'
+  panel.innerHTML =
+    '<h2 id="panelTitle">开发者控制台</h2><p>选择关卡直接整备。测试进度独立，返回主菜单后丢弃。</p><div class="levels">' +
+    ROUTE.map(
+      ({ map, pilot }, i) =>
+        '<button data-test-stage="' +
+        i +
+        '">' +
+        portrait(pilot) +
+        '<span><b>' +
+        String(i + 1).padStart(2, '0') +
+        '　' +
+        CLASS[pilot].name +
+        '</b><small>' +
+        MAPS[map].name +
+        '</small></span></button>',
+    ).join('') +
+    '</div><div class="labActions"><button class="paper" id="devBack">主菜单</button><button class="paper" data-demo="out">试射 · 击飞</button><button class="paper" data-demo="in">试射 · 内落</button><button class="paper" data-demo="pen">试射 · 铅笔</button><button class="paper" data-demo="gum">试射 · 橡皮</button><button class="primary" id="devEnd">预览通关画</button></div>'
+  panel.querySelectorAll('[data-test-stage]').forEach(
+    (btn, i) =>
+      (btn.onclick = () => {
+        run = { ...rookie(), cleared: i, hull: campaign.hull, ammo: campaign.ammo }
+        audio.play('key')
+        show('club', 'developer')
+      }),
+  )
+  panel.querySelector('#devEnd').onclick = () => show('ending', 'developer')
+  panel.querySelector('#devBack').onclick = goHome
+  panel.querySelectorAll('[data-demo]').forEach(
+    (btn) =>
+      (btn.onclick = () => {
+        // Recorded inputs only. Both demonstrations use the real flight solver.
+        const demo = btn.dataset.demo
+        config = [0, 1]
+        pilots = [0, 1]
+        ammo = [0, 0]
+        stage = null
+        ground = demo === 'pen' ? 3 : demo === 'gum' ? 4 : 0
+        cpu = false
+        reset()
+        resume()
+        accept(g, propose(g, 'aim', { angle: 23 * RAD - active(g).angle }))
+        notice.classList.remove('show')
+        shoot(demo === 'in' ? 0.69 : demo === 'out' ? 0.59 : 0.49)
+      }),
+  )
+  panel.scrollTop = 0
+}
+ids.developer.onclick = openConsole
 ids.homeLogo.append($('.logo').cloneNode(true))
 ids.intro.onclick = resume
 ids.arcade.onclick = () => show('club', 'home')
@@ -768,7 +936,7 @@ try {
     ids,
     board,
     () => g,
-    () => !!menu || !!held,
+    () => !!menu || !!held || adjusting,
     announce,
     () => {
       dirty = true

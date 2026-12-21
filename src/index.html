@@ -40,10 +40,10 @@
   <span id="objectHint" hidden></span>
   <div id="dragCost" hidden></div><div id="hitLight"></div>
   <div id="labels"></div>
+  <div id="koLines" hidden></div>
   <div id="burst" hidden></div>
   <div id="notice" role="status"></div>
   <div id="controls">
-    <button id="arc" class="sideBtn"><svg viewBox="0 0 40 30" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M3 25 Q18 -10 36 25"/><path d="M26 22 L36 25 L37 14"/></svg><span>标准</span></button>
     <div class="dock">
 
       <div class="energy" title="移动、转向、调尺共用 6 点行动力" aria-label="行动力">
@@ -53,6 +53,10 @@
       <div class="divider"></div>
       <button class="tool" id="undo" title="撤销上一步" aria-label="撤销上一步"><i data-icon="undo"></i></button>
       <div id="ammo"><img alt=""></div>
+      <label id="rig" title="左移垫高尺尾，右移垫高支点">
+        <span><b>低射</b><b>标准</b><b>高抛</b></span>
+        <input id="arc" type="range" min="-100" max="100" value="0" step="1" aria-label="调节尺子垫高">
+      </label>
       <div class="trigger">
 
         <aside id="power" hidden>
@@ -68,6 +72,7 @@
   </div>
 </main>
 <section id="home" hidden aria-label="开始菜单">
+  <button id="developer">⚙　开发者控制台</button>
   <button id="homeSound" class="square" aria-label="关闭声音" data-icon="sound"></button>
   <div class="homeContent">
     <div class="mast">
@@ -84,6 +89,7 @@
 </section>
 <button id="intro" hidden aria-label="跳过开场"></button>
 <div id="overlay" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle"></section></div>
+<template id="graduation"><img alt="放学后的教室里，全班为捧起纸船的小船长鼓掌" src="__ENDING__"></template>
 <script>/*JS*/</script>
 </body>
 </html>

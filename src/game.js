@@ -1,4 +1,4 @@
-import { ARCS, mapFor } from './grounds.js'
+import { mapFor, setupGround, seatBoat } from './grounds.js'
 import { outfit, loadAt, slideAt } from './roster.js'
 export const RAD = Math.PI / 180,
   AP = 6,
@@ -78,7 +78,7 @@ export function createMatch(types = [0, 1], cpu = true, pilots = [0, 1], ammo = 
     z: i ? -3.28 : 2.87,
     angle: (i ? 205 : 25) * RAD,
   }))
-  return { boats, map, turn: 0, cpu, round: 1, ap: AP, gun: 0, phase: 'aim' }
+  return setupGround({ boats, map, turn: 0, cpu, round: 1, ap: AP, gun: 0, phase: 'aim' })
 }
 export function finishShot(g) {
   if (target(g).hp <= 0) {
@@ -104,21 +104,55 @@ export function local(b, p) {
     c = Math.cos(b.angle)
   return { x: (p.x - b.x) * s + (p.z - b.z) * c, z: -(p.x - b.x) * c + (p.z - b.z) * s }
 }
+// Forward/inverse transforms match Three and Cannon's YXZ orientation.
+export function deckPoint(b, x, y, z) {
+  const r = b.bank || 0,
+    a = b.grade || 0
+  const u = x * Math.sin(r) + y * Math.cos(r)
+  return {
+    ...point(b, x * Math.cos(r) - y * Math.sin(r), z * Math.cos(a) + u * Math.sin(a)),
+    y: (b.y || 0) + u * Math.cos(a) - z * Math.sin(a),
+  }
+}
+export function deckLocal(b, p) {
+  const { x, z } = local(b, p),
+    y = p.y - (b.y || 0),
+    r = b.bank || 0,
+    a = b.grade || 0
+  const u = y * Math.cos(a) + z * Math.sin(a)
+  return {
+    x: x * Math.cos(r) + u * Math.sin(r),
+    y: u * Math.cos(r) - x * Math.sin(r),
+    z: z * Math.cos(a) - y * Math.sin(a),
+  }
+}
 // Local -Z follows the long axis. Each fixed-length ruler slides across the short edge.
 export function lever(b, j = 0) {
   const length = b.d * 0.89,
     outside = 0.65 + 1.36 * slideAt(b, j),
     inside = length - outside
-  const tilt = Math.asin((b.h - 0.18) / inside)
+  // Positive travel raises the short-edge pivot, negative travel
+  // inserts a wedge below the loaded end. One slider for each ruler.
+  const shim = b.shims?.[j] || 0
+  const pad = Math.max(shim, 0) * 0.54
+  const wedge = Math.max(-shim, 0) * Math.min(0.48, b.h - 0.28)
+  const rise = b.h - 0.18
+  const tilt = Math.asin((rise + pad - wedge) / inside)
+  const change = tilt - Math.asin(rise / inside)
+  const elevation = clamp(1.52 * change, -0.29, 0.44)
   return {
     length,
+    pad,
+    wedge,
+    elevation,
+    pivotY: b.h + 0.099 + pad,
     outside,
     inside,
     tilt,
     lip: -b.d / 2 + 0.066,
     center: (inside - outside) / 2,
     seat: inside - 0.59,
-    lift: -Math.min(-LIFT, Math.asin(Math.min(1, (b.h - 0.035) / outside))),
+    lift: -Math.min(-LIFT + elevation * 0.58, Math.asin(Math.min(1, (b.h + pad - 0.035) / outside))),
   }
 }
 // An entire sweep of the ruler costs one action point. No gesture changes
@@ -156,16 +190,18 @@ export function propose(g, mode, { dx = 0, dz = 0, angle = 0, gun = g.gun, value
       const probe = { ...b }
       for (let i = 1; i <= steps && !issue; i++) {
         for (const key of ['x', 'z', 'angle']) probe[key] = b[key] + ((pose[key] - b[key]) * i) / steps
-        issue = legal(probe, target(g), mapFor(g))
+        issue = legal(seatBoat(probe, mapFor(g)), target(g), mapFor(g), g.props)
       }
     }
   }
+  seatBoat(pose, mapFor(g))
   return { mode, gun, side: g.turn, pose, cost, issue, from }
 }
 export function accept(g, action) {
   if (action.issue || g.phase !== 'aim' || action.side !== g.turn || action.cost > g.ap + 1e-7) return false
   const { x, z, angle, extensions } = action.pose
   Object.assign(active(g), { x, z, angle, extensions: [...extensions] })
+  seatBoat(active(g), mapFor(g))
   g.ap = Math.max(0, g.ap - action.cost)
   if (g.ap < 1e-6) g.ap = 0
   return true
@@ -174,12 +210,12 @@ export function setSlide(g, value) {
   return accept(g, propose(g, 'ruler', { value }))
 }
 export function pivot(b, j) {
-  return { ...point(b, b.guns[j], lever(b).lip), y: b.h + 0.099 }
+  return deckPoint(b, b.guns[j], lever(b, j).pivotY, lever(b).lip)
 }
 // Both rendering and physics rotate about the rolled lip, not the ruler's centre.
 export function leverPoint(b, j, offset, height, pitch) {
   const z = lever(b).lip + offset * Math.cos(pitch) + height * Math.sin(pitch)
-  return { ...point(b, b.guns[j], z), y: pivot(b, j).y - offset * Math.sin(pitch) + height * Math.cos(pitch) }
+  return deckPoint(b, b.guns[j], lever(b, j).pivotY - offset * Math.sin(pitch) + height * Math.cos(pitch), z)
 }
 export const loadHeight = (b, j) => 0.05 + loadAt(b, j).size[1] * 0.5
 export function muzzle(b, j) {
@@ -222,7 +258,7 @@ function intersect(a, b) {
   }
   return true
 }
-export function legal(b, other, ground = { blocks: [] }) {
+export function legal(b, other, ground = { blocks: [] }, props = ground.props || []) {
   const rects = rectangles(b)
   for (const r of rects)
     for (const x of [-0.5, 0.5])
@@ -230,28 +266,34 @@ export function legal(b, other, ground = { blocks: [] }) {
         const p = point(r, r.w * x, r.d * z)
         if (Math.abs(p.x) > 14.5 || Math.abs(p.z) > 9.55) return '已到课桌边缘'
       }
-  if (
-    ground.gap &&
-    rects.some(
-      (r) =>
-        r.x * (b.side ? 1 : -1) <
-        ground.gap / 2 + (Math.abs(Math.cos(r.angle)) * r.d) / 2 + (Math.abs(Math.sin(r.angle)) * r.w) / 2,
-    )
-  )
-    return '不能跨过桌缝'
-  for (const block of ground.blocks) {
-    if (rects.some((r) => intersect(r, { ...block, angle: Math.PI / 2 })))
-      return block.kind === 'tower' ? '碰到笔筒' : '碰到书堆'
+  if (ground.gap) {
+    for (const r of rects) {
+      const near = Math.abs(r.x) - (Math.abs(Math.cos(r.angle)) * r.d + Math.abs(Math.sin(r.angle)) * r.w) / 2
+      if (near >= ground.gap / 2) continue
+      if (!ground.bridge) return '不能跨过桌缝'
+      const edge = Math.abs(r.z) + (Math.abs(Math.sin(r.angle)) * r.d + Math.abs(Math.cos(r.angle)) * r.w) / 2
+      if (edge > ground.bridge.half) return '请从尺桥上通过'
+    }
   }
+  for (const block of ground.blocks) {
+    if (block.kind === 'beam' && (b.y || 0) + b.h + 1.65 < block.base) continue
+    if (rects.some((r) => intersect(r, { ...block, angle: Math.PI / 2 })))
+      return block.kind === 'tower' ? '碰到笔筒' : block.kind === 'books' ? '碰到书堆' : '碰到球门'
+  }
+  // Only the tray occupies the table. Lids and extended rulers can pass
+  // above loose pieces. A fired obstacle stops blocking the next move.
+  for (const prop of props)
+    if (!prop.spent && intersect(b, { ...prop, angle: Math.PI / 2 })) return '先打飞星标文具'
   if (rects.some((r) => rectangles(other).some((o) => intersect(r, o)))) return '两船靠得太近'
   return ''
 }
 export function snapshot(g) {
   const { x, z, angle, extensions } = active(g)
-  return { x, z, angle, extensions: [...extensions], ap: g.ap }
+  return { x, z, y: active(g).y, angle, extensions: [...extensions], ap: g.ap }
 }
 export function restore(g, s) {
   Object.assign(active(g), { x: s.x, z: s.z, angle: s.angle, extensions: [...s.extensions] })
+  seatBoat(active(g), mapFor(g))
   g.ap = s.ap
 }
 export function bearing(from, dest, offset) {
@@ -265,8 +307,12 @@ export function gauge(time, b) {
 }
 export function velocity(power, b, j = 0) {
   const factor = b ? (1.2 - 0.4 * slideAt(b, j)) * loadAt(b, j).speed * (b.perk?.launch || 1) : 1
-  const arc = ARCS[b?.arc] || ARCS[0]
-  return { flat: (2.6 + 18.7 * power) * factor * arc.flat, up: (1.05 + 10.75 * power) * factor * arc.up }
+  // Rotate the launch vector by the actual change of slope, preserving
+  // kinetic energy. Raising the support also changes the release position.
+  const flat = (2.6 + 18.7 * power) * factor,
+    up = (1.05 + 10.75 * power) * factor
+  const a = b ? lever(b, j).elevation + (b.grade || 0) : 0
+  return { flat: flat * Math.cos(a) - up * Math.sin(a), up: up * Math.cos(a) + flat * Math.sin(a) }
 }
 export function distance(g) {
   return Math.hypot(g.boats[0].x - g.boats[1].x, g.boats[0].z - g.boats[1].z)
@@ -301,7 +347,7 @@ export function estimate(g, random = Math.random) {
     (random() - 0.5) * (0.095 * d + 3.65) * (g.stage === undefined ? 1 : 1.45 - g.stage * 0.074)
   for (let i = 0; i < 100; i++) {
     const v = velocity(i / 100, b, g.gun)
-    const time = (v.up + Math.sqrt(Math.max(0, v.up * v.up + 31.6 * (m.y - t.h)))) / 15.8
+    const time = (v.up + Math.sqrt(Math.max(0, v.up * v.up + 31.6 * (m.y - t.h - t.y)))) / 15.8
     if (v.flat * time * 0.934 >= range) return i / 100
   }
   return 1

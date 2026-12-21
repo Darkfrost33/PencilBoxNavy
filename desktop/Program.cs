@@ -83,10 +83,21 @@ internal sealed class GameWindow : Form
                 Directory.CreateDirectory("qa");
                 await using var image = File.Create("qa/desktop.jpg");
                 await web.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Jpeg,image);
+                var lab = await web.ExecuteScriptAsync(
+                    "document.getElementById('developer').click(); document.querySelectorAll('[data-test-stage]').length===12");
+                if (lab != "true") throw new Exception("开发者控制台加载失败");
+                await web.ExecuteScriptAsync("document.getElementById('devEnd').click()");
+                await Task.Delay(400);
+                var art = await web.ExecuteScriptAsync("document.querySelector('.print img').naturalWidth > 1000");
+                if (art != "true") throw new Exception("通关画加载失败");
+                await web.ExecuteScriptAsync("document.getElementById('albumBack').click();document.getElementById('devBack').click()");
                 var arcade = await web.ExecuteScriptAsync(
                     "document.getElementById('arcade').click(); document.querySelectorAll('[data-stage]').length === 12 && !!document.getElementById('launchStage') && document.querySelectorAll('.rank').length === 4");
                 if (arcade != "true") throw new Exception("挑战赛加载失败");
-                await web.ExecuteScriptAsync("document.querySelector('.clubBack').click()");
+                var gear = await web.ExecuteScriptAsync(
+                    "document.getElementById('editGear').click();document.getElementById('nextStep').click();document.querySelectorAll('.pick').length===4 && document.getElementById('nextStep').textContent.includes('保存配装')");
+                if (gear != "true") throw new Exception("挑战赛配装加载失败");
+                await web.ExecuteScriptAsync("document.getElementById('nextStep').click();document.querySelector('.clubBack').click()");
                 var menu = await web.ExecuteScriptAsync(
                     "document.getElementById('solo').click(); document.querySelectorAll('.pick').length===12");
                 if (menu != "true") throw new Exception("选人界面加载失败");

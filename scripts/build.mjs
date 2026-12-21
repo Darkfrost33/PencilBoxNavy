@@ -1,6 +1,6 @@
 import sharp from 'sharp'
 import { build } from 'esbuild'
-import { readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 const result = await build({
   entryPoints: ['src/main.js'],
   bundle: true,
@@ -23,13 +23,16 @@ const arcade = (await readFile('src/arcade.css', 'utf8')).replace(
   '__REACTIONS__',
   'data:image/webp;base64,' + reactions.toString('base64'),
 )
+const ending = await sharp('assets/ending.png').webp({ quality: 90 }).toBuffer()
 const selection = await readFile('src/album.css', 'utf8')
 let html = (await readFile('src/index.html', 'utf8'))
   .replace('/*CSS*/', () => css + '\n' + selection + '\n' + arcade)
+  .replace('__ENDING__', () => 'data:image/webp;base64,' + ending.toString('base64'))
   .replace('/*JS*/', () => result.outputFiles[0].text.replaceAll('</script', '<\\/script'))
 for (const lib of ['three', 'cannon-es']) {
   const license = await readFile('node_modules/' + lib + '/LICENSE', 'utf8')
   html += '\n<!-- ' + lib + '\n' + license + ' -->'
 }
-await writeFile('课桌海战.html', html)
-console.log('Built 课桌海战.html')
+await mkdir('build/web', { recursive: true })
+await writeFile('build/web/课桌海战.html', html)
+console.log('Built build/web/课桌海战.html')

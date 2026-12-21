@@ -51,5 +51,7 @@ export function cpuPlan(g, random = Math.random) {
 }
 export function cpuArc(g) {
   const obstacle = obstruction(mapFor(g), active(g), target(g))
-  return obstacle > 0 ? 1 : distance(g) < 9 ? 2 : 0
+  if (obstacle > 0) return 1
+  const slope = active(g).grade
+  return distance(g) < 9 ? -0.66 : Math.min(0.8, Math.max(-0.7, -slope * 2.7)) || 0
 }

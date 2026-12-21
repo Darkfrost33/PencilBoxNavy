@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
     <AssemblyName>课桌海战</AssemblyName>
     <AssemblyTitle>课桌海战 · Pencil Box Navy</AssemblyTitle>
-    <Version>5.0.0</Version>
+    <Version>5.1.0</Version>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
@@ -18,7 +18,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
-    <EmbeddedResource Include="../课桌海战.html" LogicalName="navy.html" />
+    <EmbeddedResource Include="../build/web/课桌海战.html" LogicalName="navy.html" />
   </ItemGroup>
   <Target Name="ExcludeUnusedWpf" BeforeTargets="ResolveAssemblyReferences">
     <ItemGroup>

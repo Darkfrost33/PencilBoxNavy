@@ -1,7 +1,7 @@
-import { MAPS } from './grounds.js'
+import { MAPS, mapSketch } from './grounds.js'
 import { attributes } from './charts.js'
 import { copyRoster } from './loadouts.js'
-import { FLEET } from './game.js'
+import { createMatch, FLEET } from './game.js'
 import { AMMO, CLASS, portrait, outfit } from './roster.js'
 import { icon } from './icons.js'
 import * as audio from './sound.js'
@@ -24,7 +24,7 @@ function info(pending, side, stage, index) {
   if (stage === 0)
     return { name: hero.name, tag: hero.role, detail: hero.desc, tip: hero.trait + ' · ' + hero.desc }
   if (stage === 1) {
-    const hull = outfit(hero, side, pending.pilots[side])
+    const hull = pending.ship?.(index) || outfit(hero, side, pending.pilots[side])
     return {
       name: hull.name,
       tag: hull.type,
@@ -35,7 +35,8 @@ function info(pending, side, stage, index) {
   return { name: hero.name, tag: '', detail: ammoTips[index], tip: hero.desc }
 }
 export function choose(panel, board, pending, { saved, warn, start, cancel }) {
-  let step = 0,
+  const first = pending.ship ? 1 : 0
+  let step = first,
     side = 0,
     returnStep = 0,
     priorCPU
@@ -82,7 +83,9 @@ export function choose(panel, board, pending, { saved, warn, start, cancel }) {
     panel.dataset.team = side
     el('#playerFlag').textContent = player()
     el('.stepTrack').innerHTML = steps
-      .map(({ title, icon: symbol, key, list }, i) => {
+      .slice(first)
+      .map(({ title, icon: symbol, key, list }, n) => {
+        const i = n + first
         if (i < step) {
           const chosen = pending[key][side]
           const thumb =
@@ -99,12 +102,12 @@ export function choose(panel, board, pending, { saved, warn, start, cancel }) {
       .forEach(
         (btn, i) =>
           (btn.onclick = () => {
-            step = i
+            step = i + first
             audio.play('key')
             draw()
           }),
       )
-    el('#editCPU').hidden = !pending.cpu || !!side
+    el('#editCPU').hidden = !!first || !pending.cpu || !!side
     el('#editCPU').innerHTML = portrait(pending.pilots[1]) + '电脑' + icon('pencil')
     opts.innerHTML = stage.list
       .map((option, i) => {
@@ -122,17 +125,57 @@ export function choose(panel, board, pending, { saved, warn, start, cancel }) {
     )
     const final = step === 2 && (pending.cpu ? !side : side)
     el('#nextStep span').textContent =
-      step < 2 ? '下一步' : final ? '开始决斗' : pending.cpu ? '完成' : '轮到 2P'
+      step < 2 ? '下一步' : first ? '保存配装' : final ? '开始决斗' : pending.cpu ? '完成' : '轮到 2P'
     const mapBtn = el('#mapPicker')
-    mapBtn.hidden = !final
-    mapBtn.textContent = '场地 · ' + MAPS[pending.map || 0].name + ' ›'
-    mapBtn.title = MAPS[pending.map || 0].hint
-    mapBtn.onclick = () => {
-      pending.map = ((pending.map || 0) + 1) % MAPS.length
-      audio.play('key')
-      draw()
+    mapBtn.hidden = !final || !!first
+    if (!mapBtn.hidden) {
+      const boats = createMatch().boats
+      const id = pending.map || 0
+      mapBtn.innerHTML = mapSketch(id, boats) + '<span>' + MAPS[id].name + ' ›</span>'
+      mapBtn.title = '选择场地 · ' + MAPS[id].hint
+      mapBtn.onclick = () => {
+        audio.play('key')
+        panel.querySelector('.album').hidden = true
+        el('.pageHead').hidden = true
+        el('.pageFoot').hidden = true
+        const view = document.createElement('div')
+        view.className = 'atlases'
+        view.innerHTML =
+          '<h2>选择场地</h2><div class="atlas">' +
+          MAPS.map(
+            (m, i) =>
+              '<button data-map-id="' +
+              i +
+              '" aria-pressed="' +
+              (i === id) +
+              '">' +
+              mapSketch(i, boats) +
+              '<b>' +
+              m.name +
+              '</b><small>' +
+              m.hint +
+              '</small></button>',
+          ).join('') +
+          '</div><button class="paper clubBack">返回</button>'
+        function close() {
+          view.remove()
+          el('.album').hidden = el('.pageHead').hidden = el('.pageFoot').hidden = false
+          draw()
+        }
+        view.querySelector('.clubBack').onclick = close
+        view.querySelectorAll('[data-map-id]').forEach(
+          (btn, i) =>
+            (btn.onclick = () => {
+              audio.play('click')
+              pending.map = i
+              close()
+            }),
+        )
+        panel.append(view)
+        panel.scrollTop = 0
+      }
     }
-    el('#previousStep span').textContent = step || (side && !pending.cpu) ? '上一步' : '返回'
+    el('#previousStep span').textContent = step > first || (side && !pending.cpu) ? '上一步' : '返回'
     el('#reuse').hidden = !saved || step !== 0 || warn
     if (saved) el('#reuse').title = steps.map(({ key, list }) => list[saved[key][side]].name).join(' · ')
     el('#replaceNote').hidden = !warn || !final
@@ -154,7 +197,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel }) {
     draw()
   }
   function next() {
-    audio.play('key')
+    if (step !== 2 || first || (pending.cpu ? side : !side)) audio.play('key')
     if (step === 2) confirmed()
     else {
       step++
@@ -163,7 +206,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel }) {
   }
   function previous() {
     audio.play('key')
-    if (step) step--
+    if (step > first) step--
     else if (side) {
       side = 0
       if (pending.cpu) {
@@ -197,12 +240,12 @@ export function opening(g) {
   const cards = g.boats.map(
     (b) => `<div>${portrait(b.pilot)}<strong>${b.perk.name}</strong><small>${b.name}</small></div>`,
   )
-  return `<span class="ringing">下课铃响了！</span><div class="versus">${cards[0]}<b>VS</b>${cards[1]}</div><span class="duel">开始决斗</span><small>点击跳过</small>`
+  return `<span class="ringing">下课啦！</span><div class="versus">${cards[0]}<b>VS</b>${cards[1]}</div><span class="duel">开始决斗</span><small>点击跳过</small>`
 }
 export const rules =
   '<div class="rules"><p><b>移动</b>蓝色十字拖笔盒，点桌面转向。白虚线标出移动方向。</p>' +
   '<p><b>调尺</b>黄色尺子光标出现后，往盒里推能飞更远，往外拉打得更近、更重。</p>' +
   '<p><b>确认</b>绿影松手执行，红影取消。每回合 6 点行动力，调尺全程用 1 点。</p>' +
-  '<p><b>发射</b>点左下角切换弹道。按住红色按钮或空格，松开发射。开战后装备锁定。</p>' +
-  '<p><b>场地</b>桌缝不能跨越。书堆和笔筒会挡住橡皮，试着高抛或绕开。</p>' +
-  '<p><b>击沉</b>耐久归零，或尺子被震落到盒底或桌面。双子号每回合能打两炮。</p><footer>单人闯关每胜一场加 1 点，解锁对手特性，可装备 1 个。</footer></div>'
+  '<p><b>发射</b>拖动蓄力旁的滑块，左垫尺尾压低、右垫支点抬高。按住红钮或空格蓄力，松开发射。</p>' +
+  '<p><b>场地</b>沿书坡上高地，从宽尺桥过桌缝。打飞星标文具也能撞伤对手。</p>' +
+  '<p><b>击沉</b>耐久归零，或尺子飞出盒外、跌入盒底。卡在盒沿只算伤害。</p><footer>单人闯关每胜一场加 1 点，解锁对手特性，可装备 1 个。</footer></div>'

@@ -3,10 +3,9 @@ import {
   target,
   isCPU,
   bearing,
-  local,
+  deckLocal,
   lever,
   leverPoint,
-  pivot,
   propose,
   accept,
   restore,
@@ -17,8 +16,9 @@ import * as audio from './sound.js'
 // endpoints into the current view, so a sideways mouse movement is ignored.
 export function slideAxis(board, b, j, hit) {
   const a = lever(b, j),
-    z = local(b, hit).z - a.lip,
-    y = hit.y - pivot(b, j).y
+    pos = deckLocal(b, hit),
+    z = pos.z - a.lip,
+    y = pos.y - a.pivotY
   const along = z * Math.cos(a.tilt) - y * Math.sin(a.tilt)
   const height = z * Math.sin(a.tilt) + y * Math.cos(a.tilt)
   const ends = [0, 1].map((value) => {

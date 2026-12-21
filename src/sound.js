@@ -1,5 +1,5 @@
-import { recessBell } from './bell.js'
-let bellBuffer, bellPlayer
+import { startCue } from './start-cue.js'
+let cueBuffer, cuePlayer
 import { rate, score } from './music.js'
 let ctx, master, music
 export let musicEnabled = true
@@ -81,20 +81,20 @@ function tap(dur, gain, pitch, delay = 0) {
 export function play(which) {
   if (!enabled || !ctx) return
   switch (which) {
-    case 'bell': {
-      if (!bellBuffer) {
-        const data = recessBell()
-        bellBuffer = ctx.createBuffer(1, data.length, rate)
-        bellBuffer.copyToChannel(data, 0)
+    case 'opening': {
+      if (!cueBuffer) {
+        const data = startCue()
+        cueBuffer = ctx.createBuffer(1, data.length, rate)
+        cueBuffer.copyToChannel(data, 0)
       }
-      bellPlayer?.stop()
+      cuePlayer?.stop()
       const player = ctx.createBufferSource()
-      player.buffer = bellBuffer
+      player.buffer = cueBuffer
       player.connect(master)
       player.onended = () => {
-        if (bellPlayer === player) bellPlayer = null
+        if (cuePlayer === player) cuePlayer = null
       }
-      bellPlayer = player
+      cuePlayer = player
       player.start()
       break
     }
@@ -173,6 +173,27 @@ export function play(which) {
       tone(168, 52, 0.28, 0.28, 'sine')
       tone(710, 860, 0.2, 0.09, 'triangle', 0.065)
       tone(996, 1110, 0.23, 0.075, 'triangle', 0.165)
+      break
+    case 'ricochet':
+      tone(272, 1360, 0.21, 0.15, 'triangle')
+      tap(0.16, 0.24, 2200)
+      break
+    case 'ending':
+      ;[392, 523, 659, 784, 988, 1046, 784, 1046, 1318].forEach((n, i) =>
+        tone(n, n, 0.85, 0.072, 'sine', i * 0.145),
+      )
+      break
+    case 'critical':
+      if (musicEnabled) {
+        music.gain.setTargetAtTime(level * 0.18, ctx.currentTime, 0.033)
+        music.gain.setTargetAtTime(level, ctx.currentTime + 1.31, 0.31)
+      }
+      tap(0.48, 0.51, 2700)
+      tone(204, 43, 0.64, 0.35, 'triangle')
+      tone(112, 42, 0.76, 0.33, 'sine', 0.16)
+      ;[523, 784, 1046, 1318, 1568].forEach((n, i) =>
+        tone(n, n * 1.004, 0.77, 0.104, 'triangle', 0.17 + i * 0.084),
+      )
       break
     case 'sink':
       tap(0.33, 0.36, 1800)

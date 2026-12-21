@@ -4,28 +4,9 @@ export const rate = 22050
 export async function score(yieldFrame) {
   const beat = 60 / 96
   const pcm = new Float32Array(Math.round(64 * beat * rate))
-  const wave = Math.sin,
-    tau = 2 * Math.PI
   const at = (b) => Math.round((b + (b % 1 === 0.5 ? 0.066 : 0)) * beat * rate)
   function note(b, midi, len, level, kind = 'keys') {
-    const start = at(b),
-      n = Math.round(len * beat * rate),
-      step = (tau * 440 * 2 ** ((midi - 69) / 12)) / rate
-    const bass = kind === 'bass',
-      lead = kind === 'mallet'
-    for (let j = 0; j < n; j++) {
-      const x = j * step,
-        t = j / rate,
-        u = j / n
-      const amp =
-        Math.min(1, t / (bass ? 0.023 : 0.01), (1 - u) * 6) * Math.exp(-(bass ? 2.4 : lead ? 4.8 : 3.8) * u)
-      const sound = bass
-        ? wave(x) + 0.16 * wave(2 * x)
-        : lead
-          ? wave(x + 0.38 * Math.exp(-19 * t) * wave(2 * x)) + 0.12 * wave(3.98 * x) * Math.exp(-11 * t)
-          : wave(x) + 0.32 * wave(x * 1.003) + 0.17 * wave(2 * x) * Math.exp(-4 * t)
-      pcm[(start + j) % pcm.length] += sound * level * amp
-    }
+    voice(pcm, at(b), midi, Math.round(len * beat * rate), level, kind)
   }
   // Root, walking bass note, three-note voicing and the melody (half beats).
   const bars = [
@@ -76,4 +57,26 @@ export async function score(yieldFrame) {
     }
   }
   return pcm
+}
+
+// The start cue and music share the same electric piano and wooden mallets.
+export function voice(pcm, start, midi, n, level, kind) {
+  const wave = Math.sin,
+    tau = 2 * Math.PI
+  const step = (tau * 440 * 2 ** ((midi - 69) / 12)) / rate
+  const bass = kind === 'bass',
+    lead = kind === 'mallet'
+  for (let j = 0; j < n; j++) {
+    const x = j * step,
+      t = j / rate,
+      u = j / n
+    const amp =
+      Math.min(1, t / (bass ? 0.023 : 0.01), (1 - u) * 6) * Math.exp(-(bass ? 2.4 : lead ? 4.8 : 3.8) * u)
+    const sound = bass
+      ? wave(x) + 0.16 * wave(2 * x)
+      : lead
+        ? wave(x + 0.38 * Math.exp(-19 * t) * wave(2 * x)) + 0.12 * wave(3.98 * x) * Math.exp(-11 * t)
+        : wave(x) + 0.32 * wave(x * 1.003) + 0.17 * wave(2 * x) * Math.exp(-4 * t)
+    pcm[(start + j) % pcm.length] += sound * level * amp
+  }
 }

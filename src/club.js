@@ -2,7 +2,7 @@ import { ROUTE, STATS, balance, unlocked, schoolMatch, saveSeason, rookie } from
 import { AMMO, CLASS, HERO, portrait, expression } from './roster.js'
 import { FLEET } from './game.js'
 import { MAPS, mapSketch } from './grounds.js'
-import { preview } from './menus.js'
+import { choose } from './menus.js'
 import * as audio from './sound.js'
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -33,19 +33,19 @@ export function defeat(loser) {
     '</p></div></div>'
   )
 }
-export function clubhouse(panel, board, s, start, exit) {
+export function clubhouse(panel, board, s, start, exit, testing, ending) {
   let level = Math.min(s.cleared, ROUTE.length - 1)
   let confirm = false,
-    local = !saveSeason(s),
+    local = testing || !saveSeason(s),
     library = false
   function persist() {
-    local = !saveSeason(s)
+    local = testing || !saveSeason(s)
   }
   function handle(selector, fn) {
     const btn = panel.querySelector(selector)
     if (btn)
       btn.onclick = () => {
-        audio.play('key')
+        if (selector !== '#launchStage') audio.play('key')
         fn()
       }
   }
@@ -113,16 +113,8 @@ export function clubhouse(panel, board, s, start, exit) {
       panel.scrollTop = 0
       return
     }
-    const choices = [
-      [
-        'hull',
-        FLEET[s.hull].name,
-        ['标准护卫船', '重装战列舰', '轻型快艇', '双炮双体舰'][s.hull],
-        preview(board, s.ammo, 0, s.hull),
-      ],
-      ['ammo', AMMO[s.ammo].name, AMMO[s.ammo].desc, preview(board, s.ammo)],
-    ]
-    panel.innerHTML = `<div class="clubHeading"><h2 id="panelTitle">${done ? '全班制霸！' : '课间挑战赛'}</h2><span>${local ? '仅本次保留' : '已通关 ' + s.cleared + ' / 12'}</span></div>
+    panel.className = 'club'
+    panel.innerHTML = `<div class="clubHeading"><h2 id="panelTitle">${done ? '全班制霸！' : '课间挑战赛'}</h2><span>${testing ? '开发测试 · 不存档' : local ? '仅本次保留' : '已通关 ' + s.cleared + ' / 12'}</span></div>
   <nav class="route">${ROUTE.map(({ pilot }, n) => `<button data-stage="${n}" aria-label="第${n + 1}关 ${CLASS[pilot].name}" title="${CLASS[pilot].name}" ${n > s.cleared ? 'disabled' : ''} aria-pressed="${level === n}">${portrait(pilot)}<small>${n < s.cleared ? '✓' : pad(n + 1)}</small></button>`).join('')}</nav>
   <div class="clubGrid">
    <section class="logbook">
@@ -133,10 +125,10 @@ export function clubhouse(panel, board, s, start, exit) {
    <section class="matchCard">
     <div class="clubPerson" title="${rival.trait} · ${rival.desc}">${portrait(opponent.pilot)}<div><b>${rival.name}</b><small>${FLEET[opponent.hull].name} · ${AMMO[opponent.ammo].name}</small></div><em>第 ${pad(level + 1)} 关</em></div>
     <div class="tactic">${mapSketch(opponent.map, lineup.boats)}<div><b>${map.name}</b><small>${map.hint}</small></div></div>
-    <div class="gearPair" aria-label="我的出战装备">${choices.map(([key, name, desc, src]) => `<button data-kit="${key}" title="点击切换 · ${desc}"><img draggable="false" alt="" src="${src}"><b>${name} ›</b><small>${desc}</small></button>`).join('')}</div>
+    <button id="editGear"><span>${FLEET[s.hull].name} · ${AMMO[s.ammo].name}</span><b>更改配装　›</b></button>
    </section>
   </div>
-  <div class="clubFoot"><button class="paper clubBack">主菜单</button>${s.cleared ? '<button id="restartRun">' + (confirm ? '确认清空进度' : '重新闯关') + '</button>' : ''}<button id="launchStage" class="primary">${level < s.cleared ? '重温本关' : '开始挑战'}　›</button></div>`
+  <div class="clubFoot"><button class="paper clubBack">${testing ? '控制台' : '主菜单'}</button>${done ? '<button id="albumEnd">★ 通关纪念画</button>' : ''}${s.cleared && !testing ? '<button id="restartRun">' + (confirm ? '确认清空进度' : '重新闯关') + '</button>' : ''}<button id="launchStage" class="primary">${level < s.cleared ? '重温本关' : '开始挑战'}　›</button></div>`
     panel.querySelectorAll('[data-stage]').forEach(
       (b) =>
         (b.onclick = () => {
@@ -150,8 +142,26 @@ export function clubhouse(panel, board, s, start, exit) {
       for (const k of ['plus', 'minus'])
         handle('[data-' + k + '="' + i + '"]', () => update(() => (s.levels[i] += k === 'plus' ? 1 : -1)))
     }
-    for (const [key] of choices)
-      handle('[data-kit="' + key + '"]', () => update(() => (s[key] = (s[key] + 1) % 4)))
+    handle('#albumEnd', ending)
+    handle('#editGear', () => {
+      confirm = false
+      panel.className = 'assembly'
+      const kit = {
+        cpu: true,
+        pilots: [HERO, opponent.pilot],
+        types: [s.hull, opponent.hull],
+        ammo: [s.ammo, opponent.ammo],
+        ship: (hull) => schoolMatch({ ...s, hull }, level).boats[0],
+      }
+      choose(panel, board, kit, {
+        cancel: draw,
+        start: () =>
+          update(() => {
+            s.hull = kit.types[0]
+            s.ammo = kit.ammo[0]
+          }),
+      })
+    })
     handle('#slot', () => {
       confirm = false
       library = true

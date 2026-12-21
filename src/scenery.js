@@ -1,5 +1,6 @@
 // The two halves of each printed surface share their parent's UV scale.
 // Keep the dark gap open all the way down to the classroom floor.
+import { corners, faces } from './grounds.js'
 import * as T from 'three'
 export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
   const stage = group(scene)
@@ -88,15 +89,142 @@ export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
       rod(g, 0.012, 0.055, 0.12, 0x263045, 0, height - 0.06, 0, 6)
     }
   }
-  return (map) => {
+  const cache = new Map()
+  function hill(p, spec) {
+    const { w, d, h, slope, cover } = spec
+    if (!cache.has(spec)) {
+      const verts = corners(spec).flat()
+      const geo = new T.BufferGeometry()
+      geo.setAttribute('position', new T.Float32BufferAttribute(verts, 3))
+      geo.setIndex(faces.flatMap(([a, b, c, d]) => [a, b, c, a, c, d]))
+      const geometry = geo.toNonIndexed()
+      geometry.computeVertexNormals()
+      cache.set(spec, geometry)
+    }
+    mesh(p, cache.get(spec), 0xffedba, 0, 0, 0)
+    // Page contours follow each incline, with a coloured edge and cover on top.
+    const tint = [0x2b947e, 0xda5040, 0xf6a12a][cover]
+    for (let k = 0; k < 9; k++) {
+      const r = k / 9
+      const a = w - 2 * r * slope,
+        b = d - 2 * r * slope
+      for (const j of [-1, 1]) {
+        const color = k ? 0xd4ac71 : tint
+        box(p, a, k ? 0.018 : 0.086, 0.037, color, 0, h * r + 0.027, (j * b) / 2)
+        box(p, 0.037, k ? 0.018 : 0.086, b, color, (j * a) / 2, h * r + 0.027, 0)
+      }
+    }
+    // Printed chevrons lie flush against the sloping paper on all four sides.
+    for (let j = 0; j < 4; j++) {
+      const edge = group(p)
+      edge.rotation.y = (j * Math.PI) / 2
+      const arrows = group(edge, 0, h / 2, (j % 2 ? w : d) / 2 - slope / 2)
+      arrows.rotation.x = Math.atan2(h, slope)
+      const size = Math.min(1, slope / 2)
+      arrows.scale.setScalar(size)
+      for (const offset of [-0.28, 0.26])
+        for (const side of [-1, 1]) {
+          box(arrows, 0.62, 0.042, 0.18, tint, side * 0.25, 0.063, offset).rotation.y = -side * 0.56
+        }
+    }
+    const top = book(p, 0, 0, 0, cover)
+    top.scale.set((w - slope * 2) / 4.38, 0.42, (d - slope * 2) / 5.53)
+    top.position.y = h - 0.085
+  }
+  function crossing({ half, length, h }) {
+    box(stage, length, h, 2 * half, 0xffbd36, 0, h / 2, 0, 0.08)
+    for (let j = -1; j <= 1; j++) {
+      box(stage, length - 0.08, 0.045, 0.08, 0x9d5418, 0, h, j * (half - 0.11))
+      for (let n = -24; n <= 24; n++) {
+        const len = n % 5 ? 0.29 : 0.67
+        box(
+          stage,
+          0.036,
+          0.028,
+          len,
+          0x5c3b26,
+          n * 0.212,
+          h + 0.007,
+          j * half + (j === 1 ? -1 : 1) * (len / 2 + 0.15),
+        )
+      }
+    }
+    for (const j of [-1, 1]) {
+      box(stage, length - 0.56, 0.015, 1.02, 0xffdb74, 0, h + 0.01, j * 1.68)
+      for (let n = -3; n < 4; n++)
+        for (const k of [-1, 1])
+          box(stage, 0.41, 0.023, 0.115, 0xd18124, n * 1.12, h + 0.023, j * 1.68 + k * 0.12).rotation.y =
+            k * j * 0.71
+    }
+  }
+  function goal(p, { kind, w, d, h }) {
+    if (kind === 'post') {
+      box(p, w, h, d, 0xf25135, 0, h / 2, 0, 0.08)
+      for (let j = 0; j < 5; j++) box(p, w + 0.018, 0.43, d + 0.018, 0xffffdf, 0, j * 0.95 + 0.45, 0, 0.08)
+      box(p, w + 0.14, 0.17, d + 0.14, 0x254b68, 0, h, 0, 0.046)
+    } else {
+      box(p, w, h, d, 0xffc635, 0, h / 2, 0, 0.052)
+      for (let j = -15; j <= 15; j++) {
+        const len = j % 5 ? 0.32 : 0.78
+        box(p, len, 0.018, 0.04, 0x84411d, -w / 2 + len / 2, h + 0.004, j * 0.21)
+        for (let k of [-1, 1]) box(p, 0.028, len, 0.04, 0x743418, (k * w) / 2, h - len / 2, j * 0.21)
+      }
+    }
+  }
+  function loose(o) {
+    const p = group(stage, o.x, o.y, o.z)
+    if (o.kind === 'gum') {
+      box(p, o.w, o.h, o.d, 0xfff4de, 0, 0, 0, 0.13)
+      box(p, o.w + 0.016, o.h + 0.026, o.d * 0.66, 0xfc4431, 0, 0, 0, 0.064)
+      for (let k of [-1, 1]) box(p, o.w + 0.024, o.h + 0.04, 0.066, 0x263550, 0, 0, k * 0.46, 0.034)
+    } else {
+      const barrel = group(p)
+      barrel.rotation.x = Math.PI / 2
+      rod(barrel, 0.36, 0.36, 2.14, 0xf04c2e, 0, 0, 0, 6)
+      rod(barrel, 0.36, 0.08, 0.54, 0xffcc83, 0, -1.34, 0, 6)
+      rod(barrel, 0.095, 0.02, 0.16, 0x172b47, 0, -1.66, 0, 6)
+      rod(barrel, 0.37, 0.37, 0.33, 0x30405c, 0, 1.2, 0, 10)
+      rod(barrel, 0.33, 0.33, 0.37, 0xfc8b73, 0, 1.53, 0)
+      for (const z of [-0.85, 0.85]) rod(barrel, 0.364, 0.364, 0.084, 0xffcc40, 0, z, 0, 6)
+    }
+    const star = group(p, 0, o.h / 2 + 0.044, 0)
+    star.rotation.x = 0.34
+    const badge = (radius, color, y) => {
+      const shape = new T.Shape()
+      for (let j = 0; j < 10; j++) {
+        const a = (j * Math.PI) / 5,
+          r = radius * (j % 2 ? 0.49 : 1)
+        shape[j ? 'lineTo' : 'moveTo'](r * Math.sin(a), r * Math.cos(a))
+      }
+      if (!cache.has(radius)) cache.set(radius, new T.ShapeGeometry(shape))
+      mesh(star, cache.get(radius), color, 0, y, 0).rotation.x = -Math.PI / 2
+    }
+    badge(0.57, 0x172f4c, 0)
+    badge(0.46, 0xffed37, 0.022)
+    return p
+  }
+  return (map, props) => {
     stage.clear()
     for (const half of halves.values()) half.visible = false
     tops.forEach((o) => (o.visible = !map.gap))
     if (map.gap) channel(map.gap).visible = true
+    for (const h of map.hills || []) hill(group(stage, h.x, 0, h.z), h)
+    if (map.bridge) crossing(map.bridge)
     for (const b of map.blocks) {
-      const parent = group(stage, b.x, 0, b.z)
+      const parent = group(stage, b.x, b.base || 0, b.z)
       if (b.kind === 'books') books(parent, b)
-      else tower(parent, b)
+      else if (b.kind === 'tower') tower(parent, b)
+      else goal(parent, b)
     }
+    const pieces = props.map(loose)
+    return (f) =>
+      pieces.forEach((p, i) => {
+        const live = f?.relay?.id === i
+        p.visible = !props[i].spent && !(live && f.result && f.elapsed - f.impactTime > 0.44)
+        if (live) {
+          p.position.copy(f.relay.body.position)
+          p.quaternion.copy(f.relay.body.quaternion)
+        }
+      })
   }
 }

@@ -31,7 +31,7 @@ export function attributes(step, pending, side, index) {
     ]
   } else {
     const pilot = step ? pending.pilots[side] : index
-    const b = outfit(FLEET[step ? index : pending.types[side]], side, pilot)
+    const b = pending.ship?.(index) || outfit(FLEET[step ? index : pending.types[side]], side, pilot)
     rows = [
       ['耐久', b.hp, 145, b.hp],
       ['转向', b.turn, 58, +b.turn.toFixed(1) + '°'],

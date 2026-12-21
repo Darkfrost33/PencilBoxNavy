@@ -318,8 +318,10 @@ export function imagination(scene, tools) {
     const dx = sail ? voyage.pose.x - voyage.from.x : 0,
       dz = sail ? voyage.pose.z - voyage.from.z : 0
     const heading = sail ? Math.atan2(-dz, dx) : b.angle
-    group.position.set(b.x, 0, b.z)
-    group.rotation.y = heading - Math.PI / 2
+    group.position.set(b.x, b.y, b.z)
+    const c = Math.cos(heading - b.angle),
+      s = Math.sin(heading - b.angle)
+    group.rotation.set(c * b.grade - s * b.bank, heading - Math.PI / 2, c * b.bank + s * b.grade, 'YXZ')
     const down = sinking ? smooth((u - 0.15) / 0.66) : 0
     boat.rotation.set(-0.06 * Math.sin(time * 9) + down * 1.03, 0, 0.06 * Math.sin(time * 7) + down * 0.36)
     boat.position.y = 0.1 + 0.065 * Math.sin(time * 9) - 3.65 * down
@@ -378,7 +380,7 @@ function splash(parent) {
   return (p, t, k) => {
     root.visible = !!p && t >= 0 && t < 0.86
     if (!root.visible) return
-    root.position.set(p.x, 0.028, p.z)
+    root.position.set(p.x, (p.y || 0) + 0.028, p.z)
     root.scale.setScalar(k)
     const h = Math.max(0, Math.sin(Math.PI * Math.min(t / 0.55, 1)))
     crown.scale.set(0.48 + t * 1.9, 1.72 * h, 0.48 + t * 1.9)
