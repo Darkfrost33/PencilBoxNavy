@@ -738,7 +738,7 @@ function previewGhost(parent, b) {
     return lines
   })
   return (action) => {
-    copy.base.visible = action?.side === b.side
+    copy.base.visible = action?.side === b.side && action.mode !== 'aim'
     if (!copy.base.visible) return
     const { pose, mode, issue, gun } = action
     const ruler = mode === 'ruler'
@@ -930,6 +930,10 @@ export class Board {
       }
       seatBoat(display, mapFor(g))
       g = { ...g, boats: g.boats.map((b, i) => (side === i ? display : b)) }
+    }
+    if (this.ghost?.mode === 'aim') {
+      const { side, pose } = this.ghost
+      g = { ...g, boats: g.boats.map((b, i) => (i === side ? pose : b)) }
     }
     const mid = g.boats.map(silhouette)
     const focus = new T.Vector3((mid[0].x + mid[1].x) * 0.5, 0.35, (mid[0].z + mid[1].z) * 0.5 + 0.22)

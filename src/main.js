@@ -497,7 +497,7 @@ function aiStep(dt) {
       const old = b.extensions[g.gun]
       a.action = propose(g, 'ruler', { value: clamp(v, old - g.ap / AP_UNIT, old + g.ap / AP_UNIT) })
     }
-    if (!a.action.issue && a.action.effort > 0.015) {
+    if (a.action.mode !== 'aim' && !a.action.issue && a.action.effort > 0.015) {
       board.ghost = a.action
       a.wait = 0.31
       dirty = true
@@ -778,8 +778,8 @@ function resume() {
       g.map
         ? mapFor(g).name + ' · ' + mapFor(g).hint
         : g.supply
-          ? '拖船进圈拿护盾 · 点桌面转向'
-          : '拖盒移动 · 推拉尺子 · 点桌面转向',
+          ? '拖船进圈拿护盾 · 左右拖桌面转向'
+          : '拖盒移动 · 推拉尺子 · 左右拖桌面转向',
       2.75,
     )
   menu = ''

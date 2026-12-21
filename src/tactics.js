@@ -1,4 +1,4 @@
-import { AP_UNIT, active, target, propose, bearing, plan, distance } from './game.js'
+import { AP_UNIT, orbitMove, inSupply, active, target, propose, bearing, plan, distance } from './game.js'
 import { mapFor, wind } from './grounds.js'
 
 // Look down a lane at desk height, without predicting a hit or a charge.
@@ -37,35 +37,35 @@ export function cpuPlan(g, random = Math.random) {
   if (move.issue) move = choose({})
   const error = draft.angle - bearing(b, t, b.guns[g.gun])
   // Estimate drift using distance alone. The CPU has no access to flight probes.
-  const level = g.stage ?? 6
   const rotation = (position) => {
     const dz = wind(g) * 0.5 * (Math.hypot(position.x - t.x, position.z - t.z) / 15) ** 2
     return bearing(position, { x: t.x, z: t.z - dz }, b.guns[g.gun]) + error
   }
   if (map.orbit) {
-    const a = Math.atan2(b.z - t.z, b.x - t.x),
-      r = distance(g)
-    // Walk an arc in small legal chords, keeping enough AP to face the player.
-    for (const dir of [b.z < t.z ? 1 : -1, b.z < t.z ? -1 : 1]) {
-      const delta = dir * Math.min(0.56, (b.speed * 4.85) / r)
-      const orbit = { x: t.x, z: t.z, r, a, delta }
-      const step = (i) =>
-        choose({ dx: t.x + r * Math.cos(a + delta * i) - b.x, dz: t.z + r * Math.sin(a + delta * i) - b.z })
-      const end = step(1)
-      if ([0.25, 0.5, 0.75, 1].some((i) => step(i).issue)) continue
-      end.orbit = orbit
-      return { move: end, angle: rotation(end.pose) }
-    }
+    const arc = orbitMove(g)
+    if (arc) return { move: arc, angle: rotation(arc.pose) }
   }
-  if (level >= 2 && g.supply && random() < Math.min(0.9, 0.18 + level * 0.068)) {
-    const pick = choose({ dx: g.supply.x - b.x, dz: g.supply.z - b.z })
-    const trial = { ...g, ap: g.ap - pick.cost, boats: g.boats.map((o) => (o === b ? pick.pose : o)) }
-    if (
-      !pick.issue &&
-      !propose(trial, 'aim', { angle: rotation(pick.pose) }).issue &&
-      obstruction(map, pick.pose, t) <= obstruction(map, b, t)
-    )
-      move = pick
+  if (g.supply) {
+    // Consider the centre and the near edge of the real pickup circle.
+    // A shorter path can leave enough stamina to finish turning.
+    const s = g.supply,
+      dx = s.x - b.x,
+      dz = s.z - b.z,
+      length = Math.hypot(dx, dz)
+    const urgent = s.kind === 'repair' && b.hp <= b.max * 0.48
+    const budget = obstruction(map, b, t) + (urgent ? 5 : 1.8)
+    for (const back of [0, 0.56, 1.07]) {
+      const scale = Math.max(0, 1 - back / Math.max(0.001, length))
+      const pick = choose({ dx: dx * scale, dz: dz * scale })
+      if (pick.issue || !inSupply(g, pick.pose) || obstruction(map, pick.pose, t) > budget) continue
+      const trial = {
+        ...g,
+        ap: g.ap - (pick.sprint ? 0 : pick.cost),
+        boats: g.boats.map((o) => (o === b ? pick.pose : o)),
+      }
+      const angle = rotation(pick.pose)
+      if (!propose(trial, 'aim', { angle }).issue) return { move: pick, angle }
+    }
   }
   if (map.blocks.length && obstruction(map, move.pose, t) > 0) {
     const rank = (a) => obstruction(map, a.pose, t) + 0.22 * a.effort

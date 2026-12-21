@@ -89,9 +89,25 @@ export function createMatch(types = [0, 1], cpu = true, pilots = [0, 1], ammo = 
 }
 // The marker belongs to this turn. Only the firing position counts, so an
 // undo, cancelled charge or extra barrel cannot collect a second reward.
+export function orbitMove(g) {
+  const b = active(g),
+    t = target(g),
+    a = Math.atan2(b.z - t.z, b.x - t.x),
+    r = distance(g)
+  for (const dir of b.z < t.z ? [1, -1] : [-1, 1]) {
+    const delta = dir * Math.min(0.56, (b.speed * 4.85) / r)
+    const arc = (k) =>
+      propose(g, 'move', {
+        dx: t.x + r * Math.cos(a + delta * k) - b.x,
+        dz: t.z + r * Math.sin(a + delta * k) - b.z,
+      })
+    if ([0.25, 0.5, 0.75, 1].some((k) => arc(k).issue)) continue
+    return { ...arc(1), orbit: { x: t.x, z: t.z, r, a, delta } }
+  }
+}
 export function prepareTurn(g) {
   const b = active(g)
-  g.start = { x: b.x, z: b.z }
+  g.start = { x: b.x, z: b.z, angle: b.angle }
   g.supply = null
   b.sprinted = false
   if (
@@ -101,6 +117,19 @@ export function prepareTurn(g) {
   )
     return g
   const repair = b.hp < b.max && (b.shield || b.lastPickup === 'shield' || b.hp <= b.max * 0.48)
+  // On the chase course put the supply along the opponent's sailing arc.
+  const arc = isCPU(g) && g.ground?.orbit && orbitMove(g)
+  if (arc) {
+    const { x, z } = arc.pose
+    g.supply = {
+      x,
+      z,
+      y: surface(mapFor(g), x, z),
+      kind: repair ? 'repair' : 'shield',
+      label: repair ? '修补' : '护盾',
+    }
+    return g
+  }
   const sign = b.side ? -1 : 1
   const away = b.z > 2 ? -1 : 1
   // Prefer open water beside the case. Keep a reachable fallback in tight lanes.

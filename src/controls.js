@@ -1,9 +1,9 @@
 import {
   active,
   inSupply,
-  target,
+  clamp,
   isCPU,
-  bearing,
+  RAD,
   deckLocal,
   lever,
   leverPoint,
@@ -44,6 +44,12 @@ const moveCursor = cursor(
 const rulerCursor = cursor(
   '<g transform="rotate(-33 21 21)"><rect x="6" y="17" width="30" height="12" fill="#ffbf23" rx="2"/><path d="M11 17v6m5-6v4m5-4v6m5-6v4m5-4v6M12 12h18M16 9l-4 3 4 3m10-6 4 3-4 3" fill="none"/></g>',
 )
+// Clockwise is positive screen travel. Neither the tap location nor
+// the opponent participates, so no tap can reveal a firing solution.
+export function manualTurn(pixels, width) {
+  const distance = Math.max(0, Math.abs(pixels) - 3)
+  return -Math.sign(pixels) * Math.min(180, distance * clamp(360 / width, 0.24, 0.68)) * RAD
+}
 export class Controls {
   constructor(ui, board, getGame, blocked, feedback, refresh) {
     Object.assign(this, { ui, board, getGame, blocked, feedback, refresh })
@@ -110,7 +116,7 @@ export class Controls {
     this.pointer = { id: e.pointerId, mode, hit, x: e.clientX, y: e.clientY }
     if (mode === 'ruler') this.pointer.axis = slideAxis(this.board, b, hit.gun, hit.point)
     this.ui.sea.setPointerCapture(e.pointerId)
-    this.ui.sea.style.cursor = mode === 'ruler' ? rulerCursor : mode === 'move' ? moveCursor : 'crosshair'
+    this.ui.sea.style.cursor = mode === 'ruler' ? rulerCursor : mode === 'move' ? moveCursor : 'ew-resize'
     this.board.locked = true
     this.sync()
     audio.play(mode === 'ruler' ? 'wood' : 'key')
@@ -164,23 +170,28 @@ export class Controls {
       const moved = Math.hypot(x - p.x, y - p.y) >= 3
       action = propose(g, mode, { dx: moved ? pt.x - start.x : 0, dz: moved ? pt.z - start.z : 0 })
     } else {
-      const pt = this.board.hitTest(target(g).side, x, y)?.point || this.board.pick(x, y)
-      if (!pt) return
-      action = propose(g, mode, {
-        angle: Math.hypot(pt.x - b.x, pt.z - b.z) < 1 ? 0 : bearing(b, pt, b.guns[g.gun]),
-      })
+      const angle = manualTurn(x - p.x, this.board.w)
+      action = propose(g, mode, { angle })
+      // Keep the last legal pose on the desk, but reject the whole gesture if released in red.
+      if (!action.issue) p.lastPose = action.pose
+      else action.pose = p.lastPose || b
+      this.board.shadows()
     }
     this.board.ghost = action
     const tip = this.ui.dragCost
     const desc =
       mode === 'move'
         ? inSupply(g, action.pose)
-          ? '领取' + g.supply.label
+          ? '预览' + g.supply.label
           : Math.hypot(action.pose.x - g.start.x, action.pose.z - g.start.z) >= 2 && g.cpu
             ? '机动避瞄'
             : '移动'
         : mode === 'aim'
-          ? '转向'
+          ? action.cost
+            ? x < p.x
+              ? '↶ 左转'
+              : '右转 ↷'
+            : '左右拖动转向'
           : action.pose.extensions[action.gun] === b.extensions[action.gun]
             ? '收进远射 · 伸出重击'
             : action.pose.extensions[action.gun] > b.extensions[action.gun]
@@ -200,6 +211,7 @@ export class Controls {
   release() {
     const id = this.pointer?.id
     this.pointer = null
+    if (this.board.ghost?.mode === 'aim') this.board.shadows()
     this.board.ghost = null
     this.board.locked = false
     this.ui.dragCost.hidden = this.ui.cancelTip.hidden = true
@@ -217,9 +229,9 @@ export class Controls {
       if (a.sprint) this.feedback('接力冲刺 · 体力已返还', 1.4)
       this.history.push(a.from)
       this.replicate?.(a)
-      this.board.travel(a)
+      if (a.mode !== 'aim') this.board.travel(a)
       audio.play(a.mode === 'move' ? 'sail' : a.mode === 'ruler' ? 'click' : 'turn')
-    }
+    } else if (a.mode === 'aim') this.feedback('按住桌面，左右拖动转向', 1.3)
     this.board.shadows()
     this.refresh()
   }

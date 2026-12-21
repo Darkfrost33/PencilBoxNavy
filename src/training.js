@@ -1,4 +1,4 @@
-import { active, target, point, bearing, lever, leverPoint, RAD } from './game.js'
+import { active, target, point, lever, leverPoint } from './game.js'
 
 // Advice follows the live match and disappears as soon as the action is clear.
 export function ready(g) {
@@ -8,8 +8,7 @@ export function coach(g, ui, board) {
   const note = ui.coach
   note.hidden = ui.coachPoint.hidden = ui.harbor.hidden = true
   if (!g.ground || g.turn || g.round > 3 || g.phase !== 'aim' || board.voyage || board.ghost) return
-  const b = active(g),
-    t = target(g)
+  const b = active(g)
   const mark = (el, p) => {
     const pos = board.screen(p)
     el.style.left = pos.x + 'px'
@@ -27,10 +26,10 @@ export function coach(g, ui, board) {
   } else if (g.stage === 0 && g.round === 1) {
     title = '试射'
     tip = '按住红钮蓄力，松开发射'
-  } else if (g.ground.orbit && Math.abs(bearing(b, t, b.guns[g.gun])) > 6 * RAD && !g.followUp) {
+  } else if (g.ground.orbit && b.angle === g.start.angle && !g.followUp) {
     title = '转向'
-    tip = g.round === 1 ? '点红船，让尺子朝向它' : '飞燕绕到另一侧了，重新瞄准'
-    mark(ui.coachPoint, { ...t, y: t.h * 0.76 })
+    tip = g.round === 1 ? '按住空白桌面，左右拖动转向' : '飞燕换位了，左右拖动桌面转向'
+    mark(ui.coachPoint, { x: 0, z: 0, y: 0 })
   } else if (g.ground.long && b.extensions[g.gun] > 0.53) {
     title = '推尺'
     tip = '沿黄尺往盒里推，飞得更远'
@@ -53,7 +52,7 @@ export function learn(g, r) {
     r.damage || r.lost
       ? ''
       : Math.abs(along) < 1.1
-        ? '偏了一点，点红船调整方向'
+        ? '偏了一点，左右拖动桌面调整方向'
         : along < 0
           ? '试着多蓄一会儿力'
           : '飞过头了，下一炮轻一些'
