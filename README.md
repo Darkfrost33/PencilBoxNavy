@@ -1,5 +1,7 @@
 # 课桌海战 8.2.3 · 三色散射
 
+[MIT License](LICENSE) · [第三方许可](THIRD_PARTY_NOTICES.md)
+
 **[打开游戏](https://darkfrost33.github.io/PencilBoxNavy/)**　建议使用支持 WebGL 2 的 Chrome 或 Edge。主菜单的「游戏规则」是一本双页插图册。点左右页或横向滑动，就能翻看十二条规则。
 
 安装 Git LFS 后克隆项目。运行 `npm ci` 和 `npm run build`，用 Chrome 或 Edge 打开 `build/web/课桌海战.html`，即可离线玩。`npm start` 会在 http://127.0.0.1:5173/ 启动带控制台的调试版。[已发布的 Windows 版本](https://github.com/Darkfrost33/PencilBoxNavy/releases) 单独保留。
@@ -217,3 +219,11 @@
 橡皮以 1/180 秒固定步长模拟，碰撞后限制反弹速度并提高阻尼。盒底、盒壁、翻开的盖子和尺子分别参与碰撞。盒体外轮廓以矩形近似，星标文具用长方体近似。画纸表面的网格与 Cannon 高度场共用采样点。船体根据底面高度贴合坡道，不会自动下滑。发射由尺子倾角差旋转初速度向量，随后由 cannon-es 模拟三维运动。尺子以可释放的支点近似手压杠杆，松脱后约 0.82 秒按重心落位判定。可塑球使用球形碰撞体，造型固定。小白兔使用包围盒，耳朵不单独判伤。音效和配乐在本地合成。
 
 [角色原图](assets/class.png) 和[战败表情与主角](assets/reactions.png) 使用内置 image_gen 生成，[原始提示词](assets/portraits-prompt.md) 随项目保存。[通关画](assets/ending.png) 由同一工具参考人物生成，附[通关画提示词](assets/ending-prompt.md)。构建时由 sharp 压缩为 WebP，嵌入离线包。
+
+## 许可与 AI 生成内容 / License and AI-generated content
+
+本项目采用 [MIT 许可证](LICENSE)，覆盖作者有权授权的代码、文档和素材，包括 AI 生成的美术及程序合成的音频。允许修改、再发布和商用。分发项目副本或实质性部分时，请保留版权和许可声明。第三方组件遵循[各自的许可条款](THIRD_PARTY_NOTICES.md)。
+
+The [MIT License](LICENSE) covers the code, documentation and assets, including AI-generated artwork and synthesized audio, to the extent the author holds rights to them. You may modify, redistribute and use the project commercially. Keep the copyright and permission notices in copies or substantial portions of the project. [Third-party components](THIRD_PARTY_NOTICES.md) retain their own licenses.
+
+更新运行时依赖后，运行 `node scripts/notices.mjs` 刷新第三方声明。网页构建会将许可全文嵌入 HTML。发布 Windows 版时，请将同目录的 `Windows-NOTICES.txt` 与可执行文件一起分发。

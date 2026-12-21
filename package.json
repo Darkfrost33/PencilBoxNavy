@@ -10,7 +10,7 @@
     "music": "node scripts/music.mjs",
     "cue": "node scripts/music.mjs --cue"
   },
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "dependencies": {
     "cannon-es": "^0.20.0",

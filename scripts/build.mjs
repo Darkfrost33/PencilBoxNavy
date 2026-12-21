@@ -34,9 +34,10 @@ let html = (await readFile('src/index.html', 'utf8'))
   .replace('/*CSS*/', () => css + '\n' + selection + '\n' + arcade)
   .replace('__ENDING__', () => 'data:image/webp;base64,' + ending.toString('base64'))
   .replace('/*JS*/', () => result.outputFiles[0].text.replaceAll('</script', '<\\/script'))
-for (const lib of ['three', 'cannon-es', 'peerjs']) {
-  const license = await readFile('node_modules/' + lib + '/LICENSE', 'utf8')
-  html += '\n<!-- ' + lib + '\n' + license + ' -->'
+for (const file of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) {
+  const notice = await readFile(file, 'utf8')
+  if (notice.includes('-->')) throw new Error(`Unsafe HTML comment in ${file}`)
+  html += `\n<!-- ${file}\n${notice}-->`
 }
 await mkdir(folder, { recursive: true })
 // Make offline bundles identical across Git checkout line-ending settings.
