@@ -1,6 +1,27 @@
-import { FLEET, mobility } from './game.js'
+import { AP_UNIT, FLEET, mobility } from './game.js'
 import { AMMO, CLASS, outfit } from './roster.js'
 const pct = (n) => Math.round(n * 100) + '%'
+const move = {
+  name: '移动性能',
+  step: '+8%',
+  key: 'move',
+  describe: (value) => `每消耗 ${AP_UNIT} 点体力，能移动约 ${value.replace('mm', '毫米')}。`,
+}
+const turn = {
+  name: '转向性能',
+  step: '+10%',
+  key: 'turn',
+  describe: (value) => `每消耗 ${AP_UNIT} 点体力，能转动约 ${value}。`,
+}
+export const STATS = [{ name: '耐久', step: '+6' }, { name: '直击', step: '+5%' }, move, turn]
+
+export function statLabel(stat, value) {
+  const name = stat.name ?? stat
+  const help = stat.describe
+    ? `<button type="button" class="statHelp" aria-label="${name}说明" aria-describedby="${stat.key}Tip">!</button><span class="statTip" id="${stat.key}Tip" role="tooltip">${stat.describe(value)}</span>`
+    : ''
+  return `<span class="statName"><span class="statText">${name}</span>${help}</span>`
+}
 export function attributes(step, pending, side, index) {
   if (!step) {
     const p = CLASS[index]
@@ -28,17 +49,17 @@ export function attributes(step, pending, side, index) {
     const b = pending.ship?.(index) || outfit(FLEET[index], side, pilot)
     rows = [
       ['耐久', b.hp, 145, b.hp],
-      ['10点转向', b.turn, 66, mobility(b).turn],
-      ['10点移动', b.speed, 1.75, mobility(b).move],
+      [turn, b.turn, 66, mobility(b).turn],
+      [move, b.speed, 1.75, mobility(b).move],
       ['每回合', b.guns.length, 2, b.guns.length + ' 炮'],
     ]
   }
   return (
-    '<div class="skills">' +
+    '<div class="skills" title="">' +
     rows
       .map(
-        ([name, value, max, label]) =>
-          `<div><span>${name}</span><i><em style="width:${Math.min(100, (100 * value) / max)}%"></em></i><b>${label}</b></div>`,
+        ([stat, value, max, label]) =>
+          `<div>${statLabel(stat, label)}<i><em style="width:${Math.min(100, (100 * value) / max)}%"></em></i><b>${label}</b></div>`,
       )
       .join('') +
     '</div>' +

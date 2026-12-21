@@ -3,7 +3,6 @@ import {
   availableGear,
   prizeAt,
   ROUTE,
-  STATS,
   balance,
   unlocked,
   schoolMatch,
@@ -13,6 +12,7 @@ import {
 import { AMMO, CLASS, HERO, portrait, expression } from './roster.js'
 import { FLEET, mobility } from './game.js'
 import { mapFor, mapSketch } from './grounds.js'
+import { STATS, statLabel } from './charts.js'
 import { choose, preview } from './menus.js'
 import * as audio from './sound.js'
 
@@ -136,7 +136,19 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
        : `<section class="logbook">
     <div class="clubPerson">${done ? expression(14) : portrait(HERO)}<div><b>小船长</b><small>${s.cleared ? '可分配 ' + pts + ' 点' : '初始属性 · 无加成'}</small></div></div>
     <small class="apNote">移动、转向、调尺共用 60 点体力</small>
-    <div class="points">${STATS.map(([title, step], i) => `<div><span>${title}</span><strong>${actual[i]}</strong><button data-minus="${i}" aria-label="收回${title}" ${s.levels[i] ? '' : 'disabled'}>−</button><div class="rank">${[0, 1, 2, 3, 4].map((j) => '<i class="' + (j < s.levels[i] ? 'on' : '') + '"></i>').join('')}</div><button data-plus="${i}" aria-label="增加${title}" title="${i < 2 ? '每次升级' : '花 10 体力的' + (i === 2 ? '移动距离' : '转向角度')}${step}" ${pts && s.levels[i] < 5 ? '' : 'disabled'}>+</button></div>`).join('')}</div>
+    <div class="points">${STATS.map((stat, i) => {
+      const { name, step } = stat
+      const marks = Array.from(
+        { length: 5 },
+        (_, j) => '<i class="' + (j < s.levels[i] ? 'on' : '') + '"></i>',
+      )
+      return `<div>
+        ${statLabel(stat, actual[i])}<strong>${actual[i]}</strong>
+        <button data-minus="${i}" aria-label="收回${name}" ${s.levels[i] ? '' : 'disabled'}>−</button>
+        <div class="rank">${marks.join('')}</div>
+        <button data-plus="${i}" aria-label="增加${name}" title="每次升级${step}" ${pts && s.levels[i] < 5 ? '' : 'disabled'}>+</button>
+      </div>`
+    }).join('')}</div>
     <button id="slot" ${s.cleared ? '' : 'disabled'}>${traitCard(s.trait)}${s.cleared ? '›' : ''}</button>
    </section>`
    }

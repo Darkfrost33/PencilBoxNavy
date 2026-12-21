@@ -119,12 +119,6 @@ export const ROUTE = [
   bearing,
   enemy,
 }))
-export const STATS = [
-  ['耐久', '+6'],
-  ['直击', '+5%'],
-  ['10点移动', '+8%'],
-  ['10点转向', '+10%'],
-]
 const key = 'pencilbox.arcade.v1'
 export function rookie() {
   return { cleared: 0, levels: [0, 0, 0, 0], trait: -1, hull: 0, ammo: 0 }
