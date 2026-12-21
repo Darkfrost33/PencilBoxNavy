@@ -97,7 +97,7 @@
 
 松开发射后，游戏会用同样的物理规则预演一次来安排镜头。单次扣除 42 点以上（含 42 点）耐久或击沉时，从半空开始跟拍并减速，接触瞬间有约 100 毫秒停顿。部分普通命中、擦边和差一点的落空也会随机触发较轻的特写。明显偏离的落空保持原视角。镜头不影响实际判伤。暂停菜单可关闭「空中特写」。系统开启减少动态效果时，默认关闭动态镜头、航行动画和粒子。
 
-**课间小调** 是一段 96 BPM、16 小节、40 秒的原创循环配乐。首次点击后，Web Audio 播放轻柔的电钢琴、木琴、低音和沙锤。开炮时音乐自动压低，暂停菜单可单独关闭背景音乐。下课铃约 0.43 秒。游戏内的音乐和音效均在本地生成，不需要额外音频文件。本地 WAV 可用 `npm run music` 重新导出。
+**课间小调** 是一段 96 BPM、16 小节、40 秒的原创循环配乐。首次点击后，Web Audio 播放轻柔的电钢琴、木琴、低音和沙锤。开炮时音乐自动压低，暂停菜单可单独关闭背景音乐。下课铃分两组连响六下，带余音约 1.52 秒。游戏内的音乐和音效均在本地生成，不需要额外音频文件。可用 `npm run music` 和 `npm run bell` 单独导出配乐与铃声的 WAV 文件。
 
 ## 开发和验证
 
@@ -121,7 +121,7 @@ npm run desktop
 | [src/sketch.js](src/sketch.js) | 深度描边、排线和纸纹 |
 | [src/album.css](src/album.css)、[src/charts.js](src/charts.js) | 分步选择与属性图表 |
 | [src/fantasy.js](src/fantasy.js) | 船、尾浪、水花、沉没和星形粒子 |
-| [src/music.js](src/music.js) | 配乐旋律、和弦、节奏和音色 |
+| [src/music.js](src/music.js)、[src/bell.js](src/bell.js) | 配乐旋律、和弦、节奏和下课铃 |
 | [src/effects.js](src/effects.js) | 重击阈值、停顿、慢放和特写曲线 |
 | [src/controls.js](src/controls.js) | 点按转向、拖动铅笔盒与尺子、虚影确认、撤销 |
 | [src/physics.js](src/physics.js) | cannon-es 刚体、碰撞、阻尼、尺子落位和伤害 |

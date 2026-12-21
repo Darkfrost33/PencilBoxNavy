@@ -1,3 +1,5 @@
+import { recessBell } from './bell.js'
+let bellBuffer, bellPlayer
 import { rate, score } from './music.js'
 let ctx, master, music
 export let musicEnabled = true
@@ -79,16 +81,23 @@ function tap(dur, gain, pitch, delay = 0) {
 export function play(which) {
   if (!enabled || !ctx) return
   switch (which) {
-    case 'bell':
-      for (let i = 0; i < 4; i++) {
-        const t = i * 0.066,
-          f = i % 2 ? 1125 : 1112
-        tone(f, f * 0.996, 0.236, 0.055, 'sine', t)
-        tone(f * 1.58, f * 1.57, 0.153, 0.03, 'sine', t)
-        tone(f * 2.49, f * 2.48, 0.103, 0.016, 'sine', t)
-        tone(410, 118, 0.046, 0.06, 'triangle', t)
+    case 'bell': {
+      if (!bellBuffer) {
+        const data = recessBell()
+        bellBuffer = ctx.createBuffer(1, data.length, rate)
+        bellBuffer.copyToChannel(data, 0)
       }
+      bellPlayer?.stop()
+      const player = ctx.createBufferSource()
+      player.buffer = bellBuffer
+      player.connect(master)
+      player.onended = () => {
+        if (bellPlayer === player) bellPlayer = null
+      }
+      bellPlayer = player
+      player.start()
       break
+    }
     case 'sail':
       tap(0.88, 0.1, 1150)
       tone(335, 342, 0.35, 0.045, 'triangle')

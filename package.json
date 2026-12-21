@@ -6,10 +6,11 @@
     "test": "node --test tests/*.test.js",
     "build": "node scripts/build.mjs",
     "start": "node scripts/serve.mjs",
-    "test:browser": "npm run build && node scripts/smoke.mjs && node scripts/endgame.mjs && node scripts/arcade.mjs && node scripts/cover.mjs",
+    "test:browser": "npm run build && node scripts/smoke.mjs && node scripts/endgame.mjs && node scripts/arcade.mjs && node scripts/cover.mjs && node scripts/audio.mjs",
     "preview": "npm run build && node scripts/look.mjs 1440 900 cover",
     "desktop": "pwsh -NoProfile -File scripts/desktop.ps1",
-    "music": "node scripts/music.mjs"
+    "music": "node scripts/music.mjs",
+    "bell": "node scripts/music.mjs --bell"
   },
   "license": "UNLICENSED",
   "type": "module",

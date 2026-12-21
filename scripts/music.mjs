@@ -1,6 +1,8 @@
 import { writeFileSync } from 'node:fs'
 import { rate, score } from '../src/music.js'
-const samples = await score()
+import { recessBell } from '../src/bell.js'
+const bell = process.argv.includes('--bell')
+const samples = bell ? recessBell() : await score()
 const file = Buffer.alloc(44 + samples.length * 2)
 file.write('RIFF')
 file.writeUInt32LE(file.length - 8, 4)
@@ -15,4 +17,4 @@ file.writeUInt16LE(16, 34)
 file.write('data', 36)
 file.writeUInt32LE(file.length - 44, 40)
 samples.forEach((v, i) => file.writeInt16LE(Math.round(32767 * v), 44 + i * 2))
-writeFileSync(new URL('../课间小调.wav', import.meta.url), file)
+writeFileSync(new URL(bell ? '../下课铃.wav' : '../课间小调.wav', import.meta.url), file)
