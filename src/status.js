@@ -191,6 +191,10 @@ export function effectsForBoat(scene) {
   const threads = Array.from({ length: 6 }, () => child(goo, sphere, mintLight))
   const debris = Array.from({ length: 24 }, () => child(burst, gem, colors[0]))
   return (b, preview, time, result, age, reduced) => {
+    if (!b) {
+      root.visible = false
+      return
+    }
     const clock = reduced ? 0 : time
     const shatter = result?.blocked
     const detonate = result?.detonated

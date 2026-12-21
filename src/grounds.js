@@ -224,8 +224,8 @@ export function mapSketch(id, boats, ground = MAPS[id]) {
   boats.forEach((b, i) => {
     art += mark(
       { ...b, w: 4.5, d: 2.17 },
-      'fleet' + (i ? 'B' : 'A'),
-      i ? '#dc4229' : '#1475c6',
+      'fleet' + 'ABCD'[i],
+      ['#1475c6', '#dc4229', '#098159', '#8948b5'][i],
       7,
       'stroke="white" stroke-width="3.5"',
     )

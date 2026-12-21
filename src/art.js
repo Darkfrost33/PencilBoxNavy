@@ -154,11 +154,29 @@ export function lid(art, team) {
       yellow = '#ffcc40',
       red = '#ef3925'
     const base =
-        art === 1 ? '#e06d15' : art === 2 ? '#078d70' : art === 3 ? '#804d97' : team ? '#be291c' : '#1153aa',
+        art === 1
+          ? '#e06d15'
+          : art === 2
+            ? '#078d70'
+            : art === 3
+              ? '#804d97'
+              : ['#1153aa', '#be291c', '#0d8050', '#8139ba'][team],
       shade =
-        art === 1 ? '#8c3518' : art === 2 ? '#034e54' : art === 3 ? '#412861' : team ? '#831827' : '#0a3274',
+        art === 1
+          ? '#8c3518'
+          : art === 2
+            ? '#034e54'
+            : art === 3
+              ? '#412861'
+              : ['#0a3274', '#831827', '#075537', '#572576'][team],
       light =
-        art === 1 ? '#ffba17' : art === 2 ? '#7bdc95' : art === 3 ? '#ee85b3' : team ? '#f76729' : '#3fa9e5'
+        art === 1
+          ? '#ffba17'
+          : art === 2
+            ? '#7bdc95'
+            : art === 3
+              ? '#ee85b3'
+              : ['#3fa9e5', '#f76729', '#4fc382', '#c97aeb'][team]
     const grad = c.createLinearGradient(160, 0, 700, 500)
     grad.addColorStop(0, light)
     grad.addColorStop(0.56, base)
@@ -304,7 +322,7 @@ export function lid(art, team) {
     c.fillText(txt, 50, 183, 316)
     c.font = 'bold 34px Arial'
     c.fillStyle = yellow
-    c.fillText('★  ' + (team ? '02' : '01') + '   ★', 74, 242)
+    c.fillText('★  ' + ('0' + (team + 1)) + '   ★', 74, 242)
     c.restore()
     if (art === 1) {
       c.save()
@@ -314,7 +332,7 @@ export function lid(art, team) {
       c.fillRect(5, 9, 477, 323)
       c.fillStyle = '#fff1c7'
       c.fillRect(0, 0, 477, 323)
-      c.fillStyle = team ? '#bf3520' : '#1661b2'
+      c.fillStyle = ['#1661b2', '#bf3520', '#0d8050', '#8139ba'][team]
       c.fillRect(0, 0, 477, 59)
       c.fillStyle = cream
       c.font = 'bold 37px Microsoft YaHei, sans-serif'

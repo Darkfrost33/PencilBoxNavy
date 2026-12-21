@@ -340,12 +340,30 @@ function boat(parent, b, live = false) {
   const w = twin ? b.w : b.d,
     d = twin ? b.d : b.w
   if (!twin) g.rotation.y = (lidSide(b) * Math.PI) / 2
-  const team = side ? 0xc62820 : 0x1352ae
+  const team = [0x1352ae, 0xc62820, 0x098050, 0x7931ad][side]
   const color = heavy ? 0xef8523 : light ? 0x148f77 : twin ? 0x784591 : team
-  const dark = heavy ? 0x603127 : light ? 0x095959 : twin ? 0x482159 : side ? 0x811f25 : 0x0a346f
-  const bright = heavy ? 0xffc434 : light ? 0x61cdbc : twin ? 0xad73c5 : side ? 0xff6949 : 0x4c9ef6
+  const dark = heavy
+    ? 0x603127
+    : light
+      ? 0x095959
+      : twin
+        ? 0x482159
+        : [0x0a346f, 0x811f25, 0x064731, 0x45165e][side]
+  const bright = heavy
+    ? 0xffc434
+    : light
+      ? 0x61cdbc
+      : twin
+        ? 0xad73c5
+        : [0x4c9ef6, 0xff6949, 0x47d793, 0xc779ee][side]
   const enamel = mat('enamel' + color, color, { roughness: 0.32, metalness: 0.09 })
-  const lining = heavy ? 0xffdf93 : light ? 0xa6ead2 : twin ? 0xd1bce6 : side ? 0xffce9b : 0xb6dcf5
+  const lining = heavy
+    ? 0xffdf93
+    : light
+      ? 0xa6ead2
+      : twin
+        ? 0xd1bce6
+        : [0xb6dcf5, 0xffce9b, 0xc9efd6, 0xe5d0f2][side]
   const artMat = tex('lid' + style + side, () => art.lid(style, side), { roughness: 0.76 })
   function hardware(p, x, y, z, angle = 0) {
     const latch = group(p, x, y, z)
@@ -805,7 +823,7 @@ export class Board {
     this.desk = desk(scene)
     this.scenery = scenery(scene, this.desk, { group, box, rod, flat, mesh, book })
     this.satchel = supplies(scene)
-    this.status = [effectsForBoat(scene), effectsForBoat(scene)]
+    this.status = []
     this.balls = AMMO.map((a, i) => (a.spread || [0]).map((_, j) => rubber(scene, i, j)))
     this.balls.flat().forEach((ball) => (ball.visible = false))
     this.imagine = imagination(scene, { box, rod, mesh })
@@ -833,6 +851,9 @@ export class Board {
       if (o.material?.isMeshBasicMaterial && !o.material.map) o.material.dispose()
     })
     this.objects.clear()
+    this.status.forEach((draw) => draw(null))
+    this.imagine.reset()
+    while (this.status.length < g.boats.length) this.status.push(effectsForBoat(this.scene))
     this.models = g.boats.map((b) => {
       const m = boat(this.objects, b, true)
       return { ...m, ghost: previewGhost(this.objects, b), ...marker(m.base, b) }
@@ -948,12 +969,20 @@ export class Board {
       g = { ...g, boats: g.boats.map((b, i) => (i === side ? pose : b)) }
     }
     const mid = g.boats.map(silhouette)
-    const focus = new T.Vector3((mid[0].x + mid[1].x) * 0.5, 0.35, (mid[0].z + mid[1].z) * 0.5 + 0.22)
+    const shown = (i) => g.boats[i].hp > 0 || flight?.result?.victim === i
+    const live = mid.filter((_, i) => shown(i))
+    const xs = live.map((o) => o.x),
+      zs = live.map((o) => o.z)
+    const focus = new T.Vector3(
+      (Math.max(...xs) + Math.min(...xs)) / 2,
+      0.35,
+      (Math.max(...zs) + Math.min(...zs)) / 2 + 0.22,
+    )
     const axis = new T.Vector3(Math.sin(yaw) * Math.cos(elev), Math.sin(elev), Math.cos(yaw) * Math.cos(elev))
     cam.position.copy(focus).addScaledVector(axis, dist)
     cam.lookAt(focus)
     cam.updateMatrixWorld()
-    const breadth = Math.hypot(mid[0].x - mid[1].x, mid[0].z - mid[1].z)
+    const breadth = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs))
     let visibleH = Math.max(
       11 + high * 1.55,
       Math.min(14.6, breadth) + high * 2.4,
@@ -971,7 +1000,7 @@ export class Board {
         }
       return points
     })
-    for (const p of bounds.flat()) {
+    for (const p of bounds.filter((_, i) => shown(i)).flat()) {
       const v = new T.Vector3(p.x, p.y, p.z).applyMatrix4(cam.matrixWorldInverse)
       visibleH = Math.max(
         visibleH,
@@ -1034,7 +1063,8 @@ export class Board {
     this.models.forEach((m, i) => {
       const b = g.boats[i],
         current = g.turn === i
-      const r = !current && flight?.result
+      const victim = flight?.result?.victim === i
+      const r = victim ? flight.result : flight?.result?.others?.find((o) => o.victim === i)
       const effectAge = r ? flight.elapsed - flight.impactTime - (flight.fallen ? 0.82 : 0) : 0
       const preview = current ? this.pickup : null
       this.status[i](preview ? previewPose : b, preview, time, r, effectAge, this.reduced)
@@ -1042,12 +1072,12 @@ export class Board {
         stamp.visible = !!b.painted
       })
 
-      m.base.visible = !this.imagine(b, this.voyage, flight, time, this.reduced)
+      m.base.visible = !this.imagine(b, this.voyage, flight, time, this.reduced) && shown(i)
       m.ghost(this.ghost)
       m.base.position.set(b.x, b.y, b.z)
       m.base.rotation.set(b.grade, b.angle - Math.PI * 0.5, b.bank, 'YXZ')
       const recoil = current ? kick : 0,
-        dmg = !current && flight?.result?.damage
+        dmg = r?.damage
       m.g.position.z = 0.11 * recoil + (dmg ? 0.22 : 0) * impact
       m.g.rotation.x = 0.028 * recoil + (dmg ? 0.065 : 0) * impact
       m.activeRing.visible =
@@ -1062,7 +1092,7 @@ export class Board {
         const arm = lever(b, j)
         adjust(arm)
         const fire = current && j === g.gun
-        const tipped = !current && flight?.fallen && !flight.result.rescued && flight.result.index === j
+        const tipped = victim && flight?.fallen && !flight.result.rescued && flight.result.index === j
         support.visible = !b.disabled.includes(j)
         fulcrum.visible = !!tipped || support.visible
         if (tipped) {
@@ -1076,7 +1106,7 @@ export class Board {
         } else {
           r.position.set(0, 0, arm.center)
           r.rotation.set(0, 0, 0)
-          const hit = !current && flight?.result?.index === j
+          const hit = victim && flight.result.index === j
           fulcrum.rotation.set(
             arm.tilt + (fire ? kick * (arm.lift - arm.tilt) : 0) - (hit ? 0.18 * impact : 0),
             0,

@@ -15,6 +15,7 @@ import { Controls } from './controls.js'
 import * as audio from './sound.js'
 import { launch } from './physics.js'
 import {
+  sides,
   lever,
   velocity,
   propose,
@@ -40,7 +41,7 @@ import {
 const $ = (s) => document.querySelector(s)
 const ids = Object.fromEntries([...document.querySelectorAll('[id]')].map((o) => [o.id, o]))
 const { sea, overlay, panel, fire, notice, power, burst } = ids
-const sides = ['蓝方', '红方']
+const teamColors = ['var(--blue)', 'var(--red)', '#087b53', '#8645af']
 const campaign = readSeason()
 let run = campaign,
   testing = false,
@@ -85,7 +86,8 @@ for (const o of document.querySelectorAll('[data-icon]')) o.innerHTML = icon(o.d
 ids.sound.innerHTML = icon('sound')
 const labels = sides.map((side, i) => {
   const node = document.createElement('div')
-  node.className = 'label' + (i ? ' red' : '')
+  node.className = 'label team' + i + (i === 1 ? ' red' : '')
+  node.style.setProperty('--team', teamColors[i])
   node.innerHTML =
     '<i class="pilot"></i><div class="nameplate">' +
     '<span></span><b></b></div><div class="hp"><em></em><div></div><i class="patch"></i><i class="barrier"></i></div><aside class="condition"></aside><aside class="skillPop" hidden></aside>'
@@ -129,7 +131,10 @@ function reset(home = false) {
   }
   board.reset(g)
   controls.reset()
+  ids.labels.classList.toggle('melee', g.boats.length > 2)
   labels.forEach((o, i) => {
+    o.hidden = !g.boats[i]
+    if (o.hidden) return
     o.classList.remove('damaged', 'danger')
     o.querySelector('.skillPop').hidden = true
     o.dataset.conditions = ''
@@ -227,7 +232,7 @@ function refresh() {
   const b = active(g),
     side = sides[g.turn],
     robot = isCPU(g) || remote()
-  document.documentElement.style.setProperty('--team', g.turn ? 'var(--red)' : 'var(--blue)')
+  document.documentElement.style.setProperty('--team', teamColors[g.turn])
   ids.round.textContent = String(g.round).padStart(2, '0')
   ids.controls.dataset.map = mapFor(g).name
   ids.round.parentElement.title = mapFor(g).name
@@ -272,18 +277,28 @@ function refresh() {
           ? '按住蓄力'
           : '发射中'
   if (!ready(g)) fire.querySelector('strong').textContent = '先出港'
+  if (duel && !g.boats[duel.side].hp) fire.querySelector('strong').textContent = '出局观战'
   updateGear()
   controls?.sync()
   updateRange()
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < g.boats.length; i++) {
     const o = labels[i],
       a = g.boats[i]
-    o.querySelector('span').textContent = a.disabled.length ? '双子·单炮' : a.name
+    o.hidden = !a.hp && g.phase !== 'flight'
+    o.classList.toggle('mine', duel?.side === i)
+    o.querySelector('span').textContent =
+      g.boats.length > 2
+        ? (duel?.side === i ? '我方' : sides[i]) + (a.disabled.length ? '·单炮' : '')
+        : a.disabled.length
+          ? '双子·单炮'
+          : a.name
     o.querySelector('b').innerHTML = a.hp + '<small> /' + a.max + '</small>'
     o.querySelector('.hp div').style.width = (a.hp / a.max) * 100 + '%'
     if (healthTween?.index !== i) o.querySelector('.hp em').style.width = (a.hp / a.max) * 100 + '%'
 
     o.title = [
+      a.boss?.desc,
+      a.name,
       a.shield ? '护盾生效' : '',
       a.stuck ? '可塑球 · 体力 −20' : '',
       a.perk.trait,
@@ -308,6 +323,8 @@ function statusPlate(i) {
     b.side,
     !!b.shield,
     preview,
+    b.bossUsed,
+    b.punished,
     b.painted,
     b.detained,
     b.stuck,
@@ -333,7 +350,8 @@ function statusPlate(i) {
   if (heal) tag('mend', '预览 +' + heal)
   if (b.painted) tag('paint', '引爆 +18')
   if (b.stuck) tag('goo', '黏附 −20')
-  if (b.detained) tag('lock', '锁尺')
+  if (b.boss) tag('chief', b.bossUsed ? '零件已用' : b.boss.name)
+  if (b.detained) tag('lock', b.punished ? '锁尺 · 留堂 −20' : '锁尺')
   if (b.springCount) tag('spring', '弹簧 +' + 15 * b.springCount + '%')
   const rack = o.querySelector('.condition')
   rack.innerHTML = states.join('')
@@ -359,6 +377,10 @@ function skillPop(i, text, type = 'skill') {
   animation.onfinish = () => (node.hidden = true)
 }
 function updateRange() {
+  if (g.boats.length > 2) {
+    fire.title = '按住空格蓄力，远距直击增伤'
+    return
+  }
   const name = rangeClass(distance(g))
   const text = name + { 远距: ' · 直击增伤', 近距: ' · 易命中', 中距: ' · 均衡' }[name]
   fire.title = text + '，按住空格蓄力'
@@ -376,8 +398,9 @@ function positionLabels(anchors) {
     small = w < 690,
     flat = h < 520
   const offset = flat ? 9 : small ? 17 : 21
-  const width = labels[0].offsetWidth,
-    ht = labels[0].offsetHeight
+  const sample = labels.find((o) => !o.hidden)
+  const width = sample.offsetWidth,
+    ht = sample.offsetHeight
   const pts = anchors.map(({ x, y, bottom }, i) => {
     let left = clamp(x, width * 0.5 + 8, w - width * 0.5 - 8)
     let top = y - offset
@@ -419,13 +442,35 @@ function positionLabels(anchors) {
     }
     return [left, top]
   })
-  if (Math.abs(pts[0][0] - pts[1][0]) < width + 8 && Math.abs(pts[0][1] - pts[1][1]) < ht + 6) {
+  if (pts.length > 2) {
+    const used = []
+    for (const [i, p] of pts.entries()) {
+      if (labels[i].hidden || labels[i].style.opacity === '0') continue
+      const clear = ([x, y]) =>
+        !used.some(([a, b]) => Math.abs(x - a) < width + 6 && Math.abs(y - b) < ht + 22)
+      if (!clear(p)) {
+        const choices = used.flatMap(([x, y]) => [
+          [x - width - 8, p[1]],
+          [x + width + 8, p[1]],
+          [p[0], y - ht - 25],
+          [p[0], y + ht + 25],
+        ])
+        const score = ([x, y]) => Math.hypot(x - p[0], y - p[1])
+        const free = choices
+          .filter(([x, y]) => x >= width / 2 + 5 && x <= w - width / 2 - 5 && y > ht + 12 && y < h - 92)
+          .filter(clear)
+          .sort((a, b) => score(a) - score(b))[0]
+        if (free) [p[0], p[1]] = free
+      }
+      used.push(p)
+    }
+  } else if (Math.abs(pts[0][0] - pts[1][0]) < width + 8 && Math.abs(pts[0][1] - pts[1][1]) < ht + 6) {
     const j = pts[0][0] < pts[1][0] ? 0 : 1
     const middle = clamp((pts[0][0] + pts[1][0]) * 0.5, width + 12, w - width - 12)
     pts[j][0] = middle - width / 2 - 4
     pts[1 - j][0] = middle + width / 2 + 4
   }
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < g.boats.length; i++) {
     labels[i].querySelector('.condition').classList.toggle('low', pts[i][1] - ht < 23)
     labels[i].style.left = Math.round(pts[i][0]) + 'px'
     labels[i].style.top = Math.round(pts[i][1]) + 'px'
@@ -597,10 +642,11 @@ function onImpact(result) {
   hit = true
   learn(g, result)
   result.scoreSide = g.turn === 0 ? -1 : 1
+  g.foe = result.victim
   const t = target(g)
   if (result.damage) {
-    healthTween = { index: 1 - g.turn, before: t.hp }
-    const label = labels[1 - g.turn]
+    healthTween = { index: t.side, before: t.hp }
+    const label = labels[t.side]
     if (result.damage >= 26 || result.fall) label.classList.add('damaged')
     if (closeups && (result.damage >= HEAVY || result.fall))
       ids.hitLight.animate([{ opacity: 0.62 }, { opacity: 0 }], { duration: 340, easing: 'ease-out' })
@@ -620,9 +666,18 @@ function onImpact(result) {
             : 'skill'
     const text =
       event.skill === 'paint' ? (result.detonated ? '颜料引爆 +' + result.extra : '颜料已附着') : event.text
-    skillPop(event.skill === 'paint' ? 1 - g.turn : event.side, text, type)
+    skillPop(event.skill === 'paint' ? t.side : event.side, text, type)
   }
-  if (result.blocked) skillPop(1 - g.turn, '护盾破碎 · 伤害 0', 'shield')
+  if (result.blocked) skillPop(t.side, '护盾破碎 · 伤害 0', 'shield')
+  for (const other of result.others || []) {
+    const v = g.boats[other.victim]
+    skillPop(
+      v.side,
+      other.blocked ? '护盾破碎' : !v.hp ? '击沉！' : other.text + ' −' + other.damage,
+      other.blocked ? 'shield' : 'skill',
+    )
+    if (other.damage) labels[v.side].classList.add('damaged')
+  }
   if (result.rescued) audio.play('key')
   if (result.blocked) audio.play('wood')
   if (result.lost) audio.play('heavy')
@@ -631,7 +686,7 @@ function onImpact(result) {
     flight.sinkAge = 0
     if (!result.fall) audio.play('sink')
   }
-  if (result.damage || result.lost) stats[g.turn].hits++
+  if (result.damage || result.lost || result.others?.some((o) => o.damage)) stats[g.turn].hits++
   const direct = result.part !== 'desk'
   const title = result.fall ? '一击击沉！' : result.text
   burst.className = result.fall
@@ -712,7 +767,8 @@ function onEnd() {
   } else {
     flight = null
     audio.play('turn')
-    if (active(g).stuck) announce('可塑球黏住了 · 本回合只有 40 点体力', 1.8)
+    if (active(g).punished) announce('强制留堂 · 锁尺，本回合只有 40 点体力', 2)
+    else if (active(g).stuck) announce('可塑球黏住了 · 本回合只有 40 点体力', 1.8)
     else if (active(g).detained) announce(sides[g.turn] + '本回合不能推拉尺子', 1.9)
     else if (g.followUp) announce('第二把尺子就位，再来一炮！')
     else if (duel) announce(remote() ? '等待好友行动' : '轮到你了 · ' + sides[g.turn], 1.4)
@@ -836,8 +892,7 @@ function loop() {
     return
   currentTime = stamp
   const anchors = board.frame(g, dt, age, flight, kick, impact)
-  statusPlate(0)
-  statusPlate(1)
+  for (let i = 0; i < g.boats.length; i++) statusPlate(i)
   coach(g, ids, board)
   positionLabels(anchors)
   const drop = ids.supply
@@ -864,6 +919,8 @@ function loop() {
 function resume() {
   if (menu === 'intro' && duel)
     announce('你是' + sides[duel.side] + ' · ' + mapFor(g).name + ' · 蓝方先手', 2.8)
+  else if (menu === 'intro' && g.boats[1].boss) announce('首领赖皮 · ' + g.boats[1].boss.desc, 3.6)
+  else if (menu === 'intro' && g.boats.length > 2) announce('你是蓝方 · 各自为战，留到最后获胜', 2.75)
   else if (menu === 'intro' && !g.ground)
     announce(
       g.map
@@ -926,7 +983,10 @@ function show(kind, origin = '', mode = cpu) {
           (g.phase === 'over' ||
             (duel.side &&
               duel.queue.some(
-                (m) => m.type === 'state' && Array.isArray(m.boats) && m.boats.some((b) => b?.hp === 0),
+                (m) =>
+                  m.type === 'state' &&
+                  Array.isArray(m.boats) &&
+                  m.boats.filter((b) => b?.hp > 0).length === 1,
               )))
         )
           return
@@ -1052,7 +1112,8 @@ function show(kind, origin = '', mode = cpu) {
           g.turn = 0
           g.gun = 0
           g.phase = 'over'
-          target(g).hp = 0
+          g.foe = 1
+          g.boats.slice(1).forEach((b) => (b.hp = 0))
           flight = null
           summary = '模拟胜利 · 临时测试'
           reward = graduate(run, g)
@@ -1074,7 +1135,7 @@ function show(kind, origin = '', mode = cpu) {
           : '第 ' + (stage + 1) + ' 关胜利！'
     const line = reward
       ? '<div class="reward">★ 属性点 +1　解锁「' +
-        CLASS[loser.pilot].trait +
+        CLASS[ROUTE[stage].pilot].trait +
         '」' +
         (!testing && prizeAt(run.cleared) ? '<br>新装备　' + prizeAt(run.cleared) : '') +
         (storedRun ? '' : ' · 仅本次保留') +

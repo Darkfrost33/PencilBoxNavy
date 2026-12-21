@@ -46,8 +46,8 @@ function plate(points, thickness) {
 // A short, broad, toy harbour tug, bow along local -Z like the launcher.
 function tug(parent, side, { box, rod, mesh }) {
   const boat = layer(parent),
-    team = side ? 0xd73324 : 0x216ac0,
-    deep = side ? 0x94262a : 0x143e86
+    team = [0x216ac0, 0xd73324, 0x118859, 0x8941bb][side],
+    deep = [0x143e86, 0x94262a, 0x095339, 0x552879][side]
   const outline = [
     [0, -2.67],
     [0.48, -2.36],
@@ -121,8 +121,8 @@ function vessel(parent, side, type, tools) {
   const { box, rod, mesh } = tools,
     boat = layer(parent),
     steam = layer(boat)
-  const paint = side ? 0xe34231 : 0x1a69c6,
-    navy = side ? 0x862531 : 0x173d78,
+  const paint = [0x1a69c6, 0xe34231, 0x118859, 0x8941bb][side],
+    navy = [0x173d78, 0x862531, 0x095339, 0x552879][side],
     steel = 0x98b3bd
   const hull = (x, w, len, top, c) => {
     const outline = [
@@ -298,22 +298,25 @@ function water(parent) {
 }
 // These actors are allocated once. They never participate in a collision.
 export function imagination(scene, tools) {
-  const ships = [0, 1].map((side) => {
+  const ships = []
+  function makeShip(side) {
     const group = layer(scene),
       waves = water(group)
-    const models = [0, 1, 2, 3].map((type) => vessel(group, side, type, tools))
+    const models = []
     const veil = splash(group)
     return { group, models, waves, veil }
-  })
-  return (b, voyage, f, time, reduced) => {
-    const { group, models, waves, veil } = ships[b.side]
-    const { boat, steam, turrets } = models[b.art]
-    turrets.forEach((mesh, j) => (mesh.visible = !b.disabled.includes(j)))
-    group.visible = false
+  }
+  draw.reset = () => ships.forEach((s) => (s.group.visible = false))
+  return draw
+  function draw(b, voyage, f, time, reduced) {
+    if (ships[b.side]) ships[b.side].group.visible = false
     if (reduced) return false
     const sail = voyage?.side === b.side && voyage.mode === 'move'
     const sinking = f?.sinking && b.side === f.target.side
     if (!sail && !sinking) return false
+    const { group, models, waves, veil } = (ships[b.side] ??= makeShip(b.side))
+    const { boat, steam, turrets } = (models[b.art] ??= vessel(group, b.side, b.art, tools))
+    turrets.forEach((mesh, j) => (mesh.visible = !b.disabled.includes(j)))
     const u = sail ? voyage.age / voyage.duration : f.sinkAge / 1.84
     const e = sail ? smooth(u / 0.13) * smooth((1 - u) / 0.13) : smooth(u / 0.12) * smooth((1 - u) / 0.24)
     group.visible = e > 0.002

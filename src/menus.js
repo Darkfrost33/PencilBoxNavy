@@ -1,7 +1,7 @@
 import { MAPS, mapSketch } from './grounds.js'
 import { attributes } from './charts.js'
 import { copyRoster } from './loadouts.js'
-import { createMatch, FLEET, mobility } from './game.js'
+import { sides, createMatch, FLEET, mobility } from './game.js'
 import { AMMO, CLASS, portrait, outfit } from './roster.js'
 import { icon } from './icons.js'
 import * as audio from './sound.js'
@@ -39,7 +39,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
     side = seat ?? 0,
     returnStep = 0,
     priorCPU
-  const player = () => (seat !== null ? (side ? '红方' : '蓝方') : side ? (pending.cpu ? 'CPU' : '2P') : '1P')
+  const player = () => (seat !== null ? sides[side] : side ? (pending.cpu ? 'CPU' : '2P') : '1P')
   panel.innerHTML = `<div class="pageHead">
    <span id="playerFlag"></span>
    <div class="stepTrack"></div>
@@ -154,9 +154,9 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
                 ? '完成'
                 : '轮到 2P'
     const mapBtn = el('#mapPicker')
-    mapBtn.hidden = !final || !!first || seat === 1
+    mapBtn.hidden = !final || !!first || seat > 0
     if (!mapBtn.hidden) {
-      const boats = createMatch().boats
+      const boats = createMatch(pending.types).boats
       const id = pending.map || 0
       mapBtn.innerHTML = mapSketch(id, boats) + '<span>' + MAPS[id].name + ' ›</span>'
       mapBtn.title = '选择场地 · ' + MAPS[id].hint
@@ -267,5 +267,5 @@ export function opening(g) {
   const cards = g.boats.map(
     (b) => `<div>${portrait(b.pilot)}<strong>${b.perk.name}</strong><small>${b.name}</small></div>`,
   )
-  return `<span class="ringing">下课啦！</span><div class="versus">${cards[0]}<b>VS</b>${cards[1]}</div><span class="duel">开始决斗</span><small>点击跳过</small>`
+  return `<span class="ringing">下课啦！</span><div class="versus">${cards.join('<b>VS</b>')}</div><span class="duel">${g.boats[1].boss ? '首领战 · ' + g.boats[1].boss.name : g.boats.length > 2 ? '各自为战' : '开始决斗'}</span><small>点击跳过</small>`
 }

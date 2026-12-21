@@ -18,7 +18,7 @@ import {
   lever,
   leverPoint,
   RAD,
-  distance,
+  rivals,
   multiplier,
   rangeClass,
 } from './game.js'
@@ -151,41 +151,49 @@ export class Flight {
         .setFromEuler(boat.grade, boat.angle - Math.PI / 2, boat.bank, 'YXZ')
         .mult(new Quaternion().setFromEuler(tilt, turn, 0, 'YXZ'))
     }
-    const tray = (x, y, z, w, h, d, tilt = 0, turn = 0) => {
-      const piece = rigid(world, deckPoint(t, x, y, z), mountRotation(t, tilt, turn), [w, h, d])
-      piece.part = 'hull'
+    this.opponents = rivals(g)
+    this.racks = new Map()
+    for (const t of this.opponents) {
+      const tray = (x, y, z, w, h, d, tilt = 0, turn = 0) => {
+        const piece = rigid(world, deckPoint(t, x, y, z), mountRotation(t, tilt, turn), [w, h, d])
+        piece.part = 'hull'
+        piece.boat = t
+      }
+      tray(0, 0.09, 0, t.w, 0.18, t.d)
+      for (const j of [-1, 1]) {
+        tray(0, t.h * 0.5, j * (t.d * 0.5 - 0.065), t.w - 0.1, t.h, 0.13)
+        tray(j * (t.w * 0.5 - 0.065), t.h * 0.5, 0, 0.13, t.h, t.d - 0.08)
+      }
+      if (t.lid !== null) {
+        const a = t.lid * RAD
+        const sign = lidSide(t)
+        tray(
+          sign * (t.w + lidDepth(t)) * 0.5,
+          t.h + t.w * 0.5 * Math.sin(a),
+          0,
+          t.d,
+          0.145,
+          t.w,
+          -a,
+          (sign * Math.PI) / 2,
+        )
+      } else tray(0, t.h * 0.5, 0, 0.18, t.h, t.d)
+      const rack = t.guns.map((x, j) => {
+        if (t.disabled.includes(j)) return null
+        const arm = lever(t, j)
+        const r = rigid(world, leverPoint(t, j, arm.center, 0, arm.tilt), mountRotation(t, arm.tilt), [
+          RW,
+          0.092,
+          arm.length,
+        ])
+        r.part = 'ruler'
+        r.boat = t
+        r.index = j
+        return r
+      })
+      this.racks.set(t, rack)
     }
-    tray(0, 0.09, 0, t.w, 0.18, t.d)
-    for (const j of [-1, 1]) {
-      tray(0, t.h * 0.5, j * (t.d * 0.5 - 0.065), t.w - 0.1, t.h, 0.13)
-      tray(j * (t.w * 0.5 - 0.065), t.h * 0.5, 0, 0.13, t.h, t.d - 0.08)
-    }
-    if (t.lid !== null) {
-      const a = t.lid * RAD
-      const sign = lidSide(t)
-      tray(
-        sign * (t.w + lidDepth(t)) * 0.5,
-        t.h + t.w * 0.5 * Math.sin(a),
-        0,
-        t.d,
-        0.145,
-        t.w,
-        -a,
-        (sign * Math.PI) / 2,
-      )
-    } else tray(0, t.h * 0.5, 0, 0.18, t.h, t.d)
-    this.rulers = t.guns.map((x, j) => {
-      if (t.disabled.includes(j)) return null
-      const arm = lever(t, j)
-      const r = rigid(world, leverPoint(t, j, arm.center, 0, arm.tilt), mountRotation(t, arm.tilt), [
-        RW,
-        0.092,
-        arm.length,
-      ])
-      r.part = 'ruler'
-      r.index = j
-      return r
-    })
+    this.rulers = this.racks.get(t)
     const ammo = loadAt(b, g.gun)
     this.ammo = b.loads[g.gun]
     this.wind = wind(g)
@@ -228,7 +236,24 @@ export class Flight {
           return
         }
         const part = body.prop ? 'cover' : body.part
-        const r = assess(t, part, body.index, hit, ball.velocity, distance(g), power, b, g.gun)
+        const candidates = body.boat ? [body.boat] : this.opponents
+        // A splash belongs to the nearest hull edge, including its unfolded lid.
+        const r = candidates
+          .map((o) => ({
+            ...assess(
+              o,
+              part,
+              body.index,
+              hit,
+              ball.velocity,
+              Math.hypot(b.x - o.x, b.z - o.z),
+              power,
+              b,
+              g.gun,
+            ),
+            victim: o.side,
+          }))
+          .sort((a, b) => a.missDistance - b.missDistance)[0]
         if (ammo.spread) {
           r.slip = ''
           if (part === 'desk') r.damage = Math.round(r.damage * ammo.hit)
@@ -253,12 +278,16 @@ export class Flight {
         if (this.rabbit) {
           const first = this.rabbit.first
           r.damage = Math.round(r.damage * 0.52)
+          if (first.damage && r.damage && first.victim !== r.victim) {
+            this.record({ ...first, hits: 2, others: [{ ...r, slip: '' }], text: '兔兔双船连击！' }, ball)
+            return
+          }
           const main = first.damage >= r.damage && first.damage ? first : r
           const both = first.damage && r.damage
           const result = {
             ...main,
             slip: '',
-            damage: Math.min(t.hp, first.damage + r.damage),
+            damage: Math.min(g.boats[main.victim].hp, first.damage + r.damage),
             text: both ? '兔兔二连！' : r.damage ? '弹跳命中！' : main.text,
             hits: +!!first.damage + +!!r.damage,
           }
@@ -272,7 +301,7 @@ export class Flight {
           part === 'desk' &&
           !r.damage &&
           ball.velocity.y < 0 &&
-          (t.x - hit.x) * ball.velocity.x + (t.z - hit.z) * ball.velocity.z > 0
+          this.opponents.some((o) => (o.x - hit.x) * ball.velocity.x + (o.z - hit.z) * ball.velocity.z > 0)
         ) {
           ball.skipVelocity = ball.velocity.clone()
           ball.skipped = this.skipped = true
@@ -287,6 +316,7 @@ export class Flight {
   }
   record(r, ball) {
     ball.done = true
+    r.victim ??= this.target.side
     this.contacts.push(r)
     if (this.contacts.length < this.count) return
     this.impactTime = this.elapsed + step
@@ -295,18 +325,23 @@ export class Flight {
       return
     }
     const hits = this.contacts.filter((item) => item.damage)
-    const main =
-      hits.find((item) => item.part === 'ruler' || item.part === 'hull') || hits[0] || this.contacts[0]
-    const damage = Math.min(
-      this.target.hp,
-      hits.reduce((s, item) => s + item.damage, 0),
-    )
-    this.result = {
-      ...main,
-      damage,
-      hits: hits.length,
-      text: hits.length ? '散射命中 ×' + hits.length : main.text,
+    const direct = (item) => item.part === 'ruler' || item.part === 'hull'
+    const groups = []
+    for (const victim of this.opponents) {
+      const contacts = hits.filter((item) => item.victim === victim.side)
+      if (!contacts.length) continue
+      groups.push({
+        ...(contacts.find(direct) || contacts[0]),
+        damage: Math.min(
+          victim.hp,
+          contacts.reduce((n, item) => n + item.damage, 0),
+        ),
+        hits: contacts.length,
+        text: '散射命中 ×' + contacts.length,
+      })
     }
+    const main = groups.find(direct) || groups[0] || this.contacts[0]
+    this.result = { ...main, hits: hits.length, others: groups.filter((item) => item !== main) }
   }
   kickProp() {
     const r = this.relay,
@@ -326,11 +361,11 @@ export class Flight {
     body.addEventListener('collide', ({ body: other, contact }) => {
       if (r.scored || this.result || (other.part !== 'hull' && other.part !== 'ruler')) return
       const hit = other.position.vadd(other === contact.bi ? contact.ri : contact.rj)
-      this.scoreProp(hit, body.velocity.length())
+      this.scoreProp(hit, body.velocity.length(), other.boat)
     })
     r.launched = true
   }
-  scoreProp(hit, speed) {
+  scoreProp(hit, speed, victim = this.target) {
     const kind = this.relay.body.prop.kind === 'pencil' ? '铅笔' : '橡皮'
     const damage = speed > 1.5 ? Math.round(19 + speed * 2.35) : 0
     this.relay.scored = true
@@ -338,7 +373,8 @@ export class Flight {
       {
         part: 'relay',
         hit,
-        damage: Math.min(this.target.hp, damage),
+        victim: victim.side,
+        damage: Math.min(victim.hp, damage),
         text: kind + (damage ? '连击！' : '弹开了'),
         slip: '',
         fall: '',
@@ -438,14 +474,20 @@ export class Flight {
       }
       if (this.result && !this.settled) {
         this.settled = true
-        if (this.result.damage && this.target.shield) {
-          Object.assign(this.result, { blocked: true, damage: 0, slip: '', text: '护盾挡住了！' })
-        }
-        if (this.result.damage && this.target.painted) {
-          this.result.detonated = true
-          this.result.extra = Math.min(18, this.target.hp - this.result.damage)
-          this.result.damage += this.result.extra
-          this.result.text = '颜料引爆！'
+        for (const hit of [this.result, ...(this.result.others || [])]) {
+          const victim = this.opponents.find((o) => o.side === hit.victim)
+          if (hit.damage && victim.shield)
+            Object.assign(hit, { blocked: true, damage: 0, slip: '', text: '护盾挡住了！' })
+          if (hit.damage && victim.painted) {
+            hit.detonated = true
+            hit.extra = Math.min(18, victim.hp - hit.damage)
+            hit.damage += hit.extra
+            hit.text = '颜料引爆！'
+          }
+          if (hit === this.result) {
+            this.target = victim
+            this.rulers = this.racks.get(victim)
+          }
         }
         if (this.result.slip) this.release()
         // Soft rubber loses most of its energy on impact.
@@ -480,7 +522,8 @@ export function launch(g, power, enable = true, random = Math.random) {
   let r
   for (let i = 0; i < 115 && !r; i++) r = probe.tick(0.05)
   if (!r || r.part === 'cover' || r.part === 'gap') return f
-  const heavy = !!r.rescued || !!r.lost || !!r.fall || r.damage >= HEAVY || r.damage >= target(g).hp
+  f.target = probe.target
+  const heavy = !!r.rescued || !!r.lost || !!r.fall || r.damage >= HEAVY || r.damage >= probe.target.hp
   const chance = heavy
     ? 1
     : r.part === 'relay' && r.damage

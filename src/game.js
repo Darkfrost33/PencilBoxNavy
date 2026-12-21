@@ -76,14 +76,31 @@ export const clamp = (x, l, h) => Math.max(l, Math.min(h, x))
 // Boat stats measure one 10-point segment in millimetres and degrees.
 export const mobility = (b) => ({ move: Math.round(b.speed * 50) + ' mm', turn: Math.round(b.turn) + '°' })
 export const active = (g) => g.boats[g.turn]
-export const target = (g) => g.boats[1 - g.turn]
-export const isCPU = (g) => g.turn === 1 && g.cpu
+export const sides = ['蓝方', '红方', '绿方', '紫方']
+export const rivals = (g) => g.boats.filter((b) => b.hp > 0 && b.side !== g.turn)
+export const target = (g) => (g.boats.length === 2 ? g.boats[1 - g.turn] : g.boats[g.foe])
+export const isCPU = (g) => g.turn !== 0 && g.cpu
+export const ended = (g) => g.boats.filter((b) => b.hp > 0).length <= 1 || (g.cpu && !g.boats[0].hp)
+// This is the CPU's intended opponent, never a lock on the projectile.
+function pickRival(g) {
+  const b = active(g)
+  const rank = (t) =>
+    Math.hypot(t.x - b.x, t.z - b.z) +
+    4.2 * Math.abs(bearing(b, t, b.guns[g.gun])) +
+    (3 * t.hp) / t.max +
+    (t.side === g.lastHit ? 5 : 0)
+  g.foe = rivals(g).sort((a, c) => rank(a) - rank(c))[0]?.side
+}
+function station(count, i) {
+  if (count === 2) return { x: i ? 7.92 : -7.92, z: i ? -3.28 : 2.87, angle: (i ? 205 : 25) * RAD }
+  if (count === 3) return { x: i ? 8.65 : -8.65, z: [0, -4.25, 4.25][i], angle: [0, 195, 165][i] * RAD }
+  const right = i === 1 || i === 3
+  return { x: right ? 8.65 : -8.65, z: i === 0 || i === 3 ? 4.25 : -4.25, angle: right ? Math.PI : 0 }
+}
 export function createMatch(types = [0, 1], cpu = true, pilots = [0, 1], ammo = [0, 0], map = 0) {
   const boats = types.map((t, i) => ({
     ...outfit(FLEET[t], i, pilots[i], ammo[i]),
-    x: i ? 7.92 : -7.92,
-    z: i ? -3.28 : 2.87,
-    angle: (i ? 205 : 25) * RAD,
+    ...station(types.length, i),
   }))
   return prepareTurn(setupGround({ boats, map, turn: 0, cpu, round: 1, ap: AP, gun: 0, phase: 'aim' }))
 }
@@ -107,6 +124,7 @@ export function orbitMove(g) {
 }
 export function prepareTurn(g) {
   const b = active(g)
+  pickRival(g)
   g.start = { x: b.x, z: b.z, angle: b.angle }
   g.supply = null
   b.sprinted = false
@@ -130,7 +148,7 @@ export function prepareTurn(g) {
     }
     return g
   }
-  const sign = b.side ? -1 : 1
+  const sign = b.x > 0 ? -1 : 1
   const away = b.z > 2 ? -1 : 1
   // Prefer open water beside the case. Keep a reachable fallback in tight lanes.
   let best = -Infinity
@@ -194,7 +212,13 @@ export function commitPosition(g) {
 // Keep physical slots stable. The surviving starboard gun can be the first shot.
 export const workingGuns = (b) => b.guns.map((_, j) => j).filter((j) => !b.disabled?.includes(j))
 export function applyImpact(g, result) {
-  const t = target(g)
+  if (result.victim !== undefined) g.foe = result.victim
+  if (result.damage || result.lost) g.lastHit = g.foe
+  applyContact(g, result, true)
+  for (const extra of result.others || []) applyContact(g, extra, false)
+}
+function applyContact(g, result, primary) {
+  const t = g.boats[result.victim] || target(g)
   if (result.blocked) t.shield = false
   if (result.lost) t.disabled.push(result.index)
   t.hp -= result.damage
@@ -208,7 +232,7 @@ export function applyImpact(g, result) {
     t.spent = true
     effect(t, '尺子已救回')
   }
-  if (b.perk.skill === 'spring') {
+  if (primary && b.perk.skill === 'spring') {
     Object.assign(b, springStep(b, g.gun))
     if (b.springCount) effect(b, '增伤 ' + 15 * b.springCount + '%')
   }
@@ -228,14 +252,17 @@ export function applyImpact(g, result) {
   }
   if (direct && b.perk.skill === 'detention') {
     t.detained = true
-    effect(b, '下回合不能调尺')
+    if (b.boss?.id === 'stay') t.punished = true
+    effect(b, t.punished ? '留堂 · 禁调尺，体力 −20' : '下回合不能调尺')
   }
-  if (result.damage && b.perk.skill === 'paint') {
-    t.painted = !t.painted
+  if (result.damage && (b.perk.skill === 'paint' || result.detonated)) {
+    t.painted = !result.detonated && !t.painted
     result.inked = t.painted
-    effect(b, t.painted ? '下次命中 +18' : '引爆！')
+    if (b.perk.skill === 'paint') effect(b, t.painted ? '下次命中 +18' : '引爆！')
   }
   if (
+    primary &&
+    !result.others?.length &&
     !b.spent &&
     b.perk.skill === 'review' &&
     !result.damage &&
@@ -248,6 +275,18 @@ export function applyImpact(g, result) {
     b.shield = true
     effect(b, '获得护盾')
   }
+  if (result.damage && t.boss?.id === 'spare' && !t.bossUsed && t.hp <= t.max / 2) {
+    t.bossUsed = true
+    t.shield = true
+    result.heal = Math.min(25, t.max - t.hp)
+    t.hp += result.heal
+    result.events ??= []
+    result.events.push({
+      side: t.side,
+      skill: 'spare',
+      text: '备用零件 · 耐久 +' + result.heal + '，护盾 +1',
+    })
+  }
   if (result.damage && t.perk.skill === 'snack' && !t.spent && t.hp <= t.max / 2) {
     const heal = Math.min(25, t.max - t.hp)
     t.hp += heal
@@ -257,20 +296,25 @@ export function applyImpact(g, result) {
   }
 }
 export function finishShot(g) {
-  if (target(g).hp <= 0) {
+  if (ended(g)) {
     g.phase = 'over'
     return
   }
   const next = workingGuns(active(g)).find((j) => j > g.gun)
   g.followUp = next !== undefined
-  if (g.followUp) g.gun = next
-  else {
+  if (g.followUp) {
+    g.gun = next
+    pickRival(g)
+  } else {
     active(g).detained = false
     active(g).stuck = false
-    g.turn = 1 - g.turn
+    active(g).punished = false
+    do {
+      g.turn = (g.turn + 1) % g.boats.length
+      if (!g.turn) g.round++
+    } while (!active(g).hp)
     g.gun = workingGuns(active(g))[0]
-    if (!g.turn) g.round++
-    g.ap = AP - (active(g).stuck ? 20 : 0)
+    g.ap = AP - (active(g).stuck || active(g).punished ? 20 : 0)
   }
   g.phase = 'aim'
   if (!g.followUp) prepareTurn(g)
@@ -369,14 +413,15 @@ export function propose(g, mode, { dx = 0, dz = 0, angle = 0, gun = g.gun, value
   cost = Math.max(0, Math.ceil(effort * AP_UNIT - 1e-7))
   if (!issue && cost > g.ap) issue = '体力不足'
   if (!issue) {
-    if (mode === 'ruler') issue = legal(pose, target(g), mapFor(g))
+    const others = rivals(g)
+    if (mode === 'ruler') issue = legal(pose, others, mapFor(g), g.props)
     else {
       // Sample the path too, so a quick drag cannot jump through the other boat.
       const steps = Math.max(1, Math.ceil(effort * 20))
       const probe = { ...b }
       for (let i = 1; i <= steps && !issue; i++) {
         for (const key of ['x', 'z', 'angle']) probe[key] = b[key] + ((pose[key] - b[key]) * i) / steps
-        issue = legal(seatBoat(probe, mapFor(g)), target(g), mapFor(g), g.props)
+        issue = legal(seatBoat(probe, mapFor(g)), others, mapFor(g), g.props)
       }
     }
   }
@@ -474,7 +519,10 @@ export function legal(b, other, ground = { blocks: [] }, props = ground.props ||
   // above loose pieces. A fired obstacle stops blocking the next move.
   for (const prop of props)
     if (!prop.spent && intersect(b, { ...prop, angle: Math.PI / 2 })) return '先打飞星标文具'
-  if (rects.some((r) => rectangles(other).some((o) => intersect(r, o)))) return '两船靠得太近'
+  for (const boat of Array.isArray(other) ? other : [other]) {
+    const occupied = rectangles(boat)
+    if (rects.some((r) => occupied.some((o) => intersect(r, o)))) return '两船靠得太近'
+  }
   return ''
 }
 export function snapshot(g) {
@@ -512,7 +560,9 @@ export function velocity(power, b, j = 0) {
   return { flat: flat * Math.cos(a) - up * Math.sin(a), up: up * Math.cos(a) + flat * Math.sin(a) }
 }
 export function distance(g) {
-  return Math.hypot(g.boats[0].x - g.boats[1].x, g.boats[0].z - g.boats[1].z)
+  const a = active(g),
+    b = target(g)
+  return Math.hypot(a.x - b.x, a.z - b.z)
 }
 export function rangeClass(d) {
   return d < 10 ? '近距' : d < 15 ? '中距' : '远距'

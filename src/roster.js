@@ -82,7 +82,7 @@ export const CLASS = [
   },
   {
     name: '周老师',
-    role: '科学老师',
+    role: '班主任',
     trait: '弹簧实验',
     desc: '长短尺交替开炮，每次增伤 15%，最多三层',
     skill: 'spring',

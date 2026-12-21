@@ -32,7 +32,22 @@ const chapters = [
     ],
   },
 ]
-// Each classmate is faced once, followed by the two teachers.
+// Extra classmates join the free-for-all. Only the stage's featured skill is awarded.
+const challengers = {
+  4: [[4, 2, 0]],
+  6: [[9, 0, 4]],
+  8: [
+    [6, 0, 4],
+    [2, 2, 3],
+  ],
+}
+export const bosses = {
+  10: { id: 'spare', name: '备用零件', bonus: 35, desc: '首次降至半血且未沉没，回复 25 点并获得护盾' },
+  11: { id: 'stay', name: '强制留堂', bonus: 50, desc: '自带护盾，直击后额外扣除对手下回合 20 点体力' },
+}
+export const contest = (g) =>
+  g.boats[1].boss ? '首领战' : g.boats.length === 4 ? '四方混战' : g.boats.length === 3 ? '三方混战' : ''
+
 export const ROUTE = [
   // pilot, hull, eraser, battlefield, opening distance from centre, two lanes, two headings
   [9, 2, 0, 0, 8.65, 3.43, 0, 0, 180],
@@ -121,7 +136,8 @@ export function graduate(s, g) {
     !validSeason(s) ||
     g.phase !== 'over' ||
     g.turn !== 0 ||
-    g.boats[1].hp > 0 ||
+    g.boats.some((b, i) => i > 0 && b.hp > 0) ||
+    !g.boats[0].hp ||
     g.stage !== s.cleared ||
     g.stage >= ROUTE.length
   )
@@ -131,12 +147,21 @@ export function graduate(s, g) {
 }
 export function schoolMatch(s, stage = s.cleared) {
   const rival = ROUTE[stage]
-  const g = createMatch([s.hull, rival.hull], true, [HERO, rival.pilot], [s.ammo, rival.ammo], rival.map)
+  const seats = [[HERO, s.hull, s.ammo], [rival.pilot, rival.hull, rival.ammo], ...(challengers[stage] || [])]
+  const column = (i) => seats.map((c) => c[i])
+  const g = createMatch(column(1), true, column(0), column(2), rival.map)
   g.stage = stage
   if (chapters[stage]) g.ground = layout(rival.map, chapters[stage])
   const [hero, foe] = g.boats
-  Object.assign(hero, { x: -rival.span, z: rival.left, angle: rival.bearing * RAD })
-  Object.assign(foe, { x: rival.span, z: rival.right, angle: rival.enemy * RAD })
+  if (g.boats.length === 2) {
+    Object.assign(hero, { x: -rival.span, z: rival.left, angle: rival.bearing * RAD })
+    Object.assign(foe, { x: rival.span, z: rival.right, angle: rival.enemy * RAD })
+  }
+  if (bosses[stage]) {
+    foe.boss = bosses[stage]
+    foe.hp += foe.boss.bonus
+    if (foe.boss.id === 'stay') foe.shield = true
+  }
   if (g.ground?.long) hero.extensions.fill(0.94)
   const [life, hit, movement, turn] = s.levels
   const perk = (hero.perk = { ...CLASS[s.trait], name: '小船长', role: '挑战者' })
