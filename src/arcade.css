@@ -1135,3 +1135,146 @@ svg.miniMap {
 #supply i::before {
   inset: 14%;
 }
+.homeLinks {
+  display: flex;
+  width: 100%;
+  gap: 0.12em;
+}
+.homeLinks #rules,
+.homeLinks #train {
+  width: auto;
+  flex: 1;
+  font-size: clamp(13px, 0.187em, 22px);
+  justify-content: center;
+  padding: 0 0 0.14em;
+  white-space: nowrap;
+}
+#train {
+  color: #215568;
+  background: #ffdf79;
+}
+#panel.lessons {
+  width: min(92vw, 485px);
+}
+#panel.lessons [data-lesson] {
+  display: grid;
+  justify-content: stretch;
+  grid-template-columns: 2.4em 1fr 3.2em 1.4em;
+  align-items: center;
+  text-align: left;
+  padding-inline: 0.85em;
+}
+.lessons small {
+  color: #98652f;
+  font-size: 0.82em;
+}
+.lessons em {
+  color: #117563;
+  font-size: 1.37em;
+  text-align: center;
+}
+.lessons b {
+  color: #2079bf;
+  font-weight: 900;
+}
+.practice :is(#labels, #ammo, #rig, .energy, .divider, .number) {
+  display: none;
+}
+.practice .dock {
+  width: auto;
+  display: flex;
+  gap: 1em;
+}
+.practice #controls .trigger {
+  width: auto;
+}
+#coach,
+#coachPoint,
+#harbor {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+}
+#coach {
+  bottom: calc(108px + 3vh);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.85em;
+  background: #fff3d1;
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  padding: 6px 15px 6px 7px;
+  border-radius: 13px;
+  box-shadow: 0 3px var(--ink);
+  font-size: clamp(13px, 1.48vw, 20px);
+  width: max-content;
+  max-width: 95vw;
+}
+#coach b {
+  background: #1b7065;
+  color: #fff7df;
+  border-radius: 7px;
+  padding: 0.28em 0.65em;
+  white-space: nowrap;
+}
+#game:has(#notice.show) #coach,
+.practice:has(#fire.charging) #coach {
+  visibility: hidden;
+}
+#harbor,
+#coachPoint {
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #19304799;
+}
+#harbor {
+  background: #14836fbd;
+  color: white;
+  border: 3px dashed #d4ff98;
+  font-size: clamp(12px, 1.6vw, 20px);
+  width: 4.4em;
+  height: 3.25em;
+}
+#coachPoint {
+  width: clamp(30px, 3.2vw, 54px);
+  aspect-ratio: 1;
+  border: 4px solid #fff9b7;
+  background: #ffbf2140;
+}
+#coachPoint:after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  border: 2px solid #ffbd29;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #coachPoint:after {
+    animation: pingPoint 1.4s infinite;
+  }
+}
+@keyframes pingPoint {
+  from {
+    scale: 0.72;
+  }
+  to {
+    scale: 1.38;
+    opacity: 0;
+  }
+}
+@media (max-height: 540px) {
+  #coach {
+    bottom: 80px;
+    padding: 4px 8px 4px 4px;
+  }
+}
+@media (max-width: 600px) {
+  #coach {
+    bottom: 122px;
+    gap: 0.42em;
+  }
+}

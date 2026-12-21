@@ -802,6 +802,10 @@ export class Board {
         u = k * k * (3 - 2 * k)
       const display = { ...pose }
       for (const key of ['x', 'z', 'angle']) display[key] = from[key] + u * (pose[key] - from[key])
+      if (this.voyage.orbit) {
+        display.x = g.boats[0].x - 14.6 * Math.cos(display.angle)
+        display.z = g.boats[0].z + 14.6 * Math.sin(display.angle)
+      }
       seatBoat(display, mapFor(g))
       g = { ...g, boats: g.boats.map((b, i) => (side === i ? display : b)) }
     }
@@ -840,6 +844,7 @@ export class Board {
           ),
       )
     }
+    if (g.lesson?.index === 0) visibleH *= 1.19
     if (!portrait && h <= 560) visibleH *= 1.065
     if (this.home) {
       focus.set(0, 0.56, 0)

@@ -1,3 +1,4 @@
+import { practice, lessons, ready, lessonShot, lessonUI, stamps } from './training.js'
 import { cpuPlan, cpuArc } from './tactics.js'
 import { MAPS, mapFor, wind } from './grounds.js'
 import { ROUTE, rookie, readSeason, schoolMatch, graduate, saveSeason } from './season.js'
@@ -41,6 +42,7 @@ const campaign = readSeason()
 let run = campaign,
   testing = false,
   adjusting = false
+let training = null
 let stage = null,
   ground = 0,
   reward = false,
@@ -106,11 +108,14 @@ function reset(home = false) {
   if (home) stage = null
   reward = false
   board.home = home
-  g = home
-    ? createMatch()
-    : stage !== null
-      ? schoolMatch(run, stage)
-      : createMatch(config, cpu, pilots, ammo, ground)
+  g =
+    training !== null
+      ? practice(training)
+      : home
+        ? createMatch()
+        : stage !== null
+          ? schoolMatch(run, stage)
+          : createMatch(config, cpu, pilots, ammo, ground)
   if (home || (testing && stage === null)) g.supply = null
   if (home) {
     Object.assign(g.boats[0], { x: 1.45, z: 3.68, angle: 0.46 })
@@ -120,6 +125,7 @@ function reset(home = false) {
     board.high = 0
     ids.view.querySelector('span').textContent = '俯视'
   }
+  ids.game.classList.toggle('practice', !!g.lesson)
   board.reset(g)
   controls.reset()
   labels.forEach((o, i) => {
@@ -143,7 +149,11 @@ function reset(home = false) {
   ids.home.hidden = !home
   menu = home ? 'home' : 'intro'
   ids.game.inert = true
-  if (!home && !(testing && stage === null)) {
+  if (g.lesson) {
+    resume()
+    audio.unlock()
+    audio.play('opening')
+  } else if (!home && !(testing && stage === null)) {
     ids.intro.innerHTML = opening(g)
     ids.intro.hidden = false
     audio.unlock()
@@ -152,13 +162,20 @@ function reset(home = false) {
   }
 }
 function goHome() {
+  training = null
   testing = false
   run = campaign
   reset(true)
 }
 function rigLocked() {
   return (
-    !!(menu && menu !== 'intro') || controls.pointer || board.voyage || held || isCPU(g) || g.phase !== 'aim'
+    !!g.lesson ||
+    !!(menu && menu !== 'intro') ||
+    controls.pointer ||
+    board.voyage ||
+    held ||
+    isCPU(g) ||
+    g.phase !== 'aim'
   )
 }
 ids.arc.onpointerdown = () => {
@@ -184,7 +201,7 @@ function updateGear() {
   const b = active(g),
     j = g.gun,
     idx = b.loads[j]
-  ids.arc.disabled = g.phase !== 'aim' || isCPU(g) || !!board.voyage
+  ids.arc.disabled = !!g.lesson || g.phase !== 'aim' || isCPU(g) || !!board.voyage
   const shim = b.shims[j]
   const arm = lever(b, j)
   const v = velocity(0.65, b, j)
@@ -224,7 +241,7 @@ function refresh() {
     side +
     (g.bonus ? '补射' : action) +
     (b.disabled.length ? ' 单炮' : b.guns.length > 1 ? ' ' + (g.gun + 1) + '/2' : '')
-  fire.disabled = !!board.voyage || robot || !['aim', 'charge'].includes(g.phase)
+  fire.disabled = !ready(g) || !!board.voyage || robot || !['aim', 'charge'].includes(g.phase)
   fire.classList.toggle('charging', g.phase === 'charge' && !robot)
   fire.querySelector('strong').textContent = board.voyage
     ? board.voyage.mode === 'aim'
@@ -237,6 +254,11 @@ function refresh() {
         : g.phase === 'aim'
           ? '按住蓄力'
           : '发射中'
+  if (g.lesson) {
+    ids.turnText.textContent = g.lesson.title
+    ids.round.textContent = String(g.lesson.step + 1).padStart(2, '0')
+    if (!ready(g)) fire.querySelector('strong').textContent = '请先' + g.lesson.verb
+  }
   updateGear()
   controls?.sync()
   updateRange()
@@ -351,7 +373,7 @@ function shoot(p) {
 function down(source) {
   audio.unlock()
   if (menu || held || isCPU(g) || g.phase !== 'aim') return
-  if (controls.pointer || board.voyage || adjusting) return
+  if (controls.pointer || board.voyage || adjusting || !ready(g)) return
   held = { source }
   startCharge()
 }
@@ -453,6 +475,14 @@ function aiStep(dt) {
 }
 function onImpact(result) {
   hit = true
+  if (g.lesson) {
+    result.scoreSide = -1
+    burst.className = result.damage ? 'strong' : 'miss'
+    burst.textContent = result.damage ? '命中！' : '落点'
+    burst.hidden = false
+    if (result.damage) audio.play('ping')
+    return
+  }
   result.scoreSide = g.turn === 0 ? -1 : 1
   const t = target(g)
   if (result.damage) {
@@ -529,6 +559,22 @@ function onEnd() {
     openConsole()
     return
   }
+  if (g.lesson) {
+    const outcome = lessonShot(g, flight.result)
+    flight = null
+    hit = false
+    burst.hidden = true
+    controls.reset()
+    dirty = true
+    board.shadows()
+    if (outcome.travel) board.travel(outcome.travel)
+    refresh()
+    if (outcome.done) {
+      audio.play('win')
+      show('passed')
+    }
+    return
+  }
   finishShot(g)
   healthTween = null
   controls.reset()
@@ -583,7 +629,7 @@ function loop() {
       kick = Math.min(1, elapsed / 0.085) ** 2
       if (elapsed >= 0.085) {
         g.phase = 'flight'
-        flight = launch(g, force, closeups)
+        flight = launch(g, force, closeups && !g.lesson)
         if (flight.pierce) announce('全垒打 · 穿过掩体！', 1.5)
       }
       board.shadows()
@@ -664,6 +710,7 @@ function loop() {
   currentTime = stamp
   const anchors = board.frame(g, dt, age, flight, kick, impact)
   positionLabels(anchors)
+  lessonUI(g, ids, board)
   const drop = ids.supply
   drop.hidden = !g.supply || !!board.home || !!g.followUp || !['aim', 'charge'].includes(g.phase)
   if (!drop.hidden) {
@@ -682,7 +729,7 @@ function loop() {
 
 // Battles are only replaced after the user starts a match in the selection screen.
 function resume() {
-  if (menu === 'intro')
+  if (menu === 'intro' && !g.lesson)
     announce(g.map ? mapFor(g).name + ' · ' + mapFor(g).hint : '拖船进圈拿护盾 · 点桌面转向', 2.75)
   menu = ''
   dialogBack = ''
@@ -706,6 +753,12 @@ function back() {
   if (dialogBack === 'home') goHome()
   else if (dialogBack) show(dialogBack)
   else resume()
+}
+function startLesson(i) {
+  stage = null
+  training = i
+  cpu = testing = false
+  reset()
 }
 function show(kind, origin = '', mode = cpu) {
   cancelInput()
@@ -760,6 +813,52 @@ function show(kind, origin = '', mode = cpu) {
     }
     panel.append(btn)
   }
+  if (kind === 'training') {
+    panel.className = 'lessons'
+    panel.innerHTML = '<h2 id="panelTitle">新手出航</h2>'
+    const earned = stamps()
+    lessons.forEach((l, i) => {
+      action('', () => startLesson(i))
+      const btn = panel.lastElementChild
+      btn.dataset.lesson = i
+      btn.innerHTML =
+        '<b>0' +
+        (i + 1) +
+        '</b><span>' +
+        l.title +
+        '</span><small>' +
+        l.verb +
+        '</small><em>' +
+        (earned & (1 << i) ? '✓' : '›') +
+        '</em>'
+    })
+    action('返回主菜单', goHome)
+    return
+  }
+  if (kind === 'passed') {
+    const last = training === lessons.length - 1
+    panel.innerHTML = '<h2 id="panelTitle">' + g.lesson.title + ' · 通过！</h2>'
+    panel.insertAdjacentHTML(
+      'beforeend',
+      '<div class="reward">★　' +
+        ['学会移动，驶离码头', '掌握力度，命中靶船', '两次转向，跟上靶船', '收尺远射，伸尺近打'][training] +
+        '</div>',
+    )
+    if (last)
+      action(
+        '进入单人闯关',
+        () => {
+          goHome()
+          show('club', 'home')
+        },
+        true,
+      )
+    else action('下一课 · ' + lessons[training + 1].verb, () => startLesson(training + 1), true)
+    action('再练一次', reset)
+    action('选择课程', () => show('training', 'home'))
+    action('返回主菜单', goHome)
+    return
+  }
   if (kind === 'help') {
     panel.insertAdjacentHTML('beforeend', rules)
     action('知道了', back, true)
@@ -791,12 +890,19 @@ function show(kind, origin = '', mode = cpu) {
       '<p class="summary">第 ' +
         g.round +
         ' 回合　·　' +
-        (stage !== null ? '第 ' + (stage + 1) + ' 关' : cpu ? '人机对战' : '同屏双人') +
+        (g.lesson
+          ? g.lesson.title
+          : stage !== null
+            ? '第 ' + (stage + 1) + ' 关'
+            : cpu
+              ? '人机对战'
+              : '同屏双人') +
         '　·　' +
         sides[g.turn] +
         '行动</p>',
     )
-    action('继续对战', resume, true)
+    action(g.lesson ? '继续练习' : '继续对战', resume, true)
+    if (g.lesson) action('选择课程', () => show('training', 'home'))
 
     action('游戏规则', () => show('help', 'pause'))
     if (!reduce) {
@@ -952,6 +1058,7 @@ ids.intro.onclick = resume
 ids.arcade.onclick = () => show('club', 'home')
 ids.solo.onclick = () => show('setup', 'home', true)
 ids.duo.onclick = () => show('setup', 'home', false)
+ids.train.onclick = () => show('training', 'home')
 ids.rules.onclick = () => show('help', 'home')
 
 ids.help.onclick = () => show('help')
@@ -971,7 +1078,7 @@ ids.homeSound.onclick = ids.sound.onclick = () => {
   ids.homeSound.ariaLabel = ids.sound.ariaLabel = audio.enabled ? '关闭声音' : '开启声音'
 }
 overlay.onclick = (e) => {
-  if (e.target === overlay && menu !== 'over') back()
+  if (e.target === overlay && menu !== 'over' && menu !== 'passed') back()
 }
 try {
   board = new Board(sea)

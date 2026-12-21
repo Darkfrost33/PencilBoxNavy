@@ -251,6 +251,33 @@ export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
       flag.rotation.y = wind(g) > 0 ? 0 : Math.PI
     }
   }
+  function pier(p, { w, d, h }) {
+    const axis = group(p)
+    if (w > d) axis.rotation.y = Math.PI / 2
+    const len = Math.max(w, d)
+    const n = Math.ceil(len / 2.6)
+    for (let i = 0; i < n; i++) {
+      const node = group(axis, 0, 0, len * ((i + 0.5) / n - 0.5))
+      box(node, 1.24, h, len / n - 0.04, 0x21556c, 0, h / 2, 0, 0.07)
+      box(node, 1.25, 0.35, len / n - 0.013, 0xf1b23b, 0, 0.63, 0, 0.04)
+      box(node, 1.12, 0.042, len / n - 0.14, 0xfff1be, 0, h, 0)
+      for (const k of [-1, 1]) {
+        rod(
+          node,
+          0.158,
+          0.18,
+          len / n - 0.44,
+          k > 0 ? 0xf39b82 : 0xfbf5e8,
+          k * 0.23,
+          h + 0.16,
+          0,
+          12,
+        ).rotation.x = Math.PI / 2
+      }
+      rod(node, 0.22, 0.26, 0.26, 0x3b4c50, 0, h + 0.1, len / (2 * n) - 0.19)
+      rod(node, 0.24, 0.24, 0.08, 0xffbc32, 0, h + 0.23, len / (2 * n) - 0.19)
+    }
+  }
   function crossing({ half, length, h }) {
     box(stage, length, h, 2 * half, 0xffbd36, 0, h / 2, 0, 0.08)
     for (let j = -1; j <= 1; j++) {
@@ -338,7 +365,8 @@ export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
       else if (b.kind === 'board') {
         parent.rotation.y = Math.PI / 2
         blackboard(parent, { ...b, d: b.w })
-      } else if (b.kind === 'fan') spin = pinwheel(parent)
+      } else if (b.kind === 'dock') pier(parent, b)
+      else if (b.kind === 'fan') spin = pinwheel(parent)
       else goal(parent, b)
     }
     const pieces = props.map(loose)
