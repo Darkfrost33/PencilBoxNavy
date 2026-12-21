@@ -1829,3 +1829,12 @@ svg.miniMap {
     padding-top: 0.6em;
   }
 }
+#game .label:has(.skillPop:not([hidden])) {
+  z-index: 2;
+}
+#traits section p {
+  text-wrap: pretty;
+}
+#traits section em:empty {
+  display: none;
+}
