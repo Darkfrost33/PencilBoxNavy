@@ -74,7 +74,12 @@ export class Duel {
     this.serial = 0
   }
   receive(m) {
-    if (!m || !['act', 'undo', 'fire', 'state'].includes(m.type) || this.queue.length >= 160)
+    if (
+      !m ||
+      !['act', 'undo', 'fire', 'state'].includes(m.type) ||
+      (m.type === 'state' && !this.side) ||
+      this.queue.length >= 160
+    )
       return this.fail()
     this.queue.push(m)
   }
@@ -240,7 +245,7 @@ export function lobby(panel, board, start, leave) {
     )
   }
   function launch() {
-    if (!local || !other || duel) return
+    if (closed || !local || !other || duel) return
     const crew = side ? [other, local] : [local, other]
     const setup = {
       cpu: false,
@@ -253,7 +258,7 @@ export function lobby(panel, board, start, leave) {
     start(setup, duel)
   }
   function gear() {
-    if (connected) return
+    if (closed || connected) return
     connected = true
     clearTimeout(timer)
     const initial = roster(false)
@@ -298,8 +303,9 @@ export function lobby(panel, board, start, leave) {
       return
     }
     channel = c
+    if (!side) timer = setTimeout(() => fail('好友未能建立连接，请换一个网络后重试。'), 24000)
     c.on('open', () => {
-      if (!closed && !side) {
+      if (!closed && !side && c === channel) {
         send({ type: 'welcome' })
         gear()
       }
@@ -323,6 +329,7 @@ export function lobby(panel, board, start, leave) {
     })
   }
   function connect(seat, id) {
+    if (!/^[0-9]{6}$/.test(id)) return fail('请填写六位数字房间号。')
     side = seat
     number = id
     waiting(side ? '正在加入房间' : '正在创建房间', '正在连接…')

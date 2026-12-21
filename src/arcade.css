@@ -1213,6 +1213,7 @@ svg.miniMap {
   color: #b63424;
 }
 .room .paper {
+  margin-inline: auto;
   font-size: 1em;
   padding: 0.52em 1.1em;
   white-space: nowrap;
@@ -1221,6 +1222,8 @@ svg.miniMap {
   margin: 0;
 }
 .room .divider {
+  border: 0;
+  height: auto;
   margin: 1.3em 0 0.85em;
   color: #947251;
   display: flex;

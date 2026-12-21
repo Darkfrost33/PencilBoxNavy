@@ -819,7 +819,10 @@ function show(kind, origin = '', mode = cpu) {
           reason &&
           duel &&
           (g.phase === 'over' ||
-            (duel.side && duel.queue.some((m) => m.type === 'state' && m.boats?.some((b) => b.hp === 0))))
+            (duel.side &&
+              duel.queue.some(
+                (m) => m.type === 'state' && Array.isArray(m.boats) && m.boats.some((b) => b?.hp === 0),
+              )))
         )
           return
         goHome()
