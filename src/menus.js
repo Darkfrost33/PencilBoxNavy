@@ -240,7 +240,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
       }
     }
     el('#previousStep span').textContent =
-      step > first || (seat === null && side && !pending.cpu) ? '上一步' : '返回'
+      step > first || (seat === null && side && !pending.cpu) ? '上一步' : seat !== null ? '退出房间' : '返回'
     el('#reuse').hidden = !saved || step !== 0 || warn
     if (saved) el('#reuse').title = steps.map(({ key, list }) => list[saved[key][side]].name).join(' · ')
     el('#replaceNote').hidden = !warn || !final

@@ -1680,6 +1680,7 @@ svg.miniMap {
   width: max-content;
   line-height: 1.4;
 }
+#leaveRoom,
 #traits {
   width: min(390px, 92vw);
   margin: auto;
@@ -1697,6 +1698,37 @@ svg.miniMap {
 }
 #traits::backdrop {
   background: #101c3252;
+}
+#leaveRoom::backdrop {
+  background: #101c328a;
+}
+#leaveRoom form {
+  padding: 1.6em 1.4em;
+  background: repeating-linear-gradient(transparent 0 27px, #7899a818 27px 28px);
+  border-top: 7px solid #f6b734;
+}
+#leaveTitle {
+  font-size: 1.35em;
+}
+#leaveRoom p {
+  margin: 0.6em 0 1.35em;
+  line-height: 1.5;
+  color: #6b4c38;
+}
+#leaveRoom footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85em;
+}
+#panel #leaveRoom footer button {
+  margin: 0;
+  height: 2.75em;
+  padding: 0 0.4em 0.15em;
+  font-size: 1em;
+}
+#leaveRoom button:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
 }
 #traits article {
   padding: 1.4em 1.35em 1em;

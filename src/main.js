@@ -1050,6 +1050,7 @@ function resume() {
   document.activeElement?.blur()
 }
 function back() {
+  if (menu === 'online') return room.back()
   if (menu === 'club' && panel.classList.contains('assembly')) {
     panel.querySelector('#previousStep').click()
     return

@@ -225,11 +225,40 @@ export function lobby(panel, board, start, leave) {
   const links = new Map(),
     choices = []
   const el = (s) => panel.querySelector(s)
+  function confirmExit() {
+    if (closed || duel || el('#leaveRoom')) return
+    const dialog = document.createElement('dialog')
+    dialog.id = 'leaveRoom'
+    dialog.setAttribute('aria-labelledby', 'leaveTitle')
+    dialog.setAttribute('aria-describedby', 'leaveNote')
+    dialog.innerHTML = `<form method="dialog">
+      <strong id="leaveTitle">确定退出房间？</strong>
+      <p id="leaveNote">${side ? '退出后，本次对局会取消。' : '你是房主，退出后将解散房间。'}</p>
+      <footer>
+        <button class="paper" value="stay" autofocus>留在房间</button>
+        <button class="primary" value="leave">确认退出</button>
+      </footer>
+    </form>`
+    dialog.onclick = (e) => {
+      if (e.target === dialog) dialog.close()
+    }
+    dialog.onclose = () => {
+      if (!dialog.isConnected) return
+      dialog.remove()
+      if (dialog.returnValue === 'leave' && !closed && !duel) leave()
+    }
+    panel.append(dialog)
+    dialog.showModal()
+  }
   function page(html) {
     panel.className = 'room'
     panel.innerHTML =
       '<h2 id="panelTitle">好友联机</h2>' + html + '<button class="paper" id="roomExit">返回主菜单</button>'
-    el('#roomExit').onclick = leave
+    const exit = el('#roomExit')
+    if (connected && !closed) {
+      exit.textContent = '退出房间'
+      exit.onclick = confirmExit
+    } else exit.onclick = () => leave()
   }
   function close() {
     closed = true
@@ -336,7 +365,7 @@ export function lobby(panel, board, start, leave) {
     choose(panel, board, initial, {
       saved,
       seat: side,
-      cancel: leave,
+      cancel: confirmExit,
       start: () => {
         const local = (choices[side] = {
           pilot: initial.pilots[side],
@@ -525,5 +554,9 @@ export function lobby(panel, board, start, leave) {
     }
   }
   home()
-  return { close }
+  function back() {
+    const previous = el('.atlases .clubBack') || el('#previousStep, #roomExit')
+    previous?.click()
+  }
+  return { close, back }
 }
