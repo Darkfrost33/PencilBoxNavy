@@ -112,7 +112,7 @@ function tug(parent, side, { box, rod, mesh }) {
   const steam = layer(boat),
     steamMat = color(0xfffbdf, 0.88)
   for (let i = 0; i < 5; i++) oval(steam, steamMat, 0, 0, 0, 0.1, 0.1, 0.1)
-  return { boat, steam }
+  return { boat, steam, turrets: [] }
 }
 // One fleet per team. Hull proportions, mast, deck and guns remain recognisable
 // from the overhead camera as well as the lower, oblique view.
@@ -148,8 +148,10 @@ function vessel(parent, side, type, tools) {
       block.scale.set(k, 1, k)
     }
   }
+  const turrets = []
   function gun(x, y, z, heading, count, size) {
     const g = layer(boat)
+    if (type === 3) turrets.push(g)
     g.position.set(x, y, z)
     g.rotation.y = heading
     g.scale.setScalar(size)
@@ -250,7 +252,7 @@ function vessel(parent, side, type, tools) {
     bridge(1.84, 1.35, 0.56)
     mast(2.19, 0.53)
   }
-  return { boat, steam }
+  return { boat, steam, turrets }
 }
 function water(parent) {
   const group = layer(parent)
@@ -305,7 +307,8 @@ export function imagination(scene, tools) {
   })
   return (b, voyage, f, time, reduced) => {
     const { group, models, waves, veil } = ships[b.side]
-    const { boat, steam } = models[b.art]
+    const { boat, steam, turrets } = models[b.art]
+    turrets.forEach((mesh, j) => (mesh.visible = !b.disabled.includes(j)))
     group.visible = false
     if (reduced) return false
     const sail = voyage?.side === b.side && voyage.mode === 'move'

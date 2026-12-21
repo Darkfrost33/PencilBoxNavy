@@ -91,7 +91,11 @@ export function prepareTurn(g) {
   const repair = b.hp < b.max && (b.shield || b.lastPickup === 'shield' || b.hp <= b.max * 0.48)
   const sign = b.side ? -1 : 1
   const away = b.z > 2 ? -1 : 1
+  // Prefer open water beside the case. Keep a reachable fallback in tight lanes.
+  let best = -Infinity
   for (const [u, v] of [
+    [1, 0.43 * sign * away],
+    [0.85, 0.58 * sign * away],
     [0.65, 0.8],
     [0.35, 1],
     [-0.55, 0.86],
@@ -107,6 +111,12 @@ export function prepareTurn(g) {
     const a = propose(g, 'move', { dx, dz })
     if (a.issue) continue
     const { x, z } = a.pose
+    const rel = local(b, a.pose)
+    const lateral = rel.x * sign
+    const clear = lateral > b.w * 0.5 + 0.64
+    const score = (clear ? 4 : 0) + (Math.abs(z) < 5 ? 2 : 0) + (u > 0 ? 1 : 0) - Math.max(0, Math.abs(z) - 5)
+    if (score <= best) continue
+    best = score
     g.supply = {
       x,
       z,
@@ -114,7 +124,7 @@ export function prepareTurn(g) {
       kind: repair ? 'repair' : 'shield',
       label: repair ? '修补' : '护盾',
     }
-    break
+    if (best === 7) break
   }
   return g
 }
@@ -169,7 +179,7 @@ export function applyImpact(g, result) {
   }
   if (
     !b.spent &&
-    ((b.perk.skill === 'retry' && !result.damage && !result.blocked && !result.lost) ||
+    ((b.perk.skill === 'retry' && !result.damage && !result.blocked && !result.lost && !result.rescued) ||
       (b.perk.skill === 'spring' && b.extensions[g.gun] >= 0.99 && direct))
   ) {
     b.spent = true

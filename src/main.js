@@ -271,7 +271,13 @@ function refresh() {
     if (healthTween?.index !== i) o.querySelector('.hp em').style.width = (a.hp / a.max) * 100 + '%'
     o.classList.toggle('shielded', !!a.shield)
     o.classList.toggle('painted', !!a.painted && !a.shield)
-    o.title = [a.perk.trait, a.perk.desc, a.spent ? '已使用' : '', a.detained ? '本回合禁止调尺' : '']
+    o.title = [
+      a.shield ? '护盾生效' : '',
+      a.perk.trait,
+      a.perk.desc,
+      a.spent ? '已使用' : '',
+      a.detained ? '本回合禁止调尺' : '',
+    ]
       .filter(Boolean)
       .join(' · ')
     o.classList.toggle('danger', a.hp > 0 && a.hp <= a.max * 0.28)
@@ -715,14 +721,14 @@ function loop() {
   drop.hidden = !g.supply || !!board.home || !!g.followUp || !['aim', 'charge'].includes(g.phase)
   if (!drop.hidden) {
     const p = board.screen(g.supply)
-    const ready = inSupply(g, board.ghost?.pose || active(g))
+    const collecting = !board.ghost?.issue && inSupply(g, board.ghost?.pose || active(g))
     const size = Math.abs(board.screen({ ...g.supply, x: g.supply.x + 1.18 }).x - p.x) * 2
     drop.style.left = p.x + 'px'
     drop.style.top = p.y + 'px'
     drop.style.width = Math.max(40, size) + 'px'
     drop.dataset.kind = g.supply.kind
-    drop.classList.toggle('picked', ready)
-    drop.querySelector('b').textContent = ready ? '开炮领取' : g.supply.label
+    drop.classList.toggle('picked', collecting)
+    drop.querySelector('b').textContent = collecting ? '开炮领取' : g.supply.label
   }
   dirty = false
 }
@@ -730,7 +736,14 @@ function loop() {
 // Battles are only replaced after the user starts a match in the selection screen.
 function resume() {
   if (menu === 'intro' && !g.lesson)
-    announce(g.map ? mapFor(g).name + ' · ' + mapFor(g).hint : '拖船进圈拿护盾 · 点桌面转向', 2.75)
+    announce(
+      g.map
+        ? mapFor(g).name + ' · ' + mapFor(g).hint
+        : g.supply
+          ? '拖船进圈拿护盾 · 点桌面转向'
+          : '拖盒移动 · 推拉尺子 · 点桌面转向',
+      2.75,
+    )
   menu = ''
   dialogBack = ''
   ids.intro.hidden = true
