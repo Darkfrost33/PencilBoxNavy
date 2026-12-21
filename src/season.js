@@ -43,7 +43,7 @@ const challengers = {
 }
 export const bosses = {
   10: { id: 'spare', name: '备用零件', bonus: 35, desc: '首次降至半血且未沉没，回复 25 点并获得护盾' },
-  11: { id: 'stay', name: '强制留堂', bonus: 50, desc: '自带护盾，直击后额外扣除对手下回合 20 点体力' },
+  11: { id: 'stay', name: '强制留堂', bonus: 50, desc: '开场带盾，直击让对手下回合体力减 20' },
 }
 export const contest = (g) =>
   g.boats[1].boss ? '首领战' : g.boats.length === 4 ? '四方混战' : g.boats.length === 3 ? '三方混战' : ''

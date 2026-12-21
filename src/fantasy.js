@@ -312,7 +312,7 @@ export function imagination(scene, tools) {
     if (ships[b.side]) ships[b.side].group.visible = false
     if (reduced) return false
     const sail = voyage?.side === b.side && voyage.mode === 'move'
-    const sinking = f?.sinking && b.side === f.target.side
+    const sinking = f?.sunk?.includes(b.side)
     if (!sail && !sinking) return false
     const { group, models, waves, veil } = (ships[b.side] ??= makeShip(b.side))
     const { boat, steam, turrets } = (models[b.art] ??= vessel(group, b.side, b.art, tools))

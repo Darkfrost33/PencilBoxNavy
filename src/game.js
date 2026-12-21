@@ -93,9 +93,9 @@ function pickRival(g) {
 }
 function station(count, i) {
   if (count === 2) return { x: i ? 7.92 : -7.92, z: i ? -3.28 : 2.87, angle: (i ? 205 : 25) * RAD }
-  if (count === 3) return { x: i ? 8.65 : -8.65, z: [0, -4.25, 4.25][i], angle: [0, 195, 165][i] * RAD }
+  if (count === 3) return { x: i ? 8.65 : -8.65, z: [0, -4.25, 4.25][i], angle: [0, 202, 158][i] * RAD }
   const right = i === 1 || i === 3
-  return { x: right ? 8.65 : -8.65, z: i === 0 || i === 3 ? 4.25 : -4.25, angle: right ? Math.PI : 0 }
+  return { x: right ? 8.65 : -8.65, z: i === 0 || i === 3 ? 4.25 : -4.25, angle: [8, 188, -8, 172][i] * RAD }
 }
 export function createMatch(types = [0, 1], cpu = true, pilots = [0, 1], ammo = [0, 0], map = 0) {
   const boats = types.map((t, i) => ({
@@ -172,7 +172,7 @@ export function prepareTurn(g) {
     if (a.issue) continue
     const { x, z } = a.pose
     const rel = local(b, a.pose)
-    const lateral = rel.x * sign
+    const lateral = -rel.x * lidSide(b)
     const clear = lateral > b.w * 0.5 + 0.64
     const score = (clear ? 4 : 0) + (Math.abs(z) < 5 ? 2 : 0) + (u > 0 ? 1 : 0) - Math.max(0, Math.abs(z) - 5)
     if (score <= best) continue

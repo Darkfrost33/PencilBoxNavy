@@ -151,6 +151,7 @@ export class Flight {
         .setFromEuler(boat.grade, boat.angle - Math.PI / 2, boat.bank, 'YXZ')
         .mult(new Quaternion().setFromEuler(tilt, turn, 0, 'YXZ'))
     }
+    this.campaign = g.stage !== undefined
     this.opponents = rivals(g)
     this.racks = new Map()
     for (const t of this.opponents) {
@@ -474,8 +475,10 @@ export class Flight {
       }
       if (this.result && !this.settled) {
         this.settled = true
-        for (const hit of [this.result, ...(this.result.others || [])]) {
-          const victim = this.opponents.find((o) => o.side === hit.victim)
+        const contacts = [this.result, ...(this.result.others || [])]
+        const boatFor = (hit) => this.opponents.find((o) => o.side === hit.victim)
+        for (const hit of contacts) {
+          const victim = boatFor(hit)
           if (hit.damage && victim.shield)
             Object.assign(hit, { blocked: true, damage: 0, slip: '', text: '护盾挡住了！' })
           if (hit.damage && victim.painted) {
@@ -484,11 +487,20 @@ export class Flight {
             hit.damage += hit.extra
             hit.text = '颜料引爆！'
           }
-          if (hit === this.result) {
-            this.target = victim
-            this.rulers = this.racks.get(victim)
-          }
         }
+        // The camera and large score follow the most important actual impact.
+        // A shield on one target never masks another boat's sinking.
+        if (contacts.length > 1) {
+          const priority = (hit) =>
+            hit.damage +
+            (hit.damage >= boatFor(hit).hp ? (this.campaign && hit.victim === 0 ? 2000 : 1000) : 0)
+          const total = this.result.hits
+          delete this.result.others
+          contacts.sort((a, b) => priority(b) - priority(a))
+          this.result = { ...contacts[0], hits: total, others: contacts.slice(1) }
+        }
+        this.target = boatFor(this.result)
+        this.rulers = this.racks.get(this.target)
         if (this.result.slip) this.release()
         // Soft rubber loses most of its energy on impact.
         for (const ball of this.balls) {

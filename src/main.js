@@ -676,7 +676,7 @@ function aiStep(dt) {
 function onImpact(result) {
   hit = true
   learn(g, result)
-  result.scoreSide = g.turn === 0 ? -1 : 1
+  result.scoreSide = board.screen(g.boats[result.victim]).x > innerWidth / 2 ? -1 : 1
   g.foe = result.victim
   const t = target(g)
   if (result.damage) {
@@ -690,23 +690,24 @@ function onImpact(result) {
   }
   applyImpact(g, result)
   if (result.skill) announce(result.skill, 1.75)
-  for (const event of result.events || []) {
-    const type =
-      event.skill === 'paint'
-        ? 'paint'
-        : event.skill === 'snack'
-          ? 'heal'
-          : event.skill === 'review'
-            ? 'shield'
-            : 'skill'
-    const text =
-      event.skill === 'paint'
-        ? result.detonated
-          ? '颜料引爆 +' + result.extra
-          : '颜料炸弹 · 已附着'
-        : event.text
-    skillPop(event.side, text, type)
-  }
+  for (const contact of [result, ...(result.others || [])])
+    for (const event of contact.events || []) {
+      const type =
+        event.skill === 'paint'
+          ? 'paint'
+          : event.skill === 'snack'
+            ? 'heal'
+            : event.skill === 'review'
+              ? 'shield'
+              : 'skill'
+      const text =
+        event.skill === 'paint'
+          ? contact.detonated
+            ? '颜料引爆 +' + contact.extra
+            : '颜料炸弹 · 已附着'
+          : event.text
+      skillPop(event.side, text, type)
+    }
   if (result.detonated && active(g).perk.skill !== 'paint')
     skillPop(t.side, '颜料引爆 +' + result.extra, 'paint')
   if (result.blocked) skillPop(t.side, '护盾破碎 · 伤害 0', 'shield')
@@ -724,12 +725,19 @@ function onImpact(result) {
   if (result.lost) audio.play('heavy')
   if (t.hp <= 0) {
     flight.sinking = true
+    flight.sunk = [result, ...(result.others || [])]
+      .filter((hit) => !g.boats[hit.victim].hp)
+      .map((hit) => hit.victim)
     flight.sinkAge = 0
     if (!result.fall) audio.play('sink')
   }
   if (result.damage || result.lost || result.others?.some((o) => o.damage)) stats[g.turn].hits++
   const direct = result.part !== 'desk'
-  const title = result.fall ? '一击击沉！' : result.text
+  const title = result.fall
+    ? '一击击沉！'
+    : result.others?.length
+      ? '同时命中 ' + (result.others.length + 1) + ' 艘'
+      : result.text
   burst.className = result.fall
     ? 'critical'
     : result.lost || result.damage >= HEAVY

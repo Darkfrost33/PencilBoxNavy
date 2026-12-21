@@ -309,7 +309,7 @@ function supplies(scene) {
     if (!root.visible) return
     root.position.set(s.x, s.y + 0.017, s.z)
     const b = g.boats[g.turn]
-    const d = Math.min(...g.boats.map((o) => bagClearance(o, s)))
+    const d = Math.min(...g.boats.filter((o) => o.hp > 0).map((o) => bagClearance(o, s)))
     // As the bow arrives, fold the satchel into the buoy. A boat passing
     // beside the pickup leaves the marker floating safely above the deck.
     const fold = clamp((d - 1.09) / 0.58, 0, 1)
@@ -969,7 +969,7 @@ export class Board {
       g = { ...g, boats: g.boats.map((b, i) => (i === side ? pose : b)) }
     }
     const mid = g.boats.map(silhouette)
-    const shown = (i) => g.boats[i].hp > 0 || flight?.result?.victim === i
+    const shown = (i) => g.boats[i].hp > 0 || flight?.sunk?.includes(i)
     const live = mid.filter((_, i) => shown(i))
     const xs = live.map((o) => o.x),
       zs = live.map((o) => o.z)
@@ -1009,6 +1009,21 @@ export class Board {
             (Math.abs(v.x) * 2.19 * h) / w,
             Math.abs(v.y) * Math.max(verticalPadding, v.y > 0 ? 2.81 : 2.98),
           ),
+      )
+    }
+    // Reserve space above the control strip for the whole buoy. Keep the
+    // framing through the shot, even after commitPosition consumes the drop.
+    if (this.turnStart !== g.start) {
+      this.turnStart = g.start
+      this.frameDrop = g.supply
+    }
+    if (this.frameDrop && g.boats.length > 2) {
+      const s = this.frameDrop
+      const v = new T.Vector3(s.x, s.y, s.z).applyMatrix4(cam.matrixWorldInverse)
+      const space = Math.max(h * 0.2, h * 0.5 - (phone ? 147 : flat ? 85 : 123))
+      visibleH = Math.max(
+        visibleH,
+        (dist / -v.z) * h * Math.max(((Math.abs(v.x) + 1.35) * 2.1) / w, (-v.y + 1.1) / space),
       )
     }
     if (g.ground?.exit !== undefined) visibleH *= 1.19
