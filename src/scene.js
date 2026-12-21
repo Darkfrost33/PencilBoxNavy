@@ -1,3 +1,4 @@
+import { effectsForBoat, inkStamp, bagClearance } from './status.js'
 import { mapFor, seatBoat } from './grounds.js'
 import { scenery } from './scenery.js'
 import { imagination, comic } from './fantasy.js'
@@ -302,22 +303,33 @@ function supplies(scene) {
     ).rotation.y = k ? -0.65 : 0.74
   const red = mat('satchelRed', 0xde492e),
     blue = mat(sea, sea)
-  return (g, time) => {
+  return (g, time, inside, moving) => {
     const s = g.supply
     root.visible = !!s && !g.followUp && ['aim', 'charge'].includes(g.phase)
     if (!root.visible) return
     root.position.set(s.x, s.y + 0.017, s.z)
-    const inside = inSupply(g)
-    satchel.visible = !inside
+    const b = g.boats[g.turn]
+    const d = Math.min(...g.boats.map((o) => bagClearance(o, s)))
+    // As the bow arrives, fold the satchel into the buoy. A boat passing
+    // beside the pickup leaves the marker floating safely above the deck.
+    const fold = clamp((d - 1.09) / 0.58, 0, 1)
+    const above = 1 - clamp((d - 0.97) / 0.48, 0, 1)
+    const scale = moving ? fold : 1 - 0.3 * above
+    satchel.visible = !inside && scale > 0.01
+    satchel.scale.setScalar(scale)
     glow.material.color.setHex(inside ? 0x92eb68 : 0x26b495)
     satchel.rotation.y = -0.29 + 0.097 * Math.sin(time * 2.2)
-    satchel.position.y = 0.17 + 0.114 * Math.sin(time * 3.2)
+    satchel.position.y =
+      0.17 +
+      0.114 * Math.sin(time * 3.2) +
+      (moving ? 0 : above * (b.h + b.w * Math.sin((b.lid || 0) * RAD) + 0.56))
     cross.visible = s.kind === 'repair'
     shield.visible = !cross.visible
     shell.material = lid.material = cross.visible ? red : blue
   }
 }
-function boat(parent, b) {
+function boat(parent, b, live = false) {
+  const stamps = []
   const base = group(parent),
     mount = group(base),
     g = group(mount)
@@ -387,6 +399,7 @@ function boat(parent, b) {
         width = w / 2 - 0.13
       tray(p, width, radius)
       flat(p, width - 0.35, d - 0.35, artMat, 0, 0.184, 0, 0.13)
+      if (live) stamps.push(inkStamp(p, width - 0.24, d * 0.62, 0, 0.207, k * 0.87, k * 0.34))
       stubs(p, 0.7 * k, 1, 3.54)
       hardware(p, (k * width) / 2, h * 0.55, 0, (k * Math.PI) / 2)
       rod(g, 0.114, 0.114, 0.7, silver, 0, h - 0.05, k * 0.88).rotation.x = Math.PI / 2
@@ -402,6 +415,7 @@ function boat(parent, b) {
     shell(cover, w, d, radius, 0.065, 0, 0.106, enamel)
     shell(cover, w, d, radius, 0.05, 0.104, 0.026, silver)
     flat(cover, w - 0.16, d - 0.16, artMat, 0, 0.026, 0, Math.max(0.06, radius - 0.08)).rotation.z = Math.PI
+    if (live) stamps.push(inkStamp(cover, Math.min(w * 0.83, d * 1.93), d * 0.93, -w * 0.068, 0.042, 0, 0.02))
     contact(g, 0, d * 0.5 + lidDepth(b) * 0.5, w, lidDepth(b), 0.013, 0.22)
     for (let k of [-1, 1]) {
       rod(g, 0.102, 0.102, 0.54, silver, k * w * 0.314, h + 0.026, d * 0.5).rotation.z = Math.PI / 2
@@ -422,13 +436,10 @@ function boat(parent, b) {
     box(mount, RW + 0.118, 0.09, 0.19, 0xeab557, x, h + 0.024, lever(b).lip, 0.04)
     return makeRuler(mount, b, x, j)
   })
-  const gum = group(mount, 0, h, -0.02)
-  for (const k of [-1, 0, 1]) {
-    const blob = rod(gum, 0.29, 0.41, 0.18, 0x4cdbb6, k * 0.41, 0.07, 0.13 * Math.sin(k * 7), 12)
-    blob.scale.z = 1.3
-  }
-  gum.visible = false
-  return { base, g: mount, rulers, gum }
+  if (live)
+    for (const side of [-1, 1])
+      stamps.push(inkStamp(mount, b.w * 0.73, h * 0.92, 0, h * 0.51, side * (b.d * 0.5 + 0.025), 0, true))
+  return { base, g: mount, rulers, stamps }
 }
 function pencil(p, x, z, a, color, len = 4.3) {
   const g = group(p, x, 0.107, z)
@@ -794,6 +805,7 @@ export class Board {
     this.desk = desk(scene)
     this.scenery = scenery(scene, this.desk, { group, box, rod, flat, mesh, book })
     this.satchel = supplies(scene)
+    this.status = [effectsForBoat(scene), effectsForBoat(scene)]
     this.balls = AMMO.map((a, i) => (a.spread || [0]).map((_, j) => rubber(scene, i, j)))
     this.balls.flat().forEach((ball) => (ball.visible = false))
     this.imagine = imagination(scene, { box, rod, mesh })
@@ -822,7 +834,7 @@ export class Board {
     })
     this.objects.clear()
     this.models = g.boats.map((b) => {
-      const m = boat(this.objects, b)
+      const m = boat(this.objects, b, true)
       return { ...m, ghost: previewGhost(this.objects, b), ...marker(m.base, b) }
     })
     this.balls.flat().forEach((ball) => (ball.visible = false))
@@ -1015,10 +1027,21 @@ export class Board {
     cam.updateProjectionMatrix()
     this.moving =
       !this.locked && (Math.abs(visibleH - this.vis) > 0.01 || focus.distanceTo(this.focus) > 0.015)
+    const actor = g.boats[g.turn]
+    const previewPose = this.ghost?.mode === 'move' && !this.ghost.issue ? this.ghost.pose : actor
+    this.pickup =
+      !g.followUp && ['aim', 'charge'].includes(g.phase) && inSupply(g, previewPose) ? g.supply.kind : null
     this.models.forEach((m, i) => {
       const b = g.boats[i],
         current = g.turn === i
-      m.gum.visible = !!b.stuck
+      const r = !current && flight?.result
+      const effectAge = r ? flight.elapsed - flight.impactTime - (flight.fallen ? 0.82 : 0) : 0
+      const preview = current ? this.pickup : null
+      this.status[i](preview ? previewPose : b, preview, time, r, effectAge, this.reduced)
+      m.stamps.forEach((stamp) => {
+        stamp.visible = !!b.painted
+      })
+
       m.base.visible = !this.imagine(b, this.voyage, flight, time, this.reduced)
       m.ghost(this.ghost)
       m.base.position.set(b.x, b.y, b.z)
@@ -1080,7 +1103,7 @@ export class Board {
         }
       }),
     )
-    this.satchel(g, this.reduced ? 0 : time)
+    this.satchel(g, this.reduced ? 0 : time, this.pickup, !!this.voyage)
     this.loosePieces(flight, g, this.reduced ? 0 : time)
     this.comic(this.reduced ? null : flight, cam)
     this.flash(flight, cam)

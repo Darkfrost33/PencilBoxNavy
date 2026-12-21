@@ -236,7 +236,16 @@ export class Flight {
         // A rabbit makes exactly one uncontrolled hop. Camera probes and
         // both peers use the release seed, never a frame-dependent random call.
         if (ammo.bounce && !this.rabbit && !r.slip && ['desk', 'hull', 'ruler'].includes(part)) {
-          this.rabbit = { first: r, time: this.elapsed + step, heading: a + (seed - 0.5) * Math.PI * 1.85 }
+          // Height and carry vary independently of the direction, with the same
+          // release seed used by the camera probe and the other browser.
+          this.rabbit = {
+            first: r,
+            time: this.elapsed + step,
+            heading: a + (seed - 0.5) * Math.PI * 2,
+            height: 5.35 + 1.82 * ((seed * 31.73 + 0.39) % 1),
+            speed:
+              (part === 'desk' ? 4.85 : 2.65) + ((seed * 17.17 + 0.25) % 1) * (part === 'desk' ? 2.84 : 2.07),
+          }
           ball.freeUntil = this.elapsed + 0.095
           ball.collisionFilterMask = 0
           return
@@ -400,10 +409,10 @@ export class Flight {
       if (this.rabbit && !this.rabbit.jumped) {
         const a = this.rabbit.heading
         this.rabbit.jumped = true
-        const speed = this.rabbit.first.part === 'desk' ? 4.3 : 2.45
-        this.ball.velocity.set(Math.cos(a) * speed, 3.45, -Math.sin(a) * speed)
+        const { speed, height } = this.rabbit
+        this.ball.velocity.set(Math.cos(a) * speed, height, -Math.sin(a) * speed)
         this.ball.position.y += 0.15
-        this.ball.angularVelocity.set(7, 3, 6)
+        this.ball.angularVelocity.set(10, 5, 8)
       }
       for (const ball of this.balls) {
         if (ball.skipVelocity) {
@@ -433,7 +442,9 @@ export class Flight {
           Object.assign(this.result, { blocked: true, damage: 0, slip: '', text: '护盾挡住了！' })
         }
         if (this.result.damage && this.target.painted) {
-          this.result.damage = Math.min(this.target.hp, this.result.damage + 18)
+          this.result.detonated = true
+          this.result.extra = Math.min(18, this.target.hp - this.result.damage)
+          this.result.damage += this.result.extra
           this.result.text = '颜料引爆！'
         }
         if (this.result.slip) this.release()

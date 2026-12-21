@@ -173,6 +173,7 @@ export function prepareTurn(g) {
 export function inSupply(g, pose = active(g)) {
   return !!g.supply && Math.hypot(g.supply.x - pose.x, g.supply.z - pose.z) <= 1.18
 }
+export const repairAmount = (b) => Math.min(b.max - b.hp, 20)
 export function commitPosition(g) {
   if (g.followUp) return ''
   const b = active(g)
@@ -186,7 +187,7 @@ export function commitPosition(g) {
     b.shield = true
     return '护盾就位 · 抵挡一次命中'
   }
-  const heal = Math.min(b.max - b.hp, 20)
+  const heal = repairAmount(b)
   b.hp += heal
   return '胶带修补　+' + heal
 }
@@ -200,6 +201,8 @@ export function applyImpact(g, result) {
   const b = active(g)
   const effect = (boat, msg) => {
     result.skill = boat.perk.trait + ' · ' + msg
+    result.events ??= []
+    result.events.push({ side: boat.side, skill: boat.perk.skill, text: result.skill })
   }
   if (result.rescued) {
     t.spent = true
@@ -209,7 +212,11 @@ export function applyImpact(g, result) {
     Object.assign(b, springStep(b, g.gun))
     if (b.springCount) effect(b, '增伤 ' + 15 * b.springCount + '%')
   }
-  if (!t.hp) return
+  if (!t.hp) {
+    t.painted = false
+    t.stuck = false
+    return
+  }
   const direct = result.damage > 0 && ['hull', 'ruler'].includes(result.part)
   if (direct && loadAt(b, g.gun).sticky) {
     t.stuck = true
@@ -225,7 +232,8 @@ export function applyImpact(g, result) {
   }
   if (result.damage && b.perk.skill === 'paint') {
     t.painted = !t.painted
-    effect(b, t.painted ? '已上色' : '引爆！')
+    result.inked = t.painted
+    effect(b, t.painted ? '下次命中 +18' : '引爆！')
   }
   if (
     !b.spent &&

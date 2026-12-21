@@ -32,7 +32,7 @@ import {
   gauge,
   estimate,
   commitPosition,
-  inSupply,
+  repairAmount,
   applyImpact,
   finishShot,
 } from './game.js'
@@ -88,7 +88,7 @@ const labels = sides.map((side, i) => {
   node.className = 'label' + (i ? ' red' : '')
   node.innerHTML =
     '<i class="pilot"></i><div class="nameplate">' +
-    '<span></span><b></b></div><div class="hp"><em></em><div></div></div>'
+    '<span></span><b></b></div><div class="hp"><em></em><div></div><i class="patch"></i><i class="barrier"></i></div><aside class="condition"></aside><aside class="skillPop" hidden></aside>'
   ids.labels.append(node)
   return node
 })
@@ -131,6 +131,8 @@ function reset(home = false) {
   controls.reset()
   labels.forEach((o, i) => {
     o.classList.remove('damaged', 'danger')
+    o.querySelector('.skillPop').hidden = true
+    o.dataset.conditions = ''
     o.querySelector('.pilot').innerHTML = portrait(g.boats[i].pilot)
     o.querySelector('.pilot').title = g.boats[i].perk.name
   })
@@ -280,8 +282,7 @@ function refresh() {
     o.querySelector('b').innerHTML = a.hp + '<small> /' + a.max + '</small>'
     o.querySelector('.hp div').style.width = (a.hp / a.max) * 100 + '%'
     if (healthTween?.index !== i) o.querySelector('.hp em').style.width = (a.hp / a.max) * 100 + '%'
-    o.classList.toggle('shielded', !!a.shield)
-    o.classList.toggle('painted', !!a.painted && !a.shield)
+
     o.title = [
       a.shield ? '护盾生效' : '',
       a.stuck ? '可塑球 · 体力 −20' : '',
@@ -293,9 +294,69 @@ function refresh() {
       .filter(Boolean)
       .join(' · ')
     o.classList.toggle('danger', a.hp > 0 && a.hp <= a.max * 0.28)
-    o.setAttribute('aria-label', sides[i] + a.name + ' 耐久 ' + a.hp + ' / ' + a.max)
   }
   updateAP()
+}
+function statusPlate(i) {
+  const o = labels[i],
+    b = g.boats[i],
+    preview = i === g.turn ? board.pickup : null
+  const heal = preview === 'repair' ? repairAmount(b) : 0
+  const key = [
+    b.hp,
+    b.max,
+    b.side,
+    !!b.shield,
+    preview,
+    b.painted,
+    b.detained,
+    b.stuck,
+    b.springCount,
+    b.perk.skill,
+  ].join('/')
+  if (o.dataset.conditions === key) return
+  o.dataset.conditions = key
+  o.classList.toggle('preShield', preview === 'shield')
+  o.classList.toggle('preRepair', heal > 0)
+  o.classList.toggle('shielded', !!b.shield)
+  o.classList.toggle('painted', !!b.painted)
+  o.classList.toggle('sticky', !!b.stuck)
+  const patch = o.querySelector('.patch')
+  patch.style.left = (100 * b.hp) / b.max + '%'
+  patch.style.width = (100 * heal) / b.max + '%'
+  const states = []
+  function tag(cls, text) {
+    states.push('<span class="' + cls + '">' + text + '</span>')
+  }
+  if (b.shield) tag('guard', '挡 1 次')
+  if (preview === 'shield') tag('trial', '预览 · 挡 1 次')
+  if (heal) tag('mend', '预览 +' + heal)
+  if (b.painted) tag('paint', '引爆 +18')
+  if (b.stuck) tag('goo', '黏附 −20')
+  if (b.detained) tag('lock', '锁尺')
+  if (b.springCount) tag('spring', '弹簧 +' + 15 * b.springCount + '%')
+  const rack = o.querySelector('.condition')
+  rack.innerHTML = states.join('')
+  o.setAttribute('aria-label', sides[i] + b.name + ' 耐久 ' + b.hp + ' / ' + b.max + ' ' + rack.innerText)
+}
+function skillPop(i, text, type = 'skill') {
+  const node = labels[i].querySelector('.skillPop')
+  node.getAnimations().forEach((a) => a.cancel())
+  node.hidden = false
+  node.textContent = text
+  node.dataset.type = type
+  const animation = node.animate(
+    reduce
+      ? [{ opacity: 1 }, { opacity: 1 }]
+      : [
+          { opacity: 0, translate: '0 6px', scale: 0.9 },
+          { opacity: 1, translate: '0 0', scale: 1.08, offset: 0.12 },
+          { opacity: 1, translate: '0 0', scale: 1, offset: 0.72 },
+          { opacity: 0, translate: '0 -8px' },
+        ],
+    { duration: 1350, easing: 'ease-out' },
+  )
+  animation.onfinish = () => (node.hidden = true)
 }
 function updateRange() {
   const name = rangeClass(distance(g))
@@ -365,6 +426,7 @@ function positionLabels(anchors) {
     pts[1 - j][0] = middle + width / 2 + 4
   }
   for (let i = 0; i < 2; i++) {
+    labels[i].querySelector('.condition').classList.toggle('low', pts[i][1] - ht < 23)
     labels[i].style.left = Math.round(pts[i][0]) + 'px'
     labels[i].style.top = Math.round(pts[i][1]) + 'px'
   }
@@ -383,6 +445,11 @@ function startCharge() {
 }
 function meter(p) {
   updateRange()
+  const b = active(g)
+  power.classList.toggle(
+    'memory',
+    b.perk.skill === 'memory' && Number.isFinite(b.lastPower) && Math.abs(p - b.lastPower) < 0.00001,
+  )
   ids.fill.style.clipPath = 'inset(' + (100 - p * 100) + '% 0 0 0)'
   ids.tip.style.bottom = p * 100 + '%'
 }
@@ -391,7 +458,14 @@ function shoot(p, seed = Math.random()) {
   if (duel && !remote()) duel.fire(g, p)
   active(g).lastPower = p
   const pickup = commitPosition(g)
-  if (pickup) announce(pickup, 1.5)
+  if (pickup) {
+    announce(pickup, 1.5)
+    skillPop(
+      g.turn,
+      pickup.startsWith('护盾') ? '护盾生效' : pickup,
+      pickup.startsWith('护盾') ? 'shield' : 'heal',
+    )
+  }
   controls.history = []
   force = p
 
@@ -535,6 +609,20 @@ function onImpact(result) {
   }
   applyImpact(g, result)
   if (result.skill) announce(result.skill, 1.75)
+  for (const event of result.events || []) {
+    const type =
+      event.skill === 'paint'
+        ? 'paint'
+        : event.skill === 'snack'
+          ? 'heal'
+          : event.skill === 'review'
+            ? 'shield'
+            : 'skill'
+    const text =
+      event.skill === 'paint' ? (result.detonated ? '颜料引爆 +' + result.extra : '颜料已附着') : event.text
+    skillPop(event.skill === 'paint' ? 1 - g.turn : event.side, text, type)
+  }
+  if (result.blocked) skillPop(1 - g.turn, '护盾破碎 · 伤害 0', 'shield')
   if (result.rescued) audio.play('key')
   if (result.blocked) audio.play('wood')
   if (result.lost) audio.play('heavy')
@@ -559,6 +647,7 @@ function onImpact(result) {
     '<span>' +
     title +
     '</span>' +
+    (result.detonated && result.extra ? '<small>含颜料伤害 +' + result.extra + '</small>' : '') +
     (result.lost ? '<small>还剩一门炮</small>' : result.damage ? '<b>−' + result.damage + '</b>' : '') +
     (!result.hits && direct && result.damage > 12 && !result.fall && result.part !== 'relay'
       ? '<small>' + result.range + ' · ' + Math.round(result.boost * 100) + '%' + '</small>'
@@ -747,13 +836,15 @@ function loop() {
     return
   currentTime = stamp
   const anchors = board.frame(g, dt, age, flight, kick, impact)
+  statusPlate(0)
+  statusPlate(1)
   coach(g, ids, board)
   positionLabels(anchors)
   const drop = ids.supply
   drop.hidden = !g.supply || !!board.home || !!g.followUp || !['aim', 'charge'].includes(g.phase)
   if (!drop.hidden) {
     const p = board.screen(g.supply)
-    const collecting = !board.ghost?.issue && inSupply(g, board.ghost?.pose || active(g))
+    const collecting = board.pickup
     const size = Math.abs(board.screen({ ...g.supply, x: g.supply.x + 1.18 }).x - p.x) * 2
     const bar = ids.controls.getBoundingClientRect()
     const below = p.y + size * 0.4
@@ -764,7 +855,7 @@ function loop() {
     drop.style.width = Math.max(40, size) + 'px'
     drop.dataset.kind = g.supply.kind
     drop.classList.toggle('picked', collecting)
-    drop.querySelector('b').textContent = collecting ? '开炮领取' : g.supply.label
+    drop.querySelector('b').textContent = collecting ? '开炮生效' : g.supply.label
   }
   dirty = false
 }
