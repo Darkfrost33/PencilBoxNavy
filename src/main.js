@@ -8,7 +8,7 @@ import { prizeAt, ROUTE, rookie, readSeason, schoolMatch, graduate, saveSeason }
 import { clubhouse, defeat } from './club.js'
 import { lastRoster, saveRoster, copyRoster, roster } from './loadouts.js'
 import { advance, HEAVY } from './effects.js'
-import { AMMO, CLASS, portrait, springStep } from './roster.js'
+import { AMMO, CLASS, portrait, springStep, shieldGain } from './roster.js'
 import { notebook } from './notebook.js'
 import { choose, opening, preview } from './menus.js'
 import { Board } from './scene.js'
@@ -365,7 +365,7 @@ function statusPlate(i) {
     states.push('<span class="' + cls + '">' + text + '</span>')
   }
   if (b.shield) tag('guard', '环绕盾 ×' + b.shield)
-  if (preview === 'shield') tag('trial', '预览 · 盾 +1')
+  if (preview === 'shield') tag('trial', '预览 · 盾 +' + shieldGain(b))
   if (heal) tag('mend', '预览 +' + heal)
   if (b.painted) tag('paint', '引爆 +18')
   if (b.stuck) tag('goo', '黏附 −20')
@@ -546,14 +546,12 @@ function shoot(p, seed = Math.random()) {
   g.shotSeed = seed
   if (duel && !remote()) duel.fire(g, p)
   active(g).lastPower = p
+  const before = active(g).shield
   const pickup = commitPosition(g)
   if (pickup) {
     announce(pickup, 1.5)
-    skillPop(
-      g.turn,
-      pickup.startsWith('环绕盾') ? '环绕盾 +1' : pickup,
-      pickup.startsWith('环绕盾') ? 'shield' : 'heal',
-    )
+    const gained = active(g).shield - before
+    skillPop(g.turn, gained ? '环绕盾 +' + gained : pickup, gained ? 'shield' : 'heal')
   }
   controls.history = []
   force = p
@@ -1020,8 +1018,8 @@ function loop() {
 function resume() {
   if (menu === 'intro') {
     for (const b of g.boats) {
-      if (b.perk.skill === 'vip') skillPop(b.side, '限量护套 · 环绕盾 +1', 'shield')
-      else if (b.boss?.id === 'stay') skillPop(b.side, '强制留堂 · 环绕盾 +1', 'shield')
+      if (b.perk.skill === 'vip') skillPop(b.side, '限量护套 · 环绕盾 +' + b.shield, 'shield')
+      else if (b.boss?.id === 'stay') skillPop(b.side, '强制留堂 · 环绕盾 +' + b.shield, 'shield')
     }
   }
   if (menu === 'intro' && duel)

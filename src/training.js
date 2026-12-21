@@ -38,10 +38,7 @@ export function coach(g, ui, board) {
   } else if (g.ground.supplyLesson && g.supply && g.round === 1) {
     const s = g.supply
     title = '补给'
-    tip =
-      Math.hypot(b.x - s.x, b.z - s.z) <= 1.18
-        ? '开炮带走盾牌，挡住撞上它的橡皮'
-        : '拖笔盒进补给圈，开炮带走盾牌'
+    tip = Math.hypot(b.x - s.x, b.z - s.z) <= 1.18 ? '开炮拿两面环绕盾，最多四面' : '拖笔盒进圈，开炮拿两面盾'
     mark(ui.coachPoint, { ...s, y: s.y + 0.73 })
   } else if (g.ground.arcLesson && b.shims[g.gun] < 0.5) {
     title = '垫高'

@@ -352,7 +352,7 @@ export class Flight {
           detonate(r, victim)
           const before = victim.shield
           applyBounce(g, { ...r })
-          if (victim.shield > before) this.newGuard = victim
+          if (victim.shield > before) this.newGuard = { boat: victim, before }
           // Height and carry vary independently of the direction, with the same
           // release seed used by the camera probe and the other browser.
           this.rabbit = {
@@ -533,11 +533,12 @@ export class Flight {
       if (this.rabbit && !this.rabbit.jumped) {
         const a = this.rabbit.heading
         this.rabbit.jumped = true
-        // Spare parts can grant a real shield between the two impacts.
+        // A repair between hops grants one or two physical plates, up to the cap.
         if (this.newGuard) {
-          for (const plate of this.plates)
-            if (plate.boat === this.newGuard) plate.count = this.newGuard.shield
-          this.plates.push(makeGuard(this.world, this.newGuard, this.newGuard.shield - 1))
+          const { boat, before } = this.newGuard
+          for (const plate of this.plates) if (plate.boat === boat) plate.count = boat.shield
+          for (let slot = before; slot < boat.shield; slot++)
+            this.plates.push(makeGuard(this.world, boat, slot))
         }
         const { speed, height } = this.rabbit
         this.ball.velocity.set(Math.cos(a) * speed, height, -Math.sin(a) * speed)

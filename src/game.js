@@ -1,5 +1,5 @@
 import { deskScale, mapFor, setupGround, seatBoat, surface } from './grounds.js'
-import { outfit, loadAt, slideAt, springStep } from './roster.js'
+import { outfit, loadAt, slideAt, springStep, shieldGain } from './roster.js'
 export const RAD = Math.PI / 180,
   AP_UNIT = 10,
   AP = AP_UNIT * 6,
@@ -137,6 +137,7 @@ export function prepareTurn(g) {
   b.sprinted = false
   if ((g.ground?.exit !== undefined && g.round === 1) || g.round < (b.resupply || 1)) return g
   const repair = b.hp < b.max && (b.shield || b.lastPickup === 'shield' || b.hp <= b.max * 0.48)
+  if (!repair && !shieldGain(b)) return g
   // A level can place each opening supply. If this loadout cannot
   // reach it, fall back to the normal legal-movement search.
   const drop = g.round === 1 && mapFor(g).drops?.[g.turn]
@@ -196,7 +197,8 @@ export function prepareTurn(g) {
   return g
 }
 export function inSupply(g, pose = active(g)) {
-  return !!g.supply && Math.hypot(g.supply.x - pose.x, g.supply.z - pose.z) <= 1.18
+  if (!g.supply || (g.supply.kind === 'shield' && !shieldGain(pose))) return false
+  return Math.hypot(g.supply.x - pose.x, g.supply.z - pose.z) <= 1.18
 }
 export const repairAmount = (b) => Math.min(b.max - b.hp, 20)
 export function commitPosition(g) {
@@ -209,7 +211,7 @@ export function commitPosition(g) {
   b.resupply = g.round + 3
   b.lastPickup = picked.kind
   if (picked.kind === 'shield') {
-    b.shield++
+    b.shield += shieldGain(b)
     return '环绕盾 ×' + b.shield + ' · 撞盾才拦截'
   }
   const heal = repairAmount(b)
@@ -297,19 +299,20 @@ function applyContact(g, result, primary) {
     !b.shield
   ) {
     b.spent = true
-    b.shield++
-    effect(b, '环绕盾 +1')
+    b.shield += shieldGain(b)
+    effect(b, '环绕盾 +' + b.shield)
   }
   if (result.damage && t.boss?.id === 'spare' && !t.bossUsed && t.hp <= t.max / 2) {
     t.bossUsed = true
-    t.shield++
+    const gain = shieldGain(t)
+    t.shield += gain
     result.heal = Math.min(25, t.max - t.hp)
     t.hp += result.heal
     result.events ??= []
     result.events.push({
       side: t.side,
       skill: 'spare',
-      text: '备用零件 · 耐久 +' + result.heal + '，环绕盾 +1',
+      text: '备用零件 · 耐久 +' + result.heal + (gain ? '，环绕盾 +' + gain : ''),
     })
   }
   if (result.damage && t.perk.skill === 'snack' && !t.spent && t.hp <= t.max / 2) {

@@ -1,6 +1,6 @@
 import { setupGround, layout } from './grounds.js'
 import { createMatch, prepareTurn, RAD, FLEET } from './game.js'
-import { CLASS, AMMO, HERO } from './roster.js'
+import { CLASS, AMMO, HERO, SHIELD_PAIR } from './roster.js'
 
 const chapters = {
   0: {
@@ -31,7 +31,7 @@ const chapters = {
       ['gum', 4.72, -5.1],
     ],
   },
-  3: { hint: '先拖进补给圈，开炮时带走盾牌', supplyLesson: true },
+  3: { hint: '进补给圈，开炮获得两面环绕盾', supplyLesson: true },
   4: { hint: '把支点滑向高抛，越过正中的书堆', arcLesson: true },
   5: {
     name: '双峰书湾',
@@ -80,8 +80,8 @@ export const bosses = {
     bonus: 25,
     desc: '每回合第二炮更准，伤害提高 25%。打掉一门炮可打断。',
   },
-  10: { id: 'spare', name: '备用零件', bonus: 35, desc: '首次降至半血且未沉没，回复 25 点并获得一面环绕盾' },
-  11: { id: 'stay', name: '强制留堂', bonus: 50, desc: '开场带盾，直击让对手下回合体力减 20' },
+  10: { id: 'spare', name: '备用零件', bonus: 35, desc: '首次降至半血且未沉没，回复 25 点并获得两面环绕盾' },
+  11: { id: 'stay', name: '强制留堂', bonus: 50, desc: '开场带两面盾，直击让对手下回合体力减 20' },
 }
 export const contest = (g) =>
   g.boats[1].boss?.id === 'doubleCheck'
@@ -201,13 +201,13 @@ export function schoolMatch(s, stage = s.cleared) {
   if (bosses[stage]) {
     foe.boss = bosses[stage]
     foe.hp += foe.boss.bonus
-    if (foe.boss.id === 'stay') foe.shield = 1
+    if (foe.boss.id === 'stay') foe.shield = SHIELD_PAIR
   }
   if (g.ground?.long) hero.extensions.fill(0.94)
   const [life, hit, movement, turn] = s.levels
   const perk = (hero.perk = { ...CLASS[s.trait], name: '小船长', role: '挑战者' })
   hero.skin = s.skin ?? s.trait
-  hero.shield = Number(perk.skill === 'vip')
+  hero.shield = perk.skill === 'vip' ? SHIELD_PAIR : 0
   hero.hp = hero.max = hero.hp + life * 6
   hero.speed *= 1 + movement * 0.08
   hero.turn *= 1 + turn * 0.1

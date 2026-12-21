@@ -4,7 +4,7 @@ export const CLASS = [
     name: '林晓晴',
     role: '班长',
     trait: '错题本',
-    desc: '首次落空且没有盾牌时，获得一面环绕盾',
+    desc: '首次落空且没有盾牌时，获得两面环绕盾',
     skill: 'review',
     when: '每局一次',
   },
@@ -28,7 +28,7 @@ export const CLASS = [
     name: '顾子豪',
     role: '小少爷',
     trait: '限量护套',
-    desc: '开局自带一面环绕盾，拦截撞上它的橡皮',
+    desc: '开局自带两面环绕盾，拦截撞上盾面的橡皮',
     skill: 'vip',
     when: '开场生效',
   },
@@ -161,6 +161,9 @@ export const portrait = (i) =>
   i === HERO
     ? expression(HERO)
     : '<i aria-hidden="true" class="face" style="--col:' + (i % 4) + ';--row:' + Math.floor(i / 4) + '"></i>'
+export const SHIELD_PAIR = 2
+export const MAX_SHIELDS = 4
+export const shieldGain = (boat) => Math.max(0, Math.min(SHIELD_PAIR, MAX_SHIELDS - boat.shield))
 export function outfit(spec, side, pilot = 0, ammo = 0) {
   const perk = pilot === HERO ? { name: '小船长', role: '挑战者' } : CLASS[pilot]
   const hp = spec.hp
@@ -173,7 +176,7 @@ export function outfit(spec, side, pilot = 0, ammo = 0) {
     side,
     hp,
     max: hp,
-    shield: Number(perk.skill === 'vip'),
+    shield: perk.skill === 'vip' ? SHIELD_PAIR : 0,
     offset: 0,
     extensions: spec.guns.map(() => 0.5),
     shims: spec.guns.map(() => 0),

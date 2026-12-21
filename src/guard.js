@@ -14,10 +14,10 @@ export const rim = [
 export const thickness = 0.24
 export const lean = -0.32
 const tau = 2 * Math.PI
-export const period = 6.4
+export const period = 5.2
 export function guardPose(b, index, time, count = b.shield) {
   const c = silhouette(b)
   const r = Math.max(Math.hypot(c.w, c.d) / 2 + 0.64, b.d / 2 + 2.1)
-  const yaw = (time / period + (b.offset || 0) + index / count + b.side * 0.37) * tau
+  const yaw = (time / period + (b.offset || 0) + index / count + b.side * 0.27) * tau
   return { x: c.x + r * Math.sin(yaw), z: c.z + r * Math.cos(yaw), y: (b.y || 0) + 1.88, yaw }
 }

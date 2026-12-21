@@ -1,14 +1,15 @@
 import { period } from './guard.js'
 import { Peer } from 'peerjs'
 import { AP, FLEET, sides, ended, active, accept, propose, restore, prepareTurn } from './game.js'
-import { CLASS, AMMO } from './roster.js'
+import { CLASS, AMMO, MAX_SHIELDS, SHIELD_PAIR } from './roster.js'
 import { MAPS } from './grounds.js'
 import { choose } from './menus.js'
 import { roster, copyRoster, validSkin } from './loadouts.js'
 
 // Every guest has one ordered data channel to the host. Only the host
 // relays actions and publishes authoritative post-flight checkpoints.
-const prefix = 'pencilbox-navy-v8-'
+// Clients replay shield collisions locally and must agree on the orbit and pickup rules.
+const prefix = 'pencilbox-navy-v82-'
 const valid = (n, max) => Number.isInteger(n) && n >= 0 && n < max
 const bounded = (n, max = 1) => Number.isFinite(n) && Math.abs(n) <= max
 const unit = (n) => bounded(n) && n >= 0
@@ -38,8 +39,8 @@ function restoreBoat(b, state) {
   if (
     !state ||
     !valid(state.hp, b.max + 1) ||
-    !valid(state.shield, b.shield + 3) ||
-    state.shield > 2 + Math.ceil(state.resupply / 3) ||
+    !valid(state.shield, MAX_SHIELDS + 1) ||
+    state.shield > b.shield + SHIELD_PAIR ||
     !unit(state.offset) ||
     !valid(state.springCount, 4) ||
     ![-1, 0, 1].includes(state.springEnd) ||
@@ -540,7 +541,7 @@ export function lobby(panel, board, start, leave) {
         if (closed || peer !== p || connected) return
         fail(
           e.type === 'peer-unavailable'
-            ? '没找到这个房间，请核对六位数字。'
+            ? '没找到这个房间，请核对房间号并确认双方已刷新到同一版本。'
             : e.type === 'unavailable-id'
               ? '房间号已占用，请重新创建。'
               : '联机服务暂时不可用，请检查网络。',

@@ -1,5 +1,6 @@
 import { guardPose, rim, thickness, lean } from './guard.js'
 import * as T from 'three'
+import { shieldGain } from './roster.js'
 import { paint, random } from './art.js'
 import { lidDepth, lidSide, clamp, local, lever } from './game.js'
 
@@ -177,11 +178,13 @@ function shieldFleet(scene) {
   const shards = [0x55eaff, 0xfffff9, 0x167bd7, 0xffd644].map((color) => new T.MeshBasicMaterial({ color }))
   return (b, preview, time, flight, reduced, aiming) => {
     const broken = flight?.breaks.filter((p) => p.victim === b?.side) || []
-    const total = !b?.hp ? 0 : b.shield + Number(preview === 'shield')
+    const total = !b?.hp ? 0 : b.shield + (preview === 'shield' ? shieldGain(b) : 0)
     while (plates.length < total) plates.push(buildShield(scene))
     plates.forEach((update, i) => {
       const hidden = i >= total || (!flight?.result && broken.some((p) => p.index === i))
-      update(hidden ? null : guardPose(b, i, time, total), aiming || i >= b?.shield)
+      // On a second pickup the existing pair keeps slots 0 and 2.
+      const added = total === 4 && b?.shield === 2 ? i % 2 === 1 : i >= b?.shield
+      update(hidden ? null : guardPose(b, i, time, total), aiming || added)
     })
     let n = 0
     if (!reduced)
