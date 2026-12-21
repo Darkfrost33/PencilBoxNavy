@@ -61,6 +61,7 @@ export function outfit(spec, side, pilot = 0, ammo = 0) {
   return {
     ...spec,
     pilot,
+    disabled: [],
     perk,
     side,
     hp,

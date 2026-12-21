@@ -27,6 +27,7 @@ import {
   rangeClass,
   gauge,
   estimate,
+  applyImpact,
   finishShot,
 } from './game.js'
 
@@ -214,7 +215,8 @@ function refresh() {
   else delete ids.round.parentElement.dataset.test
   let action =
     g.phase === 'charge' ? '蓄力' : g.phase === 'aim' ? '行动' : g.phase === 'over' ? '获胜' : '开炮'
-  ids.turnText.textContent = side + action + (b.guns.length > 1 ? ' ' + (g.gun + 1) + '/2' : '')
+  ids.turnText.textContent =
+    side + action + (b.disabled.length ? ' 单炮' : b.guns.length > 1 ? ' ' + (g.gun + 1) + '/2' : '')
   fire.disabled = !!board.voyage || robot || !['aim', 'charge'].includes(g.phase)
   fire.classList.toggle('charging', g.phase === 'charge' && !robot)
   fire.querySelector('strong').textContent = board.voyage
@@ -234,7 +236,7 @@ function refresh() {
   for (let i = 0; i < 2; i++) {
     const o = labels[i],
       a = g.boats[i]
-    o.querySelector('span').textContent = a.name
+    o.querySelector('span').textContent = a.disabled.length ? '双子·单炮' : a.name
     o.querySelector('b').innerHTML = a.hp + '<small> /' + a.max + '</small>'
     o.querySelector('.hp div').style.width = (a.hp / a.max) * 100 + '%'
     if (healthTween?.index !== i) o.querySelector('.hp em').style.width = (a.hp / a.max) * 100 + '%'
@@ -389,7 +391,7 @@ window.addEventListener('resize', () => {
 window.addEventListener('contextmenu', (e) => e.preventDefault())
 window.addEventListener('pointerdown', () => audio.unlock())
 function aiStep(dt) {
-  if (!ai) ai = { ...cpuPlan(g), wait: 0.48, stage: g.gun ? 2 : 0, clock: 0 }
+  if (!ai) ai = { ...cpuPlan(g), wait: 0.48, stage: g.followUp ? 2 : 0, clock: 0 }
   const a = ai,
     b = active(g)
   if ((a.wait -= dt) > 0) return
@@ -446,18 +448,19 @@ function onImpact(result) {
     if (result.damage > 12 || result.fall)
       audio.play(result.fall ? 'critical' : result.damage >= HEAVY ? 'heavy' : 'ping')
   }
-  t.hp -= result.damage
+  applyImpact(g, result)
+  if (result.lost) audio.play('heavy')
   if (t.hp <= 0) {
     flight.sinking = true
     flight.sinkAge = 0
     if (!result.fall) audio.play('sink')
   }
-  if (result.damage) stats[g.turn].hits++
+  if (result.damage || result.lost) stats[g.turn].hits++
   const direct = result.part !== 'desk'
   const title = result.fall ? '一击击沉！' : result.text
   burst.className = result.fall
     ? 'critical'
-    : result.damage >= HEAVY
+    : result.lost || result.damage >= HEAVY
       ? 'strong'
       : result.damage <= 12 && result.damage
         ? 'graze'
@@ -468,7 +471,7 @@ function onImpact(result) {
     '<span>' +
     title +
     '</span>' +
-    (result.damage ? '<b>−' + result.damage + '</b>' : '') +
+    (result.lost ? '<small>还剩一门炮</small>' : result.damage ? '<b>−' + result.damage + '</b>' : '') +
     (direct && result.damage > 12 && !result.fall && result.part !== 'relay'
       ? '<small>' + result.range + ' ×' + result.boost.toFixed(2) + '</small>'
       : '')
@@ -527,7 +530,7 @@ function onEnd() {
   } else {
     flight = null
     audio.play('turn')
-    if (g.gun) announce('第二把尺子就位，再来一炮！')
+    if (g.followUp) announce('第二把尺子就位，再来一炮！')
     else if (!cpu) announce('轮到' + sides[g.turn] + '，请交换操作', 1.25)
     refresh()
   }
@@ -598,7 +601,7 @@ function loop() {
           }
         }
         tickHealth(t)
-        const large = result.damage > 12 || result.fall
+        const large = result.damage > 12 || result.fall || result.lost
         const p = board.screen(large ? target(g) : result.hit)
         const side = result.scoreSide
         const x = large ? p.x + side * Math.min(innerWidth * 0.265, 320) : p.x
@@ -872,7 +875,7 @@ function consolePanel() {
         MAPS[map].name +
         '</small></span></button>',
     ).join('') +
-    '</div><div class="labActions"><button class="paper" id="devBack">主菜单</button><button class="paper" data-demo="out">试射 · 击飞</button><button class="paper" data-demo="in">试射 · 内落</button><button class="paper" data-demo="pen">试射 · 铅笔</button><button class="paper" data-demo="gum">试射 · 橡皮</button><button class="primary" id="devEnd">预览通关画</button></div>'
+    '</div><div class="labActions"><button class="paper" id="devBack">主菜单</button><button class="paper" data-demo="out">试射 · 击飞</button><button class="paper" data-demo="in">试射 · 内落</button><button class="paper" data-demo="twin">试射 · 断炮</button><button class="paper" data-demo="pen">试射 · 铅笔</button><button class="paper" data-demo="gum">试射 · 橡皮</button><button class="primary" id="devEnd">预览通关画</button></div>'
   panel.querySelectorAll('[data-test-stage]').forEach(
     (btn, i) =>
       (btn.onclick = () => {
@@ -888,7 +891,7 @@ function consolePanel() {
       (btn.onclick = () => {
         // Recorded inputs only. Both demonstrations use the real flight solver.
         const demo = btn.dataset.demo
-        config = [0, 1]
+        config = [0, demo === 'twin' ? 3 : 1]
         pilots = [0, 1]
         ammo = [0, 0]
         stage = null
@@ -896,9 +899,9 @@ function consolePanel() {
         cpu = false
         reset()
         resume()
-        accept(g, propose(g, 'aim', { angle: 23 * RAD - active(g).angle }))
+        accept(g, propose(g, 'aim', { angle: (demo === 'twin' ? 14 : 23) * RAD - active(g).angle }))
         notice.classList.remove('show')
-        shoot(demo === 'in' ? 0.69 : demo === 'out' ? 0.59 : 0.49)
+        shoot(demo === 'twin' ? 0.56 : demo === 'in' ? 0.69 : demo === 'out' ? 0.59 : 0.49)
       }),
   )
   panel.scrollTop = 0

@@ -629,7 +629,7 @@ function previewGhost(parent, b) {
     highlight.color.set(issue ? 0xffbbb2 : 0xd2ffcf)
     copy.g.children.forEach((o) => (o.visible = !ruler))
     copy.rulers.forEach(({ r, fulcrum, erasers, adjust, support }, j) => {
-      fulcrum.visible = !ruler || gun === j
+      fulcrum.visible = !pose.disabled.includes(j) && (!ruler || gun === j)
       const arm = lever(pose, j)
       adjust(arm)
       support.visible = fulcrum.visible
@@ -903,11 +903,13 @@ export class Board {
       m.arrows.position.y = armTip.pivotY + armTip.outside * Math.sin(armTip.tilt)
       m.arrows.position.z =
         armTip.lip - armTip.outside * Math.cos(armTip.tilt) - 0.69 - 0.08 * Math.sin(time * 4.4)
-      m.rulers.forEach(({ r, fulcrum, erasers, adjust }, j) => {
+      m.rulers.forEach(({ r, fulcrum, erasers, adjust, support }, j) => {
         const arm = lever(b, j)
         adjust(arm)
         const fire = current && j === g.gun
         const tipped = !current && flight?.fallen && flight.result.index === j
+        support.visible = !b.disabled.includes(j)
+        fulcrum.visible = !!tipped || support.visible
         if (tipped) {
           fulcrum.updateWorldMatrix(true, false)
           const inv = fulcrum.matrixWorld.clone().invert()

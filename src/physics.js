@@ -3,6 +3,7 @@ import { HEAVY } from './effects.js'
 import { loadAt, shotBonus } from './roster.js'
 import { World, Body, Box, Vec3, Quaternion, Sphere, ConvexPolyhedron } from 'cannon-es'
 import {
+  workingGuns,
   active,
   target,
   local,
@@ -44,7 +45,9 @@ function rigid(world, pos, rotation, dims, mass = 0) {
 // Use the first contact only. A ricochet cannot take a second bite of the same boat.
 export function assess(boat, part, index, hit, velocity, range = 12, power = 0.5, shooter = null, j = 0) {
   const p = hit.y === undefined ? local(boat, hit) : deckLocal(boat, hit)
-  const proximity = Math.min(...boat.guns.map((x) => Math.hypot(p.x - x, p.z + boat.d * 0.5 - 0.068)))
+  const proximity = Math.min(
+    ...workingGuns(boat).map((j) => Math.hypot(p.x - boat.guns[j], p.z + boat.d * 0.5 - 0.068)),
+  )
   let missDistance = 0,
     damage = 0,
     slip = '',
@@ -171,6 +174,7 @@ export class Flight {
       )
     } else tray(0, t.h * 0.5, 0, 0.18, t.h, t.d)
     this.rulers = t.guns.map((x, j) => {
+      if (t.disabled.includes(j)) return null
       const arm = lever(t, j)
       const r = rigid(world, leverPoint(t, j, arm.center, 0, arm.tilt), mountRotation(t, arm.tilt), [
         RW,
@@ -286,7 +290,12 @@ export class Flight {
       (p.y < b.h * 0.72 || (Math.max(x, z) > 0.5 && r.velocity.length() < 0.65)) && Math.max(x, z) > 0.15
     const inCase = p.y < b.h * 0.68 && x < -0.18 && z < -0.25
     this.result.fall = onDesk ? 'out' : inCase ? 'in' : ''
-    if (this.result.fall) {
+    if (this.result.fall && workingGuns(b).length > 1) {
+      this.result.lost = this.result.fall
+      this.result.fall = ''
+      this.result.damage = 0
+      this.result.text = this.result.index ? '右炮损毁' : '左炮损毁'
+    } else if (this.result.fall) {
       this.result.damage = b.hp
       this.result.text = onDesk ? '尺子飞出船外' : '尺子跌入盒内'
     } else {
@@ -340,7 +349,7 @@ export function launch(g, power, enable = true, random = Math.random) {
   let r
   for (let i = 0; i < 115 && !r; i++) r = probe.tick(0.05)
   if (!r || r.part === 'cover' || r.part === 'gap') return f
-  const heavy = !!r.fall || r.damage >= HEAVY || r.damage >= target(g).hp
+  const heavy = !!r.lost || !!r.fall || r.damage >= HEAVY || r.damage >= target(g).hp
   const chance = heavy
     ? 1
     : r.part === 'relay' && r.damage

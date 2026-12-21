@@ -85,7 +85,7 @@ export class Controls {
       b = active(g)
     const hit = this.board.hitTest(g.turn, e.clientX, e.clientY)
     const mode = hit?.gun !== undefined ? 'ruler' : hit ? 'move' : 'aim'
-    if (g.gun && (mode !== 'ruler' || hit.gun < g.gun)) {
+    if (g.followUp && (mode !== 'ruler' || hit.gun < g.gun)) {
       this.feedback('请拖动第二把尺子', 1)
       return
     }
@@ -109,7 +109,7 @@ export class Controls {
         const hit = this.board.hitTest(g.turn, x, y)
         const ruler = hit?.gun !== undefined
         const hint = this.ui.objectHint
-        const locked = g.gun && (!ruler || hit.gun < g.gun)
+        const locked = g.followUp && (!ruler || hit.gun < g.gun)
         this.ui.sea.style.cursor = locked
           ? 'not-allowed'
           : ruler
@@ -150,7 +150,7 @@ export class Controls {
       const pt = this.board.hitTest(target(g).side, x, y)?.point || this.board.pick(x, y)
       if (!pt) return
       action = propose(g, mode, {
-        angle: Math.hypot(pt.x - b.x, pt.z - b.z) < 1 ? 0 : bearing(b, pt, b.guns[0]),
+        angle: Math.hypot(pt.x - b.x, pt.z - b.z) < 1 ? 0 : bearing(b, pt, b.guns[g.gun]),
       })
     }
     this.board.ghost = action

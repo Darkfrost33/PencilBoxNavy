@@ -64,7 +64,7 @@ export const FLEET = [
     turn: 24,
     guns: [-1.09, 1.09],
     art: 3,
-    desc: '左右对开的双盒，每回合能打两炮。',
+    desc: '每回合两炮。掉一把尺，另一门还能用。',
   },
 ]
 export const clamp = (x, l, h) => Math.max(l, Math.min(h, x))
@@ -80,15 +80,24 @@ export function createMatch(types = [0, 1], cpu = true, pilots = [0, 1], ammo = 
   }))
   return setupGround({ boats, map, turn: 0, cpu, round: 1, ap: AP, gun: 0, phase: 'aim' })
 }
+// Keep physical slots stable. The surviving starboard gun can be the first shot.
+export const workingGuns = (b) => b.guns.map((_, j) => j).filter((j) => !b.disabled?.includes(j))
+export function applyImpact(g, result) {
+  const t = target(g)
+  if (result.lost) t.disabled.push(result.index)
+  t.hp -= result.damage
+}
 export function finishShot(g) {
   if (target(g).hp <= 0) {
     g.phase = 'over'
     return
   }
-  g.gun++
-  if (g.gun === active(g).guns.length) {
-    g.gun = 0
+  const next = workingGuns(active(g)).find((j) => j > g.gun)
+  g.followUp = next !== undefined
+  if (g.followUp) g.gun = next
+  else {
     g.turn = 1 - g.turn
+    g.gun = workingGuns(active(g))[0]
     if (!g.turn) g.round++
     g.ap = AP
   }
@@ -165,13 +174,14 @@ export function propose(g, mode, { dx = 0, dz = 0, angle = 0, gun = g.gun, value
     issue = ''
   if (g.phase !== 'aim') issue = '暂时不能操作'
   if (mode === 'ruler') {
-    if (!Number.isInteger(gun) || gun < g.gun || gun >= b.guns.length) issue = '这把尺子已发射'
+    if (b.disabled.includes(gun)) issue = '炮台已损毁'
+    else if (!Number.isInteger(gun) || gun < g.gun || gun >= b.guns.length) issue = '这把尺子已发射'
     else {
       pose.extensions[gun] = clamp(value, 0, 1)
       cost = Math.abs(pose.extensions[gun] - b.extensions[gun])
     }
   } else {
-    if (g.gun) issue = '第二炮只能调尺'
+    if (g.followUp) issue = '第二炮只能调尺'
     if (mode === 'aim') {
       pose.angle += angle
       cost = Math.abs(angle) / (b.turn * RAD)
@@ -233,7 +243,7 @@ export function silhouette(b) {
 function rectangles(b) {
   return [
     silhouette(b),
-    ...b.guns.map((x, j) => {
+    ...workingGuns(b).map((j) => {
       const r = lever(b, j)
       return {
         ...leverPoint(b, j, r.center, 0, r.tilt),
