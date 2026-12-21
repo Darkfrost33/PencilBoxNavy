@@ -1,0 +1,12 @@
+node_modules/
+qa/
+*.log
+
+desktop/bin/
+desktop/obj/
+
+
+/分享包/
+/*.exe
+/课桌海战.html
+/*.wav

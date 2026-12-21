@@ -1,0 +1,26 @@
+{
+  "name": "pencil-box-navy",
+  "version": "4.0.0",
+  "description": "课桌海战 · 3D 铅笔盒回合对战原型",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/serve.mjs",
+    "test:browser": "npm run build && node scripts/smoke.mjs && node scripts/endgame.mjs",
+    "preview": "npm run build && node scripts/look.mjs 1440 900 cover",
+    "desktop": "pwsh -NoProfile -File scripts/desktop.ps1",
+    "music": "node scripts/music.mjs"
+  },
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": {
+    "cannon-es": "^0.20.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "sharp": "^0.35.6"
+  },
+  "private": true
+}

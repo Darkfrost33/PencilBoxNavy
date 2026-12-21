@@ -1,0 +1,196 @@
+import { attributes } from './charts.js'
+import { copyRoster } from './loadouts.js'
+import { FLEET } from './game.js'
+import { AMMO, CLASS, portrait, outfit } from './roster.js'
+import { icon } from './icons.js'
+import * as audio from './sound.js'
+
+const cache = new Map()
+export function preview(board, ammo, side = 0, type = null) {
+  const key = [type, side, ammo].join('/')
+  if (!cache.has(key)) cache.set(key, board.preview(FLEET[type], side, ammo))
+  return cache.get(key)
+}
+const steps = [
+  { title: '选择角色', key: 'pilots', icon: 'student', list: CLASS },
+  { title: '选择笔盒', key: 'types', icon: 'tin', list: FLEET },
+  { title: '选择橡皮', key: 'ammo', icon: 'gum', list: AMMO },
+]
+const hullTips = ['移动和转向都很灵活', '耐久高，转弯慢', '跑得快，转弯也快', '每回合能打两炮']
+const ammoTips = ['射程和威力均衡', '射程短，直击更疼', '飞得远，威力较小', '擦边也容易命中']
+function info(pending, side, stage, index) {
+  const hero = steps[stage].list[index]
+  if (stage === 0)
+    return { name: hero.name, tag: hero.role, detail: hero.desc, tip: hero.trait + ' · ' + hero.desc }
+  if (stage === 1) {
+    const hull = outfit(hero, side, pending.pilots[side])
+    return {
+      name: hull.name,
+      tag: hull.type,
+      detail: hullTips[index],
+      tip: `耐久 ${hull.hp} · 每点转向 ${+hull.turn.toFixed(1)}° / 移动 ${+(hull.speed * 5).toFixed(1)} cm`,
+    }
+  }
+  return { name: hero.name, tag: '', detail: ammoTips[index], tip: hero.desc }
+}
+export function choose(panel, board, pending, { saved, warn, start, cancel }) {
+  let step = 0,
+    side = 0,
+    returnStep = 0,
+    priorCPU
+  const player = () => (side ? (pending.cpu ? 'CPU' : '2P') : '1P')
+  panel.innerHTML = `<div class="pageHead">
+   <span id="playerFlag"></span>
+   <div class="stepTrack"></div>
+   <button id="editCPU" title="给电脑选角色和装备" aria-label="设置电脑搭配"></button>
+ </div>
+ <div class="album">
+   <div class="options" role="group" aria-labelledby="panelTitle"></div>
+   <div class="feature" aria-live="polite"></div>
+ </div>
+ <div class="pageFoot">
+   <button class="paper" id="previousStep">${icon('arrow')}<span></span></button>
+   <button id="reuse" title="使用这名玩家上次开战的搭配">${icon('undo')}沿用上次</button>
+   <small id="replaceNote" hidden>将替换当前对局</small>
+   <button class="primary" id="nextStep"><span></span>${icon('arrow')}</button>
+ </div>`
+  const el = (s) => panel.querySelector(s)
+  const opts = el('.options'),
+    feature = el('.feature')
+  function showItem(index) {
+    const { key } = steps[step]
+    pending[key][side] = index
+    const opt = opts.children[index]
+    for (const item of opts.children) {
+      item.setAttribute('aria-pressed', item === opt)
+    }
+    const { name, tag, detail, tip } = info(pending, side, step, index)
+    feature.innerHTML = `<div class="caption"><div><b>${name}</b>${tag ? `<em>${tag}</em>` : ''}</div>
+      <span class="perk"><i>★</i>${detail}</span></div>${attributes(step, pending, side, index)}`
+    feature.title = tip
+  }
+  function image(index) {
+    if (!step) return portrait(index)
+    const src = step === 1 ? preview(board, pending.ammo[side], side, index) : preview(board, index)
+    return `<img alt="" draggable="false" src="${src}">`
+  }
+  function draw() {
+    const stage = steps[step]
+    panel.dataset.step = stage.key
+    panel.dataset.team = side
+    el('#playerFlag').textContent = player()
+    el('.stepTrack').innerHTML = steps
+      .map(({ title, icon: symbol, key, list }, i) => {
+        if (i < step) {
+          const chosen = pending[key][side]
+          const thumb =
+            i === 0
+              ? portrait(chosen)
+              : `<img alt="" src="${preview(board, pending.ammo[side], side, chosen)}">`
+          return `<button class="step done" title="重选${list[chosen].name}" aria-label="返回${title}">${thumb}</button>`
+        }
+        return `<div class="step ${i === step ? 'current' : ''}" aria-label="${title}">${icon(symbol)}${i === step ? `<h2 id="panelTitle">${title}</h2>` : ''}</div>`
+      })
+      .join('<i></i>')
+    el('.stepTrack')
+      .querySelectorAll('button')
+      .forEach(
+        (btn, i) =>
+          (btn.onclick = () => {
+            step = i
+            audio.play('key')
+            draw()
+          }),
+      )
+    el('#editCPU').hidden = !pending.cpu || !!side
+    el('#editCPU').innerHTML = portrait(pending.pilots[1]) + '电脑' + icon('pencil')
+    opts.innerHTML = stage.list
+      .map((option, i) => {
+        const { name, tag, tip } = info(pending, side, step, i)
+        return `<button class="pick" aria-label="${name}${tag ? '，' + tag : ''}" title="${name} · ${tip}">
+       ${image(i)}<i class="tick">${icon('tick')}</i></button>`
+      })
+      .join('')
+    Array.from(opts.children).forEach(
+      (item, i) =>
+        (item.onclick = () => {
+          showItem(i)
+          audio.play('key')
+        }),
+    )
+    const final = step === 2 && (pending.cpu ? !side : side)
+    el('#nextStep span').textContent =
+      step < 2 ? '下一步' : final ? '开始决斗' : pending.cpu ? '完成' : '轮到 2P'
+    el('#previousStep span').textContent = step || (side && !pending.cpu) ? '上一步' : '返回'
+    el('#reuse').hidden = !saved || step !== 0 || warn
+    if (saved) el('#reuse').title = steps.map(({ key, list }) => list[saved[key][side]].name).join(' · ')
+    el('#replaceNote').hidden = !warn || !final
+    showItem(pending[stage.key][side])
+
+    panel.scrollTop = 0
+  }
+  function confirmed() {
+    if (pending.cpu && side) {
+      side = 0
+      step = returnStep
+    } else if (!pending.cpu && !side) {
+      side = 1
+      step = 0
+    } else {
+      start()
+      return
+    }
+    draw()
+  }
+  function next() {
+    audio.play('key')
+    if (step === 2) confirmed()
+    else {
+      step++
+      draw()
+    }
+  }
+  function previous() {
+    audio.play('key')
+    if (step) step--
+    else if (side) {
+      side = 0
+      if (pending.cpu) {
+        for (const { key } of steps) pending[key][1] = priorCPU[key][1]
+        step = returnStep
+      } else step = 2
+    } else {
+      cancel()
+      return
+    }
+    draw()
+  }
+  el('#editCPU').onclick = () => {
+    audio.play('key')
+    priorCPU = copyRoster(pending)
+    returnStep = step
+    side = 1
+    step = 0
+    draw()
+  }
+  el('#reuse').onclick = () => {
+    for (const { key } of steps) pending[key][side] = saved[key][side]
+    audio.play('key')
+    confirmed()
+  }
+  el('#previousStep').onclick = previous
+  el('#nextStep').onclick = next
+  draw()
+}
+export function opening(g) {
+  const cards = g.boats.map(
+    (b) => `<div>${portrait(b.pilot)}<strong>${b.perk.name}</strong><small>${b.name}</small></div>`,
+  )
+  return `<span class="ringing">下课铃响了！</span><div class="versus">${cards[0]}<b>VS</b>${cards[1]}</div><span class="duel">开始决斗</span><small>点击跳过</small>`
+}
+export const rules =
+  '<div class="rules"><p><b>移动</b>拖铅笔盒。点桌面或拖船头箭头转向。</p>' +
+  '<p><b>调尺</b>直接拖尺子。往盒里推能飞更远，往外拉打得更近、更重。</p>' +
+  '<p><b>确认</b>绿影松手执行，红影松手取消。每回合 6 点行动力，调尺全程用 1 点。</p>' +
+  '<p><b>发射</b>点橡皮换弹。按住红色按钮或空格，松开发射。</p>' +
+  '<p><b>击沉</b>耐久归零，或尺子震落到盒底或桌面，就被击沉。</p><footer>双子号每回合能打两炮，第二炮也能调尺。</footer></div>'

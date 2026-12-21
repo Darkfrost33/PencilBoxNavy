@@ -1,0 +1,926 @@
+import { imagination, comic } from './fantasy.js'
+import { Sketch } from './sketch.js'
+import { closeup } from './effects.js'
+import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { AMMO } from './roster.js'
+import * as art from './art.js'
+import { RW, lidSide, loadHeight, RAD, point, lever, lidDepth, silhouette, clamp } from './game.js'
+
+const materials = new Map(),
+  shapes = new Map()
+function mat(key, color, opts = {}) {
+  if (!materials.has(key)) materials.set(key, new T.MeshStandardMaterial({ color, ...opts }))
+  return materials.get(key)
+}
+function tex(key, fn, opts = {}) {
+  if (!materials.has(key)) mat(key, 0xffffff, { map: fn(), ...opts })
+  return materials.get(key)
+}
+function group(parent, x = 0, y = 0, z = 0) {
+  const g = new T.Group()
+  g.position.set(x, y, z)
+  parent.add(g)
+  return g
+}
+function mesh(parent, geo, m, x, y, z, shadow = true) {
+  const obj = new T.Mesh(geo, m.isMaterial ? m : mat(m, m))
+  obj.position.set(x, y, z)
+  obj.castShadow = shadow
+  obj.receiveShadow = true
+  parent.add(obj)
+  return obj
+}
+function box(p, w, h, d, m, x, y, z, r = 0) {
+  const key = [w, h, d, r].join('/')
+  if (!shapes.has(key))
+    shapes.set(key, r ? new RoundedBoxGeometry(w, h, d, 2, r) : new T.BoxGeometry(w, h, d))
+  return mesh(p, shapes.get(key), m, x, y, z)
+}
+function rod(p, r0, r1, h, m, x, y, z, seg = 16) {
+  const key = ['rod', r0, r1, h, seg].join('/')
+  if (!shapes.has(key)) shapes.set(key, new T.CylinderGeometry(r0, r1, h, seg))
+  return mesh(p, shapes.get(key), m, x, y, z)
+}
+function flat(p, w, d, m, x, y, z, r = 0) {
+  const key = ['face', w, d, r].join('/')
+  if (!shapes.has(key)) {
+    let geo
+    if (r) {
+      const s = new T.Shape()
+      const a = w / 2 - r,
+        b = d / 2 - r
+      s.absarc(a, b, r, 0, Math.PI * 0.5)
+      s.absarc(-a, b, r, Math.PI * 0.5, Math.PI)
+      s.absarc(-a, -b, r, Math.PI, Math.PI * 1.5)
+      s.absarc(a, -b, r, Math.PI * 1.5, Math.PI * 2)
+      geo = new T.ShapeGeometry(s, 6)
+      const { position, uv } = geo.attributes
+      for (let i = 0; i < position.count; i++)
+        uv.setXY(i, position.getX(i) / w + 0.5, position.getY(i) / d + 0.5)
+    } else geo = new T.PlaneGeometry(w, d)
+    shapes.set(key, geo)
+  }
+  const obj = mesh(p, shapes.get(key), m, x, y, z, false)
+  obj.rotation.x = -Math.PI / 2
+  return obj
+}
+function contact(p, x, z, w, d, y = 0.014, opacity = 0.6) {
+  const key = 'contact' + opacity
+  if (!materials.has(key)) {
+    const map = art.paint(
+      256,
+      128,
+      (c) => {
+        c.filter = 'blur(10px)'
+        c.fillStyle = '#371202'
+        c.beginPath()
+        c.roundRect(22, 18, 212, 92, 20)
+        c.fill()
+      },
+      true,
+    )
+    materials.set(key, new T.MeshBasicMaterial({ map, transparent: true, opacity, depthWrite: false }))
+  }
+  return flat(p, w * 1.26, d * 1.47, materials.get(key), x, y, z)
+}
+const silver = mat('steel', 0xc4c1a9, { metalness: 0.34, roughness: 0.31 }),
+  cream = 0xfff1ca
+function rubber(p, index) {
+  const g = group(p)
+  const [w, h, d] = AMMO[index].size
+  const oval = (x, y, z, sx, sy, sz, color) => {
+    if (!shapes.has('oval')) shapes.set('oval', new T.SphereGeometry(1, 24, 16))
+    const obj = mesh(g, shapes.get('oval'), color, x, y, z)
+    obj.scale.set(sx, sy, sz)
+    return obj
+  }
+  if (index === 2) {
+    if (!shapes.has('putty')) {
+      const geo = new T.SphereGeometry(w / 2, 44, 32)
+      const v = geo.getAttribute('position')
+      for (let i = 0; i < v.count; i++) {
+        const x = v.getX(i),
+          y = v.getY(i),
+          z = v.getZ(i)
+        const k =
+          1 +
+          0.04 * Math.cos(16 * x + 9 * z) * Math.sin(12 * y - 8 * z) +
+          0.025 * Math.sin(24 * x - 14 * y + 4 * z)
+        v.setXYZ(i, x * k, y * k * 0.97, z * k)
+      }
+      geo.computeVertexNormals()
+      shapes.set('putty', geo)
+    }
+    mesh(g, shapes.get('putty'), mat('mint', 0x59c4ab, { roughness: 0.86 }), 0, 0, 0)
+  } else if (index === 3) {
+    oval(0, 0, 0.14, 0.39, 0.225, 0.337, 0xfff6ea)
+    for (const k of [-1, 1]) {
+      oval(0.153 * k, 0, -0.219, 0.118, 0.16, 0.27, 0xfff5ec).rotation.y = -k * 0.24
+      oval(0.172 * k, 0.132, -0.26, 0.066, 0.042, 0.17, 0xff7786).rotation.y = -k * 0.24
+      oval(0.156 * k, 0.206, 0.129, 0.033, 0.034, 0.047, 0x3c2632)
+      oval(0.226 * k, 0.175, 0.223, 0.052, 0.025, 0.033, 0xff8398)
+    }
+    oval(0, 0.219, 0.23, 0.043, 0.018, 0.03, 0xe13552)
+  } else {
+    box(g, w - 0.01, h - 0.01, d, index ? 0xffdf79 : 0xfff7e8, 0, 0, 0, 0.07)
+    box(g, w, h, 0.61 * d, index ? 0xda3829 : 0x174892, 0, 0, 0.134 * d, 0.044)
+    if (!index) flat(g, w - 0.015, 0.59 * d, tex('rubber', art.eraserArt), 0, h / 2 + 0.003, 0.134 * d)
+    else {
+      for (let k of [-1, 1])
+        box(g, w + 0.003, h + 0.006, 0.048, 0xffba20, 0, 0, d * (0.134 + k * 0.235), 0.022)
+      for (let k of [-1, 1])
+        box(g, 0.33, 0.018, 0.09, 0xffedb9, 0, h * 0.5, d * 0.134 + k * 0.063, 0.009).rotation.y = k * 0.79
+    }
+  }
+  return g
+}
+function makeRuler(parent, b, x, j) {
+  const arm = lever(b, j)
+  const fulcrum = group(parent, x, b.h + 0.099, arm.lip)
+  fulcrum.userData.gun = j
+  const r = group(fulcrum, 0, 0, arm.center)
+  const plastic = mat('honey', 0xe89d29, { roughness: 0.3 })
+  box(r, RW, 0.092, arm.length, plastic, 0, 0, 0, 0.03)
+  const decal = flat(
+    r,
+    arm.length - 0.03,
+    RW - 0.03,
+    tex('scale', art.scaleArt, { roughness: 0.35 }),
+    0,
+    0.048,
+    0,
+    0.035,
+  )
+  decal.rotation.z = Math.PI / 2
+  box(r, 0.026, 0.02, arm.length - 0.1, cream, RW / 2 - 0.035, 0.045, 0, 0.01)
+  const erasers = AMMO.map((_, i) => {
+    const eraser = rubber(r, i)
+    eraser.visible = i === (b.loads?.[j] ?? 0)
+    eraser.position.set(0, loadHeight(b, j), arm.seat - arm.center)
+    return eraser
+  })
+  fulcrum.rotation.x = arm.tilt
+  return { r, fulcrum, erasers }
+}
+// Closed-loop extrusions create hollow walls and rolled rims, with a separate recessed floor.
+function shell(p, w, d, r, thickness, y, height, m) {
+  const key = ['shell', w, d, r, thickness, height].join('/')
+  if (!shapes.has(key)) {
+    function loop(path, inset) {
+      const x = w / 2 - r,
+        z = d / 2 - r,
+        a = r - inset
+      path.absarc(x, z, a, 0, Math.PI * 0.5)
+      path.absarc(-x, z, a, Math.PI * 0.5, Math.PI)
+      path.absarc(-x, -z, a, Math.PI, Math.PI * 1.5)
+      path.absarc(x, -z, a, Math.PI * 1.5, Math.PI * 2)
+      return path
+    }
+    const form = loop(new T.Shape(), 0)
+    if (thickness) form.holes.push(loop(new T.Path(), thickness))
+    const geo = new T.ExtrudeGeometry(form, {
+      depth: height,
+      curveSegments: 5,
+      bevelThickness: 0.012,
+      bevelSize: 0.012,
+      bevelSegments: 2,
+    })
+    geo.rotateX(-Math.PI * 0.5)
+    shapes.set(key, geo)
+  }
+  return mesh(p, shapes.get(key), m, 0, y, 0)
+}
+function boat(parent, b) {
+  const base = group(parent),
+    mount = group(base),
+    g = group(mount)
+  const { h, side, art: style, radius } = b
+  const heavy = style === 1,
+    light = style === 2,
+    twin = style === 3
+  const w = twin ? b.w : b.d,
+    d = twin ? b.d : b.w
+  if (!twin) g.rotation.y = (lidSide(b) * Math.PI) / 2
+  const color = side ? (light ? 0xea6343 : 0xc62820) : light ? 0x058eac : 0x1352ae
+  const dark = side ? 0x811f25 : 0x0a346f,
+    bright = side ? 0xff6949 : 0x4c9ef6
+  const enamel = mat('enamel' + color, color, { roughness: 0.32, metalness: 0.09 })
+  const lining = side ? 0xffce9b : 0xb6dcf5
+  const artMat = tex('lid' + style + side, () => art.lid(style, side), { roughness: 0.76 })
+  function hardware(p, x, y, z, angle = 0) {
+    const latch = group(p, x, y, z)
+    latch.rotation.y = angle
+    box(latch, 0.44, 0.27, 0.1, silver, 0, 0, 0, 0.04)
+    box(latch, 0.29, 0.16, 0.035, 0x433e35, 0, -0.018, 0.051, 0.014)
+    box(latch, 0.22, 0.115, 0.06, 0xdacdb1, 0, -0.01, 0.062, 0.018)
+    box(latch, 0.46, 0.052, 0.116, cream, 0, 0.096, 0.01, 0.024)
+  }
+  function tray(p, width, r) {
+    shell(p, width - 0.04, d - 0.04, r, 0, 0.02, 0.134, enamel)
+    flat(p, width - 0.19, d - 0.19, lining, 0, 0.18, 0, Math.max(0.035, r - 0.095))
+    shell(p, width, d, r, 0.113, 0.105, h - 0.122, enamel)
+    shell(p, width + 0.018, d + 0.018, r + 0.009, 0.073, h - 0.008, 0.04, silver)
+    shell(p, width + 0.015, d + 0.015, r + 0.008, 0.048, h * 0.39, 0.055, light ? 0xffdf87 : cream)
+    shell(p, width + 0.012, d + 0.012, r + 0.006, 0.053, 0.105, 0.056, dark)
+    shell(p, width - 0.212, d - 0.212, Math.max(0.055, r - 0.104), 0.037, 0.19, h - 0.225, bright)
+    if (heavy) {
+      for (const j of [-1, 1])
+        for (const k of [-1, 1]) {
+          const x = j * (width / 2 - 0.24),
+            z = k * (d / 2 - 0.24)
+          box(p, 0.53, h + 0.025, 0.53, dark, x, h / 2 + 0.018, z, 0.099)
+          box(p, 0.55, 0.077, 0.54, 0xe9a449, x, h + 0.014, z, 0.035)
+          rod(p, 0.087, 0.087, 0.044, silver, x, h + 0.07, z)
+          box(p, 0.11, 0.013, 0.019, dark, x, h + 0.096, z).rotation.y = 0.68
+          box(p, 0.145, h * 0.84, 0.15, 0xeeb258, x * 0.66, h * 0.51, k * d * 0.5, 0.025)
+        }
+    }
+  }
+  function stubs(p, x, count, len) {
+    const rack = group(p, x, 0.285, 0)
+    for (let i = 0; i < count; i++) {
+      const col = [0xf4b41e, 0x278b79, 0xeb5237, 0x306ec7][i]
+      const stub = group(rack, (i - (count - 1) / 2) * 0.236, 0, -0.11 + i * 0.025)
+      rod(stub, 0.108, 0.108, len, col, 0, 0, 0, 6).rotation.x = Math.PI / 2
+      rod(stub, 0.024, 0.108, 0.25, 0xffd497, 0, 0, len / 2 + 0.123).rotation.x = Math.PI / 2
+      rod(stub, 0.001, 0.029, 0.078, 0x383130, 0, 0, len / 2 + 0.285).rotation.x = Math.PI / 2
+    }
+    box(rack, count * 0.246 + 0.036, 0.035, 0.2, enamel, 0, 0.11, -0.17, 0.016)
+  }
+  if (twin) {
+    for (let k of [-1, 1]) {
+      const p = group(g, (k * w) / 4, 0, 0),
+        width = w / 2 - 0.13
+      tray(p, width, radius)
+      flat(p, width - 0.35, d - 0.35, artMat, 0, 0.184, 0, 0.13)
+      stubs(p, 0.7 * k, 1, 3.54)
+      hardware(p, (k * width) / 2, h * 0.55, 0, (k * Math.PI) / 2)
+      rod(g, 0.114, 0.114, 0.7, silver, 0, h - 0.05, k * 0.88).rotation.x = Math.PI / 2
+    }
+    rod(g, 0.09, 0.09, 1.31, 0xecac47, 0, h - 0.04, 0).rotation.x = Math.PI / 2
+  } else {
+    tray(g, w, radius)
+    // Hinged lid. The print is on the inner panel and stays visible when open.
+    const hinge = group(g, 0, h, d * 0.5)
+    hinge.rotation.x = -b.lid * RAD
+    const cover = group(hinge, 0, 0, d * 0.5)
+    shell(cover, w, d, radius, 0, -0.119, 0.125, enamel)
+    shell(cover, w, d, radius, 0.065, 0, 0.106, enamel)
+    shell(cover, w, d, radius, 0.05, 0.104, 0.026, silver)
+    flat(cover, w - 0.16, d - 0.16, artMat, 0, 0.026, 0, Math.max(0.06, radius - 0.08)).rotation.z = Math.PI
+    contact(g, 0, d * 0.5 + lidDepth(b) * 0.5, w, lidDepth(b), 0.013, 0.22)
+    for (let k of [-1, 1]) {
+      rod(g, 0.102, 0.102, 0.54, silver, k * w * 0.314, h + 0.026, d * 0.5).rotation.z = Math.PI / 2
+      box(g, 0.42, 0.168, 0.076, silver, k * w * 0.314, h - 0.044, d * 0.5, 0.02)
+      if (heavy) hardware(g, k * w * 0.31, h * 0.66, -d * 0.5, Math.PI)
+    }
+    if (!heavy) hardware(g, 0, h * 0.58, -d * 0.5, Math.PI)
+    const rack = group(g, 0, 0, d * 0.31)
+    rack.rotation.y = Math.PI / 2
+    stubs(rack, 0, heavy ? 2 : 1, w * 0.69)
+  }
+  contact(g, 0, 0.03, w, d)
+  const rulers = b.guns.map((x, j) => {
+    box(mount, RW + 0.118, 0.09, 0.19, 0xeab557, x, h + 0.024, lever(b).lip, 0.04)
+    return makeRuler(mount, b, x, j)
+  })
+  return { base, g: mount, rulers }
+}
+function pencil(p, x, z, a, color, len = 4.3) {
+  const g = group(p, x, 0.107, z)
+  g.rotation.y = a
+  const rodX = (r, t, h, m, px, s = 10) => {
+    let o = rod(g, r, t, h, m, px, 0, 0, s)
+    o.rotation.z = -Math.PI / 2
+    return o
+  }
+  rodX(0.111, 0.111, len, color, 0, 6)
+  rodX(0.006, 0.037, 0.134, 0x28252b, len / 2 + 0.412)
+  rodX(0.035, 0.113, 0.36, 0xefbb71, len / 2 + 0.169, 6)
+  rodX(0.118, 0.118, 0.29, silver, -len * 0.5 - 0.13)
+  for (let j = 0; j < 3; j++) rodX(0.122, 0.122, 0.023, 0x776452, -len * 0.5 - 0.06 - j * 0.065)
+  rodX(0.104, 0.104, 0.2, 0xde7466, -len * 0.5 - 0.35)
+  box(g, len - 0.08, 0.022, 0.023, 0xffdf92, 0, 0.084, 0.053)
+  for (let j = 0; j < 8; j++) box(g, 0.052, 0.01, 0.048, 0xb39146, 0.55 - j * 0.078, 0.1, 0)
+  contact(g, 0, 0, len, 0.2, -0.09, 0.44)
+}
+function clip(p, x, z, a, color) {
+  const g = group(p, x, 0.043, z)
+  g.rotation.y = a
+  const pts = [
+    [-0.26, -0.124],
+    [0.26, -0.124],
+    [0.35, -0.06],
+    [0.35, 0.064],
+    [0.27, 0.124],
+    [-0.29, 0.124],
+    [-0.37, 0.05],
+    [-0.34, -0.05],
+    [-0.24, -0.063],
+    [0.21, -0.063],
+    [0.27, -0.018],
+    [0.24, 0.061],
+    [-0.19, 0.061],
+  ]
+  const path = new T.CatmullRomCurve3(pts.map(([x, z]) => new T.Vector3(x, 0, z)))
+  mesh(g, new T.TubeGeometry(path, 64, 0.024, 6, false), color, 0, 0, 0)
+}
+function book(p, x, z, a, kind) {
+  const g = group(p, x, 0, z)
+  g.rotation.y = a
+  const col = [0x68b195, 0xe5dfbe, 0xc7884a][kind]
+  const w = 4.38,
+    d = 5.53
+  box(g, w, 0.05, d, col, 0, 0.032, 0, 0.023)
+  box(g, w - 0.06, 0.16, d - 0.08, 0xfbe6bd, 0, 0.123, 0, 0.04)
+  box(g, w - 0.036, 0.015, d - 0.041, 0xcca67b, 0, 0.126, 0)
+  box(g, w, 0.043, d, col, 0, 0.214, 0, 0.018)
+  flat(
+    g,
+    w,
+    d,
+    tex('book' + kind, () => art.notebook(kind)),
+    0,
+    0.237,
+    0,
+  )
+  contact(g, 0, 0, w, d)
+  return g
+}
+function triangle(p, x, z, a) {
+  const g = group(p, x, 0.06, z)
+  g.rotation.y = a
+  const s = new T.Shape()
+  s.moveTo(0, 0)
+  s.lineTo(3.5, 0)
+  s.lineTo(0, 2.5)
+  s.closePath()
+  const hole = new T.Path()
+  hole.moveTo(0.48, 0.39)
+  hole.lineTo(0.48, 1.67)
+  hole.lineTo(2.24, 0.39)
+  hole.closePath()
+  s.holes.push(hole)
+  const geo = new T.ExtrudeGeometry(s, {
+    depth: 0.062,
+    bevelSize: 0.018,
+    bevelThickness: 0.016,
+    bevelSegments: 2,
+  })
+  const t = mesh(g, geo, mat('set', 0x45afa2, { transparent: true, opacity: 0.66, roughness: 0.22 }), 0, 0, 0)
+  t.rotation.x = -Math.PI / 2
+  for (let i = 0; i < 64; i++)
+    box(g, 0.011, 0.006, i % 5 ? 0.085 : 0.17, 0x125351, 0.12 + i * 0.05, 0.086, -0.09)
+}
+function desk(scene) {
+  const g = group(scene)
+  const plank = tex('wood', art.wood, { roughness: 0.85 })
+  plank.map.wrapS = plank.map.wrapT = T.MirroredRepeatWrapping
+  plank.map.repeat.set(5, 5)
+  flat(g, 140, 93.33, plank, 0, 0, 0)
+  flat(g, 23.04, 15.36, tex('sketches', art.sketches, { transparent: true, depthWrite: false }), 0, 0.006, 0)
+  const shadow = new T.MeshBasicMaterial({ map: art.sunlight(), transparent: true, depthWrite: false })
+  flat(g, 24, 18, shadow, 0, 0.008, 0)
+  book(g, -8.21, -5.44, 0.28, 2)
+  book(g, -8.26, -5.68, 0.34, 0).position.y = 0.26
+  book(g, 8.97, 4.36, -0.34, 2)
+  book(g, 8.4, 4.25, -0.28, 1).position.y = 0.258
+  book(g, 8.04, -7.61, -0.27, 1)
+  triangle(g, 7.74, 0.35, 0.37)
+  pencil(g, -7.62, 1.19, -1.1, 0xffaf0b, 4.55)
+  pencil(g, -8.02, 1.95, -1.19, 0x178072, 4.18)
+  pencil(g, 6.64, -5.56, 2.92, 0xc93c25, 4.24)
+  pencil(g, 7.09, 4.9, 1.17, 0x19498e, 3.87)
+  clip(g, -4.96, -3.37, -0.32, silver)
+  clip(g, -5.37, -2.94, 0.69, 0xc3371f)
+  clip(g, 5.56, 2.98, -0.84, 0x27618b)
+  clip(g, 6.14, 3.18, 0.3, silver)
+  // Pencil shavings and graphite flecks
+  const f = art.random(12)
+  for (let i = 0; i < 6; i++) {
+    const x = -6.18 + f() * 0.72,
+      z = 3.44 + f() * 0.96
+    const sh = group(g, x, 0.045, z)
+    sh.rotation.y = f() * 6
+    const r = 0.12 + f() * 0.16
+    for (const [w, h, col] of [
+      [0.54, 0.97, 0xeab071],
+      [0.97, 1.13, i % 2 ? 0x1d7571 : 0xf7a311],
+    ]) {
+      const curl = mesh(
+        sh,
+        new T.RingGeometry(w * r, h * r, 14, 1, 0, 1.96),
+        mat('shav' + col, col, { side: T.DoubleSide }),
+        0,
+        0,
+        0,
+      )
+      curl.rotation.x = -1.19
+    }
+    box(g, 0.034, 0.025, 0.056, 0x4e3426, x + f() * 0.46, 0.02, z)
+  }
+  g.scale.setScalar(1.79)
+  return g
+}
+function marker(p, b) {
+  const activeRing = group(p, lidSide(b) * lidDepth(b) * 0.5, 0.054, 0),
+    rad = Math.hypot(b.w + lidDepth(b), b.d) * 0.5 + 0.18
+  const m = new T.MeshBasicMaterial({ color: 0xfff4cf, transparent: true, opacity: 0.94, side: T.DoubleSide })
+  for (let i = 0; i < 32; i++) {
+    const a = (i * Math.PI) / 16
+    if (i === 7 || i === 8) continue
+    const arc = mesh(
+      activeRing,
+      new T.RingGeometry(rad - 0.047, rad + 0.047, 10, 1, a + 0.028, 0.138),
+      m,
+      0,
+      0,
+      0,
+      false,
+    )
+    arc.rotation.x = -Math.PI * 0.5
+  }
+  const arrows = group(activeRing, b.guns[0], 0.02, -rad - 0.1)
+  const arrow = new T.Shape()
+  arrow.moveTo(-0.35, 0)
+  arrow.lineTo(0, 0.22)
+  arrow.lineTo(0.35, 0)
+  arrow.lineTo(0.35, 0.13)
+  arrow.lineTo(0, 0.38)
+  arrow.lineTo(-0.35, 0.13)
+  for (let i = 0; i < 2; i++) {
+    const obj = mesh(arrows, new T.ShapeGeometry(arrow), m, 0, 0, -i * 0.32, false)
+    obj.rotation.x = -Math.PI / 2
+  }
+  arrows.scale.setScalar(1.48)
+  return { activeRing, arrows }
+}
+function impactLines(scene) {
+  const g = group(scene)
+  const ink = new T.MeshBasicMaterial({
+    color: 0xfff2b8,
+    side: T.DoubleSide,
+    transparent: true,
+    depthWrite: false,
+  })
+  const rays = new T.BufferGeometry(),
+    pts = []
+  for (let j = 0; j < 12; j++) {
+    const a = (j * Math.PI) / 6,
+      s = Math.sin(a),
+      c = Math.cos(a),
+      r = j % 2 ? 0.7 : 1
+    pts.push(
+      c * 0.43 - s * 0.04,
+      s * 0.43 + c * 0.04,
+      0,
+      c * r,
+      s * r,
+      0,
+      c * 0.43 + s * 0.04,
+      s * 0.43 - c * 0.04,
+      0,
+    )
+  }
+  rays.setAttribute('position', new T.Float32BufferAttribute(pts, 3))
+  mesh(g, rays, ink, 0, 0, 0, false)
+  return (f, cam) => {
+    const t = f?.result ? (f.elapsed - f.impactTime) / 0.36 : 1
+    g.visible = t < 1 && f?.result?.damage > 12
+    if (!g.visible) return
+    g.position.copy(f.result.hit)
+    g.position.y += 0.14
+    g.quaternion.copy(cam.quaternion)
+    g.scale.setScalar((0.22 + Math.sqrt(t)) * clamp(f.result.damage / 42, 0.3, 1.2))
+    ink.opacity = 1 - t * t
+  }
+}
+function particles(scene) {
+  const seed = art.random(9154)
+  const bits = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial(), 54)
+  const sparks = Array.from({ length: 54 }, (_, i) => {
+    const a = i * 2.4,
+      r = 2.2 + seed() * 5
+    bits.setColorAt(i, new T.Color([0xffef91, 0xffb21d, 0xfffce4, 0xff672d, 0xfff6d1, 0x68c8ff][i % 6]))
+    return { x: r * Math.cos(a), y: 3.3 + seed() * 5, z: r * Math.sin(a), s: 0.08 + seed() * 0.095 }
+  })
+  bits.frustumCulled = false
+  scene.add(bits)
+  const obj = new T.Object3D()
+  const pulse = mesh(
+    scene,
+    new T.RingGeometry(0.948, 1, 80),
+    new T.MeshBasicMaterial({ color: 0xffe692, transparent: true, depthWrite: false, side: T.DoubleSide }),
+    0,
+    0,
+    0,
+    false,
+  )
+  pulse.rotation.x = -Math.PI / 2
+  return (f) => {
+    const t = f?.result ? f.elapsed - f.impactTime : 2
+    const d = f?.result?.damage || 0
+    bits.visible = t < 0.83 && d > 5
+    pulse.visible = t < 0.45
+    if (!pulse.visible && !bits.visible) return
+    const p = f.result.hit,
+      scale = clamp(0.18 + d * 0.019, 0.2, 1.2)
+    bits.count = Math.min(54, Math.round(d * 1.12))
+    for (let i = 0; i < bits.count; i++) {
+      const s = sparks[i],
+        size = s.s * scale * Math.max(0, 1 - (t / 0.83) ** 2)
+      obj.position.set(
+        p.x + t * s.x * scale,
+        Math.max(0.03, p.y + t * (s.y * scale - 11 * t)),
+        p.z + t * s.z * scale,
+      )
+      obj.rotation.set(i + t * 17, i * 0.47 + t * 7, t * 14)
+      obj.scale.set(size * 1.9, size, 0.5 * size)
+      obj.updateMatrix()
+      bits.setMatrixAt(i, obj.matrix)
+    }
+    bits.instanceMatrix.needsUpdate = true
+    pulse.position.set(p.x, 0.052, p.z)
+    pulse.scale.setScalar(0.56 + Math.sqrt(t) * scale * 5)
+    pulse.material.opacity = Math.max(0, 1 - t / 0.45) * Math.min(0.95, 0.55 + scale)
+  }
+}
+function previewGhost(parent, b) {
+  const copy = boat(parent, b)
+  // Draw through the stationary tin, so a small change of lever is still visible.
+  const material = new T.MeshBasicMaterial({
+    color: 0x19ef85,
+    transparent: true,
+    opacity: 0.33,
+    depthWrite: false,
+    depthTest: false,
+  })
+  copy.g.traverse((o) => {
+    if (!o.isMesh) return
+    if (o.material.transparent) o.visible = false
+    o.castShadow = o.receiveShadow = false
+    o.material = material
+    o.renderOrder = 8
+  })
+  const highlight = new T.MeshBasicMaterial({
+    color: 0xacfadb,
+    transparent: true,
+    opacity: 0.9,
+    depthWrite: false,
+    depthTest: false,
+  })
+  const ticks = copy.rulers.map(({ r }, j) => {
+    const arm = lever(b, j),
+      lines = group(r)
+    for (let n = 0; n < 21; n++) {
+      const tick = box(
+        lines,
+        n % 5 ? 0.142 : 0.34,
+        0.02,
+        0.026,
+        highlight,
+        -0.32 + (n % 5 ? 0.071 : 0.17),
+        0.06,
+        (n / 20 - 0.5) * (arm.length - 0.19),
+      )
+      tick.renderOrder = 10
+      tick.castShadow = false
+    }
+    for (let k of [-1, 1]) {
+      const border = box(lines, 0.034, 0.023, arm.length, highlight, (k * RW) / 2, 0.07, 0)
+      border.renderOrder = 10
+      border.castShadow = false
+    }
+    return lines
+  })
+  return (action) => {
+    copy.base.visible = action?.side === b.side
+    if (!copy.base.visible) return
+    const { pose, mode, issue, gun } = action
+    const ruler = mode === 'ruler'
+    copy.base.position.set(pose.x, 0, pose.z)
+    copy.base.rotation.y = pose.angle - Math.PI / 2
+    material.color.set(issue ? 0xff251f : 0x12f680)
+    material.opacity = ruler ? 0.56 : 0.32
+    highlight.color.set(issue ? 0xffbbb2 : 0xd2ffcf)
+    copy.g.children.forEach((o) => (o.visible = !ruler))
+    copy.rulers.forEach(({ r, fulcrum, erasers }, j) => {
+      fulcrum.visible = !ruler || gun === j
+      const arm = lever(pose, j)
+      r.position.z = arm.center
+      fulcrum.rotation.x = arm.tilt
+      ticks[j].visible = true
+      erasers.forEach((e, i) => {
+        e.visible = i === pose.loads[j]
+        if (e.visible) e.position.set(0, loadHeight(pose, j), arm.seat - arm.center)
+      })
+    })
+  }
+}
+export class Board {
+  constructor(canvas) {
+    const renderer = (this.renderer = new T.WebGLRenderer({
+      canvas,
+      antialias: false,
+      alpha: false,
+      preserveDrawingBuffer: false,
+    }))
+    this.sketch = new Sketch(renderer)
+    renderer.shadowMap.enabled = true
+    renderer.shadowMap.type = T.PCFSoftShadowMap
+    renderer.shadowMap.autoUpdate = false
+    const scene = (this.scene = new T.Scene())
+    scene.background = new T.Color(0xa67243)
+    scene.add(new T.HemisphereLight(0xfff5ee, 0xffc498, 1.78))
+    const sun = new T.DirectionalLight(0xffefd0, 2.46)
+    sun.position.set(-15, 25, -14)
+    sun.castShadow = true
+    Object.assign(sun.shadow.camera, { left: -21, right: 21, bottom: -20, top: 20, near: 0.1, far: 70 })
+    sun.shadow.camera.updateProjectionMatrix()
+    sun.shadow.mapSize.set(2048, 2048)
+    sun.shadow.normalBias = 0.012
+    sun.shadow.bias = -0.00018
+    scene.add(sun)
+    const bounce = new T.DirectionalLight(0xe2efff, 0.67)
+    bounce.position.set(2, 4, 5)
+    scene.add(bounce)
+    this.camera = new T.PerspectiveCamera(30, 1, 0.1, 80)
+    this.desk = desk(scene)
+    this.balls = AMMO.map((_, i) => rubber(scene, i))
+    this.balls.forEach((ball) => (ball.visible = false))
+    this.imagine = imagination(scene, { box, rod, mesh })
+    this.comic = comic(scene)
+    this.flash = impactLines(scene)
+    this.particles = particles(scene)
+    this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    this.high = 0
+    this.top = false
+    this.objects = group(scene)
+    this.resize()
+  }
+  reset(g) {
+    this.voyage = this.ghost = null
+    this.focus = this.vis = undefined
+    this.locked = false
+    this.objects.traverse((o) => {
+      if (
+        o.geometry &&
+        (o.geometry.type === 'RingGeometry' || o.geometry.type === 'ShapeGeometry') &&
+        o.material.isMeshBasicMaterial
+      )
+        o.geometry.dispose()
+      if (o.material?.isMeshBasicMaterial && !o.material.map) o.material.dispose()
+    })
+    this.objects.clear()
+    this.models = g.boats.map((b) => {
+      const m = boat(this.objects, b)
+      return { ...m, ghost: previewGhost(this.objects, b), ...marker(m.base, b) }
+    })
+    this.balls.forEach((ball) => (ball.visible = false))
+    this.shadows()
+  }
+  shadows() {
+    this.renderer.shadowMap.needsUpdate = true
+  }
+  resize() {
+    const w = (this.w = innerWidth),
+      h = (this.h = innerHeight)
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75, Math.sqrt(2550000 / w / h)))
+    this.renderer.setSize(w, h, false)
+    this.focus = this.vis = undefined
+    this.camera.aspect = w / h
+    this.shadows()
+  }
+  screen(v) {
+    const t = new T.Vector3(v.x, v.y || 0, v.z).project(this.camera)
+    return { x: ((1 + t.x) * this.w) / 2, y: ((1 - t.y) * this.h) / 2 }
+  }
+  travel(action) {
+    if (this.reduced || action.mode === 'ruler' || action.cost < 0.035) return
+    this.voyage = {
+      ...action,
+      age: 0,
+      duration:
+        action.mode === 'move'
+          ? 0.76 + Math.min(0.58, action.cost * 0.128)
+          : Math.min(0.63, 0.16 + action.cost * 0.14),
+    }
+  }
+  hitTest(side, x, y) {
+    const ray = new T.Raycaster()
+    ray.setFromCamera({ x: (x / this.w) * 2 - 1, y: 1 - (y / this.h) * 2 }, this.camera)
+    const hit = ray.intersectObject(this.models[side].g, true).find(({ object }) => {
+      // The contact shadows extend beyond the box, but should not intercept desk taps.
+      if (object.material.transparent) return false
+      for (let o = object; o; o = o.parent) if (!o.visible) return false
+      return true
+    })
+    if (!hit) return null
+    for (let obj = hit.object; obj; obj = obj.parent)
+      if (obj.userData.gun !== undefined) return { point: hit.point, gun: obj.userData.gun }
+    return { point: hit.point }
+  }
+  preview(spec, side, ammo = 0) {
+    if (!this.previewRenderer) {
+      this.previewRenderer = new T.WebGLRenderer({ antialias: false, alpha: true })
+      this.previewSketch = new Sketch(this.previewRenderer)
+      this.previewRenderer.setSize(460, 312)
+      this.previewRenderer.shadowMap.enabled = true
+      this.previewRenderer.shadowMap.type = T.PCFSoftShadowMap
+    }
+    const scene = new T.Scene()
+    scene.add(new T.HemisphereLight(0xfffaec, 0xffdacb, 2.28))
+    const sun = new T.DirectionalLight(0xffedcf, 2.3)
+    sun.position.set(3, 7, 4)
+    sun.castShadow = true
+    sun.shadow.normalBias = 0.009
+    scene.add(sun)
+    const camera = new T.OrthographicCamera(-4.08, 4.08, 2.77, -2.77, 0.1, 48)
+    if (spec) {
+      camera.zoom = spec.art === 1 ? 0.835 : 0.95
+      camera.updateProjectionMatrix()
+      const mid = lidSide({ side }) * lidDepth(spec) * 0.5
+      camera.position.set(mid + (side ? -13 : 13), 15, side ? -5 : 5)
+      camera.lookAt(mid, 0.63, -0.48)
+      boat(scene, { ...spec, side, loads: spec.guns.map(() => ammo) })
+    } else {
+      const model = rubber(scene, ammo)
+      model.rotation.y = -0.41
+      model.scale.setScalar(ammo === 1 ? 3.46 : 4.15)
+      camera.position.set(2, 18, 9)
+      camera.lookAt(0, 0, 0)
+    }
+    this.previewSketch.render(scene, camera)
+    return this.previewRenderer.domElement.toDataURL()
+  }
+  pick(x, y, height = 0) {
+    const ray = new T.Raycaster()
+    ray.setFromCamera({ x: (x / this.w) * 2 - 1, y: 1 - (y / this.h) * 2 }, this.camera)
+    return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -height), new T.Vector3())
+  }
+  frame(g, dt, time, flight, kick = 0, impact = 0) {
+    const cam = this.camera,
+      w = this.w,
+      h = this.h
+    this.high += ((this.top ? 1 : 0) - this.high) * (1 - Math.exp(-dt * 9))
+    const high = this.high,
+      elev = 0.808 + high * 0.69,
+      portrait = w / h < 1.18
+    const yaw = (this.yaw = portrait && !this.home ? -1.115 : 0),
+      dist = 40
+    if (this.voyage) {
+      const { age, duration, side, from, pose } = this.voyage
+      const k = clamp((age / duration - 0.06) / 0.88, 0, 1),
+        u = k * k * (3 - 2 * k)
+      const display = { ...pose }
+      for (const key of ['x', 'z', 'angle']) display[key] = from[key] + u * (pose[key] - from[key])
+      g = { ...g, boats: g.boats.map((b, i) => (side === i ? display : b)) }
+    }
+    const mid = g.boats.map(silhouette)
+    const focus = new T.Vector3((mid[0].x + mid[1].x) * 0.5, 0.35, (mid[0].z + mid[1].z) * 0.5 + 0.22)
+    const axis = new T.Vector3(Math.sin(yaw) * Math.cos(elev), Math.sin(elev), Math.cos(yaw) * Math.cos(elev))
+    cam.position.copy(focus).addScaledVector(axis, dist)
+    cam.lookAt(focus)
+    cam.updateMatrixWorld()
+    const breadth = Math.hypot(mid[0].x - mid[1].x, mid[0].z - mid[1].z)
+    let visibleH = Math.max(
+      11 + high * 1.55,
+      Math.min(14.6, breadth) + high * 2.4,
+      ((portrait ? 12.8 : Math.min(25.9, breadth + 6.96)) * h) / w,
+    )
+    const phone = portrait && w <= 690
+    const verticalPadding = phone ? h / Math.max(h * 0.205, h * 0.5 - 186) : 0
+    const bounds = g.boats.map((b, i) => {
+      const points = []
+      for (const k of [-1, 1])
+        for (const j of [-1, 1]) {
+          const v = point(mid[i], k * mid[i].w * 0.5, j * mid[i].d * 0.5)
+          const y = b.h + (k === lidSide(b) ? b.w * Math.sin(b.lid * RAD) : 0)
+          points.push({ ...v, y }, { ...v, y: k === lidSide(b) && b.lid !== null ? y - 0.1 : 0 })
+        }
+      return points
+    })
+    for (const p of bounds.flat()) {
+      const v = new T.Vector3(p.x, p.y, p.z).applyMatrix4(cam.matrixWorldInverse)
+      visibleH = Math.max(
+        visibleH,
+        (dist / -v.z) *
+          Math.max(
+            (Math.abs(v.x) * 2.19 * h) / w,
+            Math.abs(v.y) * Math.max(verticalPadding, v.y > 0 ? 2.81 : 2.98),
+          ),
+      )
+    }
+    if (!portrait && h <= 560) visibleH *= 1.065
+    if (this.home) {
+      focus.set(0, 0.56, 0)
+      visibleH = Math.max(11.6, (18 * h) / w)
+      if (w / h < 1.12) {
+        focus.set(3.7, 0.4, 4)
+        visibleH = Math.max(16, (12 * h) / w)
+      }
+    }
+    // Track the airborne eraser on selected shots. Keep the base framing
+    // separate so returning to it never depends on the frame rate.
+    const t = flight?.fxAge ?? 2
+    const amplitude = !this.reduced && t < 0.32 ? 0.136 * Math.exp(-t * 9) : 0
+    const zoom = (this.zoom = closeup(flight))
+    const blend = 1 - Math.exp(-dt * 8)
+    if (!this.locked || !this.focus) {
+      if (!this.focus) this.focus = focus.clone()
+      else this.focus.lerp(focus, blend)
+      this.vis = this.vis === undefined ? visibleH : this.vis + (visibleH - this.vis) * blend
+    }
+    cam.position.copy(this.focus)
+    if (zoom) {
+      const p = flight.result?.hit || flight.ball.position,
+        b = flight.target
+      const follow = flight.result?.fall || flight.sinking ? 0.18 : 0.55
+      cam.position.lerp(
+        new T.Vector3(b.x + (p.x - b.x) * follow, Math.max(0.68, p.y * 0.7), b.z + (p.z - b.z) * follow),
+        zoom * 0.8,
+      )
+    }
+    cam.position.addScaledVector(axis, dist)
+    cam.position.x += Math.sin(t * 109 + 0.94) * amplitude
+    cam.position.y += Math.sin(t * 83 - 1) * amplitude
+    cam.position.z += Math.cos(t * 134) * amplitude * 0.6
+    cam.updateMatrixWorld()
+    cam.fov = (2 * Math.atan((this.vis * (1 - zoom * 0.325)) / (dist * 2)) * 180) / Math.PI
+    if (phone) cam.setViewOffset(w, h, 0, h <= 700 ? 40 : 31, w, h)
+    else if (cam.view?.enabled) cam.clearViewOffset()
+    cam.updateProjectionMatrix()
+    this.moving =
+      !this.locked && (Math.abs(visibleH - this.vis) > 0.01 || focus.distanceTo(this.focus) > 0.015)
+    this.models.forEach((m, i) => {
+      const b = g.boats[i],
+        current = g.turn === i
+      m.base.visible = !this.imagine(b, this.voyage, flight, time, this.reduced)
+      m.ghost(this.ghost)
+      m.base.position.set(b.x, 0, b.z)
+      m.base.rotation.y = b.angle - Math.PI * 0.5
+      const recoil = current ? kick : 0,
+        dmg = !current && flight?.result?.damage
+      m.g.position.z = 0.11 * recoil + (dmg ? 0.22 : 0) * impact
+      m.g.rotation.x = 0.028 * recoil + (dmg ? 0.065 : 0) * impact
+      m.activeRing.visible =
+        !this.ghost && !this.voyage && !this.home && current && g.phase !== 'flight' && g.phase !== 'over'
+      const gun = current ? g.gun : 0
+      m.arrows.position.x = b.guns[gun] - m.activeRing.position.x
+      const armTip = lever(b, gun)
+      m.arrows.position.y = b.h + 0.1 + armTip.outside * Math.sin(armTip.tilt)
+      m.arrows.position.z =
+        armTip.lip - armTip.outside * Math.cos(armTip.tilt) - 0.69 - 0.08 * Math.sin(time * 4.4)
+      m.rulers.forEach(({ r, fulcrum, erasers }, j) => {
+        const arm = lever(b, j)
+        const fire = current && j === g.gun
+        const tipped = !current && flight?.fallen && flight.result.index === j
+        if (tipped) {
+          fulcrum.updateWorldMatrix(true, false)
+          const inv = fulcrum.matrixWorld.clone().invert()
+          r.position.copy(flight.fallen.position).applyMatrix4(inv)
+          // Convert Cannon's public components before Three reads its private fields.
+          r.quaternion
+            .copy(flight.fallen.quaternion)
+            .premultiply(new T.Quaternion().setFromRotationMatrix(inv))
+        } else {
+          r.position.set(0, 0, arm.center)
+          r.rotation.set(0, 0, 0)
+          const hit = !current && flight?.result?.index === j
+          fulcrum.rotation.set(
+            arm.tilt + (fire ? kick * (arm.lift - arm.tilt) : 0) - (hit ? 0.18 * impact : 0),
+            0,
+            hit ? 0.12 * impact : 0,
+          )
+        }
+        erasers.forEach((eraser, i) => {
+          eraser.visible = i === b.loads[j] && !tipped && (!current || j > g.gun || (fire && !flight))
+          if (eraser.visible) eraser.position.set(0, loadHeight(b, j), arm.seat - arm.center)
+        })
+      })
+    })
+    this.balls.forEach((ball, i) => {
+      ball.visible =
+        i === flight?.ammo &&
+        !(flight.sinkAge > 0.35) &&
+        !(flight.result?.part === 'desk' && flight.elapsed - flight.impactTime > 0.08)
+      if (ball.visible) {
+        ball.position.copy(flight.ball.position)
+        ball.quaternion.copy(flight.ball.quaternion)
+      }
+    })
+    this.comic(this.reduced ? null : flight, cam)
+    this.flash(flight, cam)
+    this.particles(this.reduced ? null : flight)
+    this.sketch.render(this.scene, cam)
+    return bounds.map((points, i) => {
+      const ps = points.map((p) => this.screen(p))
+      return {
+        x: this.screen(mid[i]).x,
+        y: Math.min(...ps.map((p) => p.y)),
+        bottom: Math.max(...ps.map((p) => p.y)),
+      }
+    })
+  }
+}

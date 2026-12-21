@@ -1,0 +1,46 @@
+// This clock advances in real time while Cannon advances in simulation time.
+export const HEAVY = 42
+const freeze = 0.1,
+  slow = 0.41,
+  rate = 0.26
+function simulationTime(t) {
+  const afterStop = Math.max(0, t - freeze)
+  return Math.min(afterStop, slow) * rate + Math.max(0, afterStop - slow)
+}
+export function advance(f, dt, reduced) {
+  let seconds = dt
+  if (f.fxAge !== undefined) {
+    seconds = simulationTime(f.fxAge + dt) - simulationTime(f.fxAge)
+    f.fxAge += dt
+  }
+  const plan = f.cinema
+  if (!reduced && plan && !f.result && f.elapsed >= plan.start) {
+    const progress = Math.min(1, (f.elapsed - plan.start) / plan.lead)
+    seconds *= 1 - (plan.heavy ? 0.61 : 0.46) * Math.sin(progress * Math.PI * 0.5)
+  }
+  const result = f.tick(seconds, !reduced)
+  // A suspected slip that fails to dislodge the ruler is not a critical hit.
+  if (!reduced && !f.played && (f.result?.damage >= HEAVY || result?.fall || (plan?.heavy && f.result))) {
+    f.played = true
+    f.fxAge = 0
+    f.pullBack = f.fallen && !f.resolved ? 1.56 : 0.57
+  }
+  return result
+}
+export function closeup(f) {
+  if (!f) return 0
+  const smooth = (x) => {
+    x = Math.min(1, Math.max(0, x))
+    return x * x * (3 - 2 * x)
+  }
+  const plan = f.cinema
+  if (plan) {
+    const zoom = smooth((f.elapsed - plan.start) / (plan.lead * 0.78)) * plan.strength
+    if (!f.result) return zoom
+    if (f.sinking) return zoom * (1 - smooth((f.sinkAge - 1.25) / 0.55))
+    if (!plan.heavy) return zoom * (1 - smooth((f.elapsed - f.impactTime - 0.065) / 0.53))
+    return zoom * (1 - smooth((f.fxAge - f.pullBack) / 0.46))
+  }
+  if (f.fxAge === undefined) return 0
+  return smooth(f.fxAge / 0.24) * (1 - smooth((f.fxAge - f.pullBack) / 0.46))
+}

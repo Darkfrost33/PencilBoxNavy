@@ -1,0 +1,290 @@
+import { outfit, loadAt, slideAt } from './roster.js'
+export const RAD = Math.PI / 180,
+  AP = 6,
+  LIFT = -0.41,
+  RW = 0.73
+// Each design has a real tray. The lid unfolds along a long edge, next to the launch well.
+export const FLEET = [
+  {
+    name: '飞星号',
+    type: '标准型',
+    hp: 100,
+    w: 2.17,
+    d: 4.7,
+    h: 0.87,
+    lid: 18,
+    radius: 0.27,
+    speed: 0.92,
+    turn: 30,
+    guns: [0],
+    art: 0,
+    desc: '圆角铁盒，移动和转向都很灵活。',
+  },
+  {
+    name: '烈日号',
+    type: '重装型',
+    hp: 130,
+    w: 2.68,
+    d: 5.55,
+    h: 1.09,
+    lid: 32,
+    radius: 0.14,
+    speed: 0.67,
+    turn: 21,
+    guns: [0],
+    art: 1,
+    desc: '加厚护角和深盒腔，转身更费力。',
+  },
+  {
+    name: '飞鱼号',
+    type: '轻巧型',
+    hp: 78,
+    w: 1.79,
+    d: 4.08,
+    h: 0.76,
+    lid: 10,
+    radius: 0.78,
+    speed: 1.23,
+    turn: 44,
+    guns: [0],
+    art: 2,
+    desc: '椭圆小盒，擅长贴近和侧移。',
+  },
+  {
+    name: '双子号',
+    type: '双炮型',
+    hp: 88,
+    w: 4.36,
+    d: 4.81,
+    h: 0.79,
+    lid: null,
+    radius: 0.23,
+    speed: 0.74,
+    turn: 24,
+    guns: [-1.09, 1.09],
+    art: 3,
+    desc: '左右对开的双盒，每回合能打两炮。',
+  },
+]
+export const clamp = (x, l, h) => Math.max(l, Math.min(h, x))
+export const active = (g) => g.boats[g.turn]
+export const target = (g) => g.boats[1 - g.turn]
+export const isCPU = (g) => g.turn === 1 && g.cpu
+export function createMatch(types = [0, 1], cpu = true, pilots = [0, 1], ammo = [0, 0]) {
+  const boats = types.map((t, i) => ({
+    ...outfit(FLEET[t], i, pilots[i], ammo[i]),
+    x: i ? 7.92 : -7.92,
+    z: i ? -3.28 : 2.87,
+    angle: (i ? 205 : 25) * RAD,
+  }))
+  return { boats, turn: 0, cpu, round: 1, ap: AP, gun: 0, phase: 'aim' }
+}
+export function finishShot(g) {
+  if (target(g).hp <= 0) {
+    g.phase = 'over'
+    return
+  }
+  g.gun++
+  if (g.gun === active(g).guns.length) {
+    g.gun = 0
+    g.turn = 1 - g.turn
+    if (!g.turn) g.round++
+    g.ap = AP
+  }
+  g.phase = 'aim'
+}
+export function point(b, x, z) {
+  const s = Math.sin(b.angle),
+    c = Math.cos(b.angle)
+  return { x: b.x + s * x - c * z, z: b.z + c * x + s * z }
+}
+export function local(b, p) {
+  const s = Math.sin(b.angle),
+    c = Math.cos(b.angle)
+  return { x: (p.x - b.x) * s + (p.z - b.z) * c, z: -(p.x - b.x) * c + (p.z - b.z) * s }
+}
+// Local -Z follows the long axis. Each fixed-length ruler slides across the short edge.
+export function lever(b, j = 0) {
+  const length = b.d * 0.89,
+    outside = 0.65 + 1.36 * slideAt(b, j),
+    inside = length - outside
+  const tilt = Math.asin((b.h - 0.18) / inside)
+  return {
+    length,
+    outside,
+    inside,
+    tilt,
+    lip: -b.d / 2 + 0.066,
+    center: (inside - outside) / 2,
+    seat: inside - 0.59,
+    lift: -Math.min(-LIFT, Math.asin(Math.min(1, (b.h - 0.035) / outside))),
+  }
+}
+// An entire sweep of the ruler costs one action point. No gesture changes
+// the real boat until the player releases a legal preview.
+export function propose(g, mode, { dx = 0, dz = 0, angle = 0, gun = g.gun, value = 0 } = {}) {
+  const b = active(g),
+    from = snapshot(g)
+  const pose = { ...b, extensions: [...b.extensions] }
+  let cost = 0,
+    issue = ''
+  if (g.phase !== 'aim') issue = '暂时不能操作'
+  if (mode === 'ruler') {
+    if (!Number.isInteger(gun) || gun < g.gun || gun >= b.guns.length) issue = '这把尺子已发射'
+    else {
+      pose.extensions[gun] = clamp(value, 0, 1)
+      cost = Math.abs(pose.extensions[gun] - b.extensions[gun])
+    }
+  } else {
+    if (g.gun) issue = '第二炮只能调尺'
+    if (mode === 'aim') {
+      pose.angle += angle
+      cost = Math.abs(angle) / (b.turn * RAD)
+    } else {
+      pose.x += dx
+      pose.z += dz
+      cost = Math.hypot(dx, dz) / b.speed
+    }
+  }
+  if (!issue && cost > g.ap + 1e-7) issue = '行动力不足'
+  if (!issue) {
+    if (mode === 'ruler') issue = legal(pose, target(g))
+    else {
+      // Sample the path too, so a quick drag cannot jump through the other boat.
+      const steps = Math.max(1, Math.ceil(cost * 20))
+      const probe = { ...b }
+      for (let i = 1; i <= steps && !issue; i++) {
+        for (const key of ['x', 'z', 'angle']) probe[key] = b[key] + ((pose[key] - b[key]) * i) / steps
+        issue = legal(probe, target(g))
+      }
+    }
+  }
+  return { mode, gun, side: g.turn, pose, cost, issue, from }
+}
+export function accept(g, action) {
+  if (action.issue || g.phase !== 'aim' || action.side !== g.turn || action.cost > g.ap + 1e-7) return false
+  const { x, z, angle, extensions } = action.pose
+  Object.assign(active(g), { x, z, angle, extensions: [...extensions] })
+  g.ap = Math.max(0, g.ap - action.cost)
+  if (g.ap < 1e-6) g.ap = 0
+  return true
+}
+export function setSlide(g, value) {
+  return accept(g, propose(g, 'ruler', { value }))
+}
+export function pivot(b, j) {
+  return { ...point(b, b.guns[j], lever(b).lip), y: b.h + 0.099 }
+}
+// Both rendering and physics rotate about the rolled lip, not the ruler's centre.
+export function leverPoint(b, j, offset, height, pitch) {
+  const z = lever(b).lip + offset * Math.cos(pitch) + height * Math.sin(pitch)
+  return { ...point(b, b.guns[j], z), y: pivot(b, j).y - offset * Math.sin(pitch) + height * Math.cos(pitch) }
+}
+export const loadHeight = (b, j) => 0.05 + loadAt(b, j).size[1] * 0.5
+export function muzzle(b, j) {
+  const arm = lever(b, j)
+  return leverPoint(b, j, arm.seat, loadHeight(b, j), arm.lift)
+}
+export function lidDepth(b) {
+  return b.lid === null ? 0 : b.w * Math.cos(b.lid * RAD)
+}
+export const lidSide = (b) => (b.side ? 1 : -1)
+export function silhouette(b) {
+  const l = lidDepth(b)
+  return { ...point(b, l * lidSide(b) * 0.5, 0), angle: b.angle, w: b.w + l, d: b.d }
+}
+function rectangles(b) {
+  return [
+    silhouette(b),
+    ...b.guns.map((x, j) => {
+      const r = lever(b, j)
+      return {
+        ...leverPoint(b, j, r.center, 0, r.tilt),
+        angle: b.angle,
+        w: RW,
+        d: r.length * Math.cos(r.tilt),
+      }
+    }),
+  ]
+}
+function intersect(a, b) {
+  for (const r of [a, b]) {
+    const other = r === a ? b : a,
+      rel = local(r, other)
+    const s = Math.abs(Math.sin(other.angle - r.angle)),
+      c = Math.abs(Math.cos(other.angle - r.angle))
+    if (
+      Math.abs(rel.x) > (r.w + other.w * c + other.d * s) * 0.5 + 0.06 ||
+      Math.abs(rel.z) > (r.d + other.d * c + other.w * s) * 0.5 + 0.06
+    )
+      return false
+  }
+  return true
+}
+export function legal(b, other) {
+  const rects = rectangles(b)
+  for (const r of rects)
+    for (const x of [-0.5, 0.5])
+      for (const z of [-0.5, 0.5]) {
+        const p = point(r, r.w * x, r.d * z)
+        if (Math.abs(p.x) > 14.5 || Math.abs(p.z) > 9.55) return '已到课桌边缘'
+      }
+  if (rects.some((r) => rectangles(other).some((o) => intersect(r, o)))) return '两船靠得太近'
+  return ''
+}
+export function snapshot(g) {
+  const { x, z, angle, extensions } = active(g)
+  return { x, z, angle, extensions: [...extensions], ap: g.ap }
+}
+export function restore(g, s) {
+  Object.assign(active(g), { x: s.x, z: s.z, angle: s.angle, extensions: [...s.extensions] })
+  g.ap = s.ap
+}
+export function bearing(from, dest, offset) {
+  const dx = dest.x - from.x,
+    dz = dest.z - from.z
+  const heading = Math.atan2(-dz, dx) + Math.asin(clamp(offset / Math.max(0.001, Math.hypot(dx, dz)), -1, 1))
+  return Math.atan2(Math.sin(heading - from.angle), Math.cos(heading - from.angle))
+}
+export function gauge(time, b) {
+  return 1 - Math.abs(((time / (1.32 * (b?.perk?.pace || 1))) % 2) - 1)
+}
+export function velocity(power, b, j = 0) {
+  const factor = b ? (1.2 - 0.4 * slideAt(b, j)) * loadAt(b, j).speed * (b.perk?.launch || 1) : 1
+  return { flat: (2.6 + 18.7 * power) * factor, up: (1.05 + 10.75 * power) * factor }
+}
+export function distance(g) {
+  return Math.hypot(g.boats[0].x - g.boats[1].x, g.boats[0].z - g.boats[1].z)
+}
+export function rangeClass(d) {
+  return d < 10 ? '近距' : d < 15 ? '中距' : '远距'
+}
+// Charge rewards timing, but cannot give a point-blank shot a long-range bonus.
+export function multiplier(d, p) {
+  const range = clamp((d - 6) / 13, 0, 1)
+  return 0.74 + 0.4 * range + (0.12 + 0.26 * range) * clamp(p, 0, 1)
+}
+export function plan(g, random = Math.random) {
+  const b = active(g),
+    t = target(g),
+    range = distance(g)
+  const delta = bearing(b, t, b.guns[g.gun]) + (random() - 0.5) * 0.245
+  return {
+    angle: delta,
+    move: range > 21 ? 0.85 : range < 9 ? -0.72 : (random() - 0.43) * 0.83,
+    side: (random() - 0.5) * 0.96,
+  }
+}
+export function estimate(g, random = Math.random) {
+  const b = active(g),
+    t = target(g),
+    m = muzzle(b, g.gun),
+    d = distance(g)
+  const range = Math.hypot(t.x - m.x, t.z - m.z) + (random() - 0.5) * (0.095 * d + 3.65)
+  for (let i = 0; i < 100; i++) {
+    const v = velocity(i / 100, b, g.gun)
+    const time = (v.up + Math.sqrt(Math.max(0, v.up * v.up + 31.6 * (m.y - t.h)))) / 15.8
+    if (v.flat * time * 0.934 >= range) return i / 100
+  }
+  return 1
+}

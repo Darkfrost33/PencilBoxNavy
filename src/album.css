@@ -1,0 +1,484 @@
+/* A page of a classmate autograph book. Only the active category gets a heading. */
+#overlay:has(.assembly) {
+  backdrop-filter: blur(3.5px);
+  background: #4426114d;
+}
+#panel.assembly {
+  --accent: #2363ad;
+  --shade: #164076;
+  width: min(990px, 100%, 143vh);
+  padding: 1.5em 2.05em 1.55em 3.25em;
+  font-size: min(18px, 1.74vw, 2.5vh);
+  background:
+    linear-gradient(90deg, transparent 0 1.85em, #dc644663 1.85em calc(1.85em + 1.5px), transparent 0),
+    repeating-linear-gradient(transparent 0 calc(1.8em - 1px), #527c9230 calc(1.8em - 1px) 1.8em), #fff5d9;
+  border-radius: 0.72em 1.2em 1.2em 0.72em;
+  box-shadow:
+    inset 0 -4px #f2cc8d,
+    0 4px #ffeec7,
+    0 7px #172c46,
+    0 12px #c35737,
+    0 15px #182c45,
+    0 28px 42px #27190985;
+  border: 3px solid var(--ink);
+}
+#panel.assembly[data-team='1'] {
+  --accent: #d34630;
+  --shade: #a12422;
+}
+#panel.assembly:before {
+  content: '';
+  position: absolute;
+  left: 0.4em;
+  top: 3%;
+  height: 94%;
+  width: 1em;
+  background: radial-gradient(
+      circle at 50% 51%,
+      #593522 0 0.27em,
+      #865135 0.29em 0.31em,
+      #fff 0.33em 0.377em,
+      transparent 0.39em
+    )
+    top/100% 12.5%;
+}
+#panel.assembly button {
+  touch-action: pan-y;
+}
+#panel.assembly button:focus-visible {
+  outline: 3px solid #d98917;
+  outline-offset: 3px;
+}
+.pageHead,
+.pageFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+}
+.pageHead {
+  justify-content: center;
+}
+#playerFlag {
+  position: absolute;
+  left: 0;
+  color: #fff6d8;
+  font: 1000 italic 1.61em/1 Arial;
+  background: var(--accent);
+  padding: 0.21em 0.65em 0.22em 0.49em;
+  border: 2px solid var(--ink);
+  box-shadow:
+    0 3px var(--ink),
+    inset 0 2px #ffffff4f;
+  border-radius: 0.25em;
+  transform: skew(-9deg) rotate(-3deg);
+  text-shadow: 0.04em 0.06em var(--shade);
+}
+#playerFlag:before {
+  content: '★';
+  font-size: 0.63em;
+  color: #ffdc66;
+  vertical-align: 0.16em;
+  margin-right: 0.48em;
+}
+#editCPU {
+  position: absolute;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  font-size: 0.85em;
+  padding: 0.22em 0.5em 0.22em 0.24em;
+  background: #fffae8;
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px var(--ink);
+  border-radius: 0.6em;
+}
+#editCPU .face {
+  width: 2em;
+  border-radius: 0.3em;
+}
+#editCPU svg {
+  width: 1em;
+}
+.stepTrack,
+.step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.step {
+  height: 2.55em;
+  min-width: 2.55em;
+  gap: 0.4em;
+  border: 2px solid #a59374;
+  border-radius: 1.5em;
+  color: #8c7a5e;
+  background: #f2e0ba;
+}
+.step.done {
+  width: 2.55em;
+  background: #fff5ce;
+  color: var(--accent);
+  border-color: var(--ink);
+  overflow: hidden;
+  box-shadow: 0 0.12em var(--accent);
+}
+.step.done .face {
+  width: 100%;
+}
+.step.done img {
+  width: 108%;
+  height: 100%;
+  object-fit: contain;
+}
+.step.current {
+  background: #ffce56;
+  border: 2.5px solid var(--ink);
+  color: var(--ink);
+  box-shadow:
+    0 3px var(--ink),
+    inset 0 2px #ffedaa;
+  height: 2.82em;
+  padding: 0 0.97em 0 0.78em;
+}
+.stepTrack > i {
+  width: 1.58em;
+  border-top: 0.18em dashed #b09872;
+}
+#panel.assembly h2 {
+  font-size: 1.22em;
+  margin: 0;
+  letter-spacing: 0.055em;
+  white-space: nowrap;
+}
+#panel.assembly h2:before,
+#panel.assembly h2:after {
+  display: none;
+}
+.album {
+  display: grid;
+  align-items: stretch;
+  grid-template-columns: 55% 42%;
+  gap: 3%;
+  margin: 2.15em 0 2em;
+  isolation: isolate;
+}
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.88em;
+  aspect-ratio: 1.314;
+  min-width: 0;
+  width: 100%;
+}
+[data-step='pilots'] .options {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.pick {
+  position: relative;
+  border: 0.15em solid var(--ink);
+  border-radius: 0.68em;
+  box-shadow:
+    0 0.2em #172c46,
+    0 0.36em 0.25em #62431537;
+  background: radial-gradient(#fffcf0, #f1deaf);
+  transition:
+    transform 0.13s,
+    box-shadow 0.13s;
+}
+.pick > .face,
+.pick img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0.54em;
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+}
+.pick img {
+  filter: drop-shadow(0 0.32em 0.13em #63422740);
+}
+.pick .tick {
+  display: none;
+  position: absolute;
+  right: -0.48em;
+  bottom: -0.48em;
+  width: 1.85em;
+  height: 1.85em;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px var(--ink);
+  background: #ffce3d;
+  color: var(--ink);
+}
+.pick .tick svg {
+  width: 1.24em;
+}
+.pick[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 0.27em #ffc833,
+    0 0 0 0.4em var(--ink),
+    0 0.26em 0 0.39em var(--shade);
+  transform: translateY(-0.15em);
+  z-index: 1;
+  background: #ffefac;
+}
+.pick[aria-pressed='true'] .tick {
+  display: flex;
+}
+.pick:hover:not([aria-pressed='true']) {
+  transform: translateY(-0.17em) rotate(-2deg);
+  box-shadow:
+    0 0.3em var(--ink),
+    0 0 0 0.15em #ffa327;
+}
+.feature {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  position: relative;
+  gap: 1.05em;
+}
+.skills {
+  width: 98%;
+  display: grid;
+  gap: 0.72em;
+  padding: 1.1em 0.91em;
+  border-block: 2px dashed #af814990;
+  background: #fff8e78c;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.93em;
+}
+.skills > div {
+  display: grid;
+  grid-template-columns: 5.1em 1fr 3.6em;
+  gap: 0.46em;
+  align-items: center;
+  text-align: left;
+}
+.skills b {
+  text-align: right;
+  font-size: 0.97em;
+}
+.skills i {
+  display: block;
+  position: relative;
+  height: 0.93em;
+  background: #e0cfaa;
+  border: 0.13em solid var(--ink);
+  border-radius: 0.24em;
+  overflow: hidden;
+}
+.skills em {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  box-shadow: inset 0 0.2em #ffffff62;
+}
+.skills > div:last-child em {
+  background: #ffae21;
+}
+.skills i:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(10% - 1.5px),
+    #fff3d8 calc(10% - 1.5px) 10%
+  );
+}
+.caption {
+  display: grid;
+  gap: 0.52em;
+  justify-items: center;
+}
+.caption > div {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.caption b {
+  font-size: 1.72em;
+  letter-spacing: 0.09em;
+  line-height: 1.2;
+  background: linear-gradient(transparent 70%, #ffcd4799 70%);
+  transform: rotate(-2deg);
+}
+.caption em {
+  font-size: 0.9em;
+  color: var(--accent);
+  border: 2px solid;
+  border-radius: 0.33em;
+  padding: 0.1em 0.34em;
+  transform: rotate(3deg);
+  white-space: nowrap;
+}
+.perk {
+  font-size: 1.03em;
+  color: var(--shade);
+  white-space: nowrap;
+}
+.perk i {
+  color: #ffa319;
+  margin-right: 0.39em;
+  -webkit-text-stroke: 1px #9f5318;
+}
+.pageFoot {
+  gap: 1em;
+  border-top: 2px dashed #cca267;
+  padding-top: 1.12em;
+}
+#previousStep,
+#panel.assembly #nextStep {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  height: 2.77em;
+  border-radius: 0.62em;
+  letter-spacing: 0.08em;
+  margin: 0;
+}
+#previousStep {
+  font-size: 1.03em;
+  min-width: 6.3em;
+  padding: 0 0.86em 0.18em 0.55em;
+}
+#previousStep svg {
+  transform: rotate(180deg);
+  width: 1.1em;
+}
+#panel.assembly #nextStep {
+  font-size: 1.18em;
+  width: 10em;
+  padding: 0 0.5em 0.15em 1em;
+}
+#nextStep svg {
+  width: 1.15em;
+}
+#reuse {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.6em 0.5em;
+  color: var(--shade);
+  border-radius: 0.4em;
+}
+#reuse:hover {
+  background: #ffdc84;
+}
+#reuse svg {
+  width: 1.16em;
+}
+#replaceNote {
+  font-size: 0.85em;
+  color: #9b3e28;
+}
+@media (max-aspect-ratio: 106/100), (max-width: 620px) and (orientation: portrait) {
+  #panel.assembly {
+    width: min(100%, 540px, 66vh);
+    font-size: clamp(12px, min(3.44vw, 2.02vh), 17px);
+    padding: 1.24em 1.15em 1.2em;
+    border-radius: 1em;
+    background:
+      repeating-linear-gradient(transparent 0 calc(1.8em - 1px), #527c9230 calc(1.8em - 1px) 1.8em), #fff5d9;
+  }
+  #panel.assembly:before {
+    display: none;
+  }
+  .pageHead {
+    justify-content: space-between;
+    gap: 0.4em;
+  }
+  #playerFlag,
+  #editCPU {
+    position: static;
+  }
+  #playerFlag {
+    font-size: 1.3em;
+    padding: 0.29em 0.5em;
+  }
+  #playerFlag:before,
+  #editCPU svg {
+    display: none;
+  }
+  #editCPU {
+    font-size: 0.85em;
+  }
+  .stepTrack {
+    font-size: 0.88em;
+  }
+  .stepTrack > i {
+    width: 0.77em;
+  }
+  .album {
+    grid-template-columns: 100%;
+    gap: 1.4em;
+    margin: 1.5em 0 1.2em;
+  }
+  .feature {
+    flex-direction: row;
+    gap: 1.15em;
+    min-height: 7.1em;
+  }
+  .skills {
+    width: 62%;
+    font-size: 0.79em;
+    flex-shrink: 0;
+    padding: 0.6em 0.25em;
+    gap: 0.58em;
+  }
+  .skills > div {
+    gap: 0.24em;
+  }
+  .feature {
+    gap: 0.65em;
+  }
+  .caption {
+    font-size: 0.9em;
+  }
+  .caption > div {
+    gap: 0.4em;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .caption b {
+    font-size: 1.48em;
+  }
+  .perk {
+    font-size: 1em;
+    white-space: normal;
+  }
+  .pageFoot {
+    gap: 0.4em;
+  }
+  #previousStep,
+  #panel.assembly #nextStep {
+    font-size: 1em;
+    padding: 0 0.5em 0.2em;
+    gap: 0.1em;
+    min-width: 4.9em;
+  }
+  #panel.assembly #nextStep {
+    width: 7.8em;
+  }
+  #reuse {
+    font-size: 0.95em;
+    padding: 0;
+  }
+}
+@media (max-width: 360px) and (orientation: portrait) {
+  .stepTrack {
+    font-size: 0.74em;
+  }
+  .stepTrack > i {
+    width: 0.22em;
+  }
+  #reuse svg {
+    display: none;
+  }
+}
