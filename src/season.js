@@ -146,6 +146,7 @@ export function validSeason(s) {
     s.levels.length === 4 &&
     s.levels.every((n) => range(n, 5)) &&
     balance(s) >= 0 &&
+    (s.skin == null || s.skin === -1 || unlocked(s).includes(s.skin)) &&
     (s.trait === -1 || unlocked(s).includes(s.trait))
   )
 }
@@ -205,7 +206,7 @@ export function schoolMatch(s, stage = s.cleared) {
   if (g.ground?.long) hero.extensions.fill(0.94)
   const [life, hit, movement, turn] = s.levels
   const perk = (hero.perk = { ...CLASS[s.trait], name: '小船长', role: '挑战者' })
-  hero.skin = s.trait
+  hero.skin = s.skin ?? s.trait
   hero.shield = Number(perk.skill === 'vip')
   hero.hp = hero.max = hero.hp + life * 6
   hero.speed *= 1 + movement * 0.08

@@ -179,6 +179,8 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
         cpu: true,
         pilots: [HERO, opponent.pilot],
         skin: s.trait,
+        skins: [s.skin ?? null, null],
+        availableSkins: testing ? undefined : unlocked(s),
         types: [s.hull, opponent.hull],
         ammo: [s.ammo, opponent.ammo],
         ship: (hull) => schoolMatch({ ...s, hull }, level).boats[0],
@@ -189,6 +191,7 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
           update(() => {
             s.hull = kit.types[0]
             s.ammo = kit.ammo[0]
+            s.skin = kit.skins[0]
           }),
       })
     })

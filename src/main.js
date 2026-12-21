@@ -61,6 +61,7 @@ let controls,
   healthTween = null
 let config = [0, 1],
   pilots = [0, 1],
+  skins = [],
   ammo = [0, 0],
   introEnd = 0,
   cpu = true,
@@ -130,6 +131,7 @@ function reset(home = false) {
     : stage !== null
       ? schoolMatch(run, stage)
       : createMatch(config, cpu, pilots, ammo, ground)
+  if (!home && stage === null) g.boats.forEach((b, i) => (b.skin = skins[i] ?? b.pilot))
   if (home || (testing && stage === null)) g.supply = null
   if (home) {
     Object.assign(g.boats[0], { x: 1.45, z: 3.68, angle: 0.46 })
@@ -1079,6 +1081,7 @@ function show(kind, origin = '', mode = cpu) {
         stage = null
         config = setup.types
         pilots = setup.pilots
+        skins = setup.skins
         ammo = setup.ammo
         ground = setup.map
         reset()
@@ -1169,6 +1172,7 @@ function show(kind, origin = '', mode = cpu) {
         config = pending.types
         cpu = pending.cpu
         pilots = pending.pilots
+        skins = pending.skins
         ammo = pending.ammo
         const stored = saveRoster(pending)
         reset()
@@ -1344,6 +1348,7 @@ function consolePanel() {
         const demo = btn.dataset.demo
         config = [0, demo === 'twin' ? 3 : 1]
         pilots = [0, 1]
+        skins = []
         ammo = [0, 0]
         stage = null
         ground = demo === 'pen' ? 3 : demo === 'gum' ? 4 : 0

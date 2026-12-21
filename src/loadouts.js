@@ -6,14 +6,16 @@ import { CLASS, AMMO } from './roster.js'
 const sizes = { pilots: CLASS.length, types: FLEET.length, ammo: AMMO.length }
 const key = (cpu) => 'pencilbox.lineup.v1.' + (cpu ? 'solo' : 'duo')
 const memory = new Map()
+export const validSkin = (n) => n == null || (Number.isInteger(n) && n >= -1 && n < CLASS.length)
 export function roster(cpu) {
-  return { cpu, map: 0, pilots: [0, 1], types: [0, 1], ammo: [0, 0] }
+  return { cpu, map: 0, skins: [null, null], pilots: [0, 1], types: [0, 1], ammo: [0, 0] }
 }
-export function copyRoster({ cpu, pilots, types, ammo, map = 0 }) {
+export function copyRoster({ cpu, pilots, types, ammo, skins, map = 0 }) {
   return {
     cpu,
     map: Number.isInteger(map) && MAPS[map] ? map : 0,
     pilots: [...pilots],
+    skins: pilots.map((_, i) => (validSkin(skins?.[i]) ? (skins?.[i] ?? null) : null)),
     types: [...types],
     ammo: [...ammo],
   }

@@ -4,7 +4,7 @@ import { AP, FLEET, sides, ended, active, accept, propose, restore, prepareTurn 
 import { CLASS, AMMO } from './roster.js'
 import { MAPS } from './grounds.js'
 import { choose } from './menus.js'
-import { roster, copyRoster } from './loadouts.js'
+import { roster, copyRoster, validSkin } from './loadouts.js'
 
 // Every guest has one ordered data channel to the host. Only the host
 // relays actions and publishes authoritative post-flight checkpoints.
@@ -16,6 +16,7 @@ const choiceOk = (c) =>
   c &&
   valid(c.pilot, CLASS.length) &&
   valid(c.hull, FLEET.length) &&
+  validSkin(c.skin) &&
   valid(c.ammo, AMMO.length) &&
   valid(c.map, MAPS.length)
 const savedKey = 'pencilbox.online.v1'
@@ -306,6 +307,7 @@ export function lobby(panel, board, start, leave) {
       cpu: false,
       map: crew[0].map,
       pilots: crew.map((c) => c.pilot),
+      skins: crew.map((c) => c.skin ?? null),
       types: crew.map((c) => c.hull),
       ammo: crew.map((c) => c.ammo),
     }
@@ -320,6 +322,7 @@ export function lobby(panel, board, start, leave) {
     while (initial.types.length < total) {
       initial.pilots.push(initial.types.length)
       initial.types.push(0)
+      initial.skins.push(null)
       initial.ammo.push(0)
     }
     let saved
@@ -328,6 +331,7 @@ export function lobby(panel, board, start, leave) {
       if (choiceOk(prior)) {
         initial.pilots[side] = prior.pilot
         initial.types[side] = prior.hull
+        initial.skins[side] = prior.skin ?? null
         initial.ammo[side] = prior.ammo
         initial.map = prior.map
         saved = copyRoster(initial)
@@ -342,6 +346,7 @@ export function lobby(panel, board, start, leave) {
         const local = (choices[side] = {
           pilot: initial.pilots[side],
           hull: initial.types[side],
+          skin: initial.skins[side],
           ammo: initial.ammo[side],
           map: initial.map,
         })

@@ -26,7 +26,7 @@ function info(pending, side, stage, index) {
     const hull = pending.ship?.(index) || outfit(hero, side, pending.pilots[side])
     return {
       name: hull.name,
-      tag: editions[hull.skin]?.name || hull.type,
+      tag: hull.type,
       detail: hull.desc,
       tip: `耐久 ${hull.hp} · 10 点体力转向 ${mobility(hull).turn} / 移动 ${mobility(hull).move}`,
     }
@@ -60,20 +60,56 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
   const el = (s) => panel.querySelector(s)
   const opts = el('.options'),
     feature = el('.feature')
+  const finishes = [-1, ...(pending.availableSkins ?? editions.map((_, i) => i))]
+  const defaultSkin = () => pending.skin ?? pending.pilots[side]
+  const chosenSkin = () => pending.skins[side] ?? defaultSkin()
+  function finishPicker() {
+    const options = finishes.map(
+      (id) =>
+        '<option value="' +
+        id +
+        '" ' +
+        (id === chosenSkin() ? 'selected' : '') +
+        '>' +
+        (editions[id]?.name || '原版涂装') +
+        '</option>',
+    )
+    return (
+      '<span class="finishes"><button aria-label="上一款涂装">‹</button><select aria-label="笔盒涂装">' +
+      options.join('') +
+      '</select><button aria-label="下一款涂装">›</button></span>'
+    )
+  }
+  function changeSkin(id) {
+    pending.skins[side] = id === defaultSkin() ? null : id
+    audio.play('slide')
+    draw()
+  }
   function showItem(index) {
     const { key } = steps[step]
+    if (step === 0 && pending.pilots[side] !== index) pending.skins[side] = null
     pending[key][side] = index
     const opt = opts.querySelector('[data-option="' + index + '"]')
     for (const item of opts.children) {
       item.setAttribute('aria-pressed', item === opt)
     }
     const { name, tag, detail, tip } = info(pending, side, step, index)
-    feature.innerHTML = `<div class="caption"><div><b>${name}</b>${tag ? `<em>${tag}</em>` : ''}</div>
+    feature.innerHTML = `<div class="caption"><div><b>${name}</b>${step === 1 ? finishPicker() : tag ? `<em>${tag}</em>` : ''}</div>
       <span class="perk"><i>★</i>${detail}</span></div>${attributes(step, pending, side, index)}`
     feature.title = tip
+    if (step === 1) {
+      const select = feature.querySelector('select')
+      select.onchange = () => changeSkin(Number(select.value))
+      feature.querySelectorAll('.finishes button').forEach(
+        (button, k) =>
+          (button.onclick = () => {
+            changeSkin(finishes[(select.selectedIndex + (k ? 1 : -1) + finishes.length) % finishes.length])
+          }),
+      )
+    }
   }
   function casePreview(index) {
-    return preview(board, pending.ammo[side], side, index, pending.skin ?? pending.pilots[side])
+    return preview(board, pending.ammo[side], side, index, chosenSkin())
   }
   function image(index) {
     if (!step) return portrait(index)
@@ -239,6 +275,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
       side = 0
       if (pending.cpu) {
         for (const { key } of steps) pending[key][1] = priorCPU[key][1]
+        pending.skins[1] = priorCPU.skins[1]
         step = returnStep
       } else step = 2
     } else {
@@ -257,6 +294,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
   }
   el('#reuse').onclick = () => {
     for (const { key } of steps) pending[key][side] = saved[key][side]
+    pending.skins[side] = saved.skins[side]
     audio.play('key')
     confirmed()
   }
