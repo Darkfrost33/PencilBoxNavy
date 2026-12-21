@@ -745,8 +745,12 @@ function loop() {
     const p = board.screen(g.supply)
     const collecting = !board.ghost?.issue && inSupply(g, board.ghost?.pose || active(g))
     const size = Math.abs(board.screen({ ...g.supply, x: g.supply.x + 1.18 }).x - p.x) * 2
-    drop.style.left = p.x + 'px'
-    drop.style.top = p.y + size * 0.4 + 'px'
+    const bar = ids.controls.getBoundingClientRect()
+    const below = p.y + size * 0.4
+    const crowded = below + 30 >= bar.top && p.x > bar.left - 45 && p.x < bar.right + 45
+    const shift = (p.x < innerWidth / 2 ? -1 : 1) * (size * 0.54 + 36)
+    drop.style.left = clamp(p.x + (crowded ? shift : 0), 45, innerWidth - 45) + 'px'
+    drop.style.top = (crowded ? p.y - 16 : below) + 'px'
     drop.style.width = Math.max(40, size) + 'px'
     drop.dataset.kind = g.supply.kind
     drop.classList.toggle('picked', collecting)

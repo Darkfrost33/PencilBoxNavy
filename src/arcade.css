@@ -88,7 +88,7 @@
 }
 #panel.club {
   width: min(980px, 100%);
-  font-size: clamp(13px, min(1.62vw, 2.49vh), 19px);
+  font-size: clamp(13px, min(1.62vw, 2.32vh), 19px);
   padding: 1.25em 1.7em 1.6em;
   background:
     repeating-linear-gradient(transparent 0 calc(1.65em - 1px), #5289b422 calc(1.65em - 1px) 1.65em), #fff6dd;
@@ -1100,6 +1100,10 @@ svg.miniMap {
   color: #785431;
   text-align: center;
   line-height: 1.4;
+}
+.logbook {
+  grid-template-rows: auto auto 1fr auto;
+  gap: 0.72em;
 }
 .logbook .apNote {
   display: block;
