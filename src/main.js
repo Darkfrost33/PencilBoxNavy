@@ -6,7 +6,8 @@ import { clubhouse, defeat } from './club.js'
 import { lastRoster, saveRoster, copyRoster, roster } from './loadouts.js'
 import { advance, HEAVY } from './effects.js'
 import { AMMO, CLASS, portrait, springStep } from './roster.js'
-import { choose, opening, rules, preview } from './menus.js'
+import { notebook } from './notebook.js'
+import { choose, opening, preview } from './menus.js'
 import { Board } from './scene.js'
 import { icon } from './icons.js'
 import { Controls } from './controls.js'
@@ -803,8 +804,7 @@ function show(kind, origin = '', mode = cpu) {
     panel.append(btn)
   }
   if (kind === 'help') {
-    panel.insertAdjacentHTML('beforeend', rules)
-    action('知道了', back, true)
+    notebook(panel, back)
   }
   if (kind === 'setup') {
     const saved = lastRoster(mode)
@@ -932,7 +932,7 @@ function show(kind, origin = '', mode = cpu) {
     close.onclick = back
   }
   panel.scrollTop = 0
-  panel.querySelector('.primary').focus({ preventScroll: true })
+  panel.querySelector('.primary')?.focus({ preventScroll: true })
 }
 function openConsole() {
   testing = true
