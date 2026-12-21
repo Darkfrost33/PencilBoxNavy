@@ -1,3 +1,5 @@
+import { mapFor } from './grounds.js'
+import { scenery } from './scenery.js'
 import { imagination, comic } from './fantasy.js'
 import { Sketch } from './sketch.js'
 import { closeup } from './effects.js'
@@ -522,7 +524,7 @@ function particles(scene) {
     const t = f?.result ? f.elapsed - f.impactTime : 2
     const d = f?.result?.damage || 0
     bits.visible = t < 0.83 && d > 5
-    pulse.visible = t < 0.45
+    pulse.visible = t < 0.45 && f.result.part !== 'cover' && f.result.part !== 'gap'
     if (!pulse.visible && !bits.visible) return
     const p = f.result.hit,
       scale = clamp(0.18 + d * 0.019, 0.2, 1.2)
@@ -647,6 +649,7 @@ export class Board {
     scene.add(bounce)
     this.camera = new T.PerspectiveCamera(30, 1, 0.1, 80)
     this.desk = desk(scene)
+    this.scenery = scenery(scene, this.desk, { group, box, rod, flat, mesh, book })
     this.balls = AMMO.map((_, i) => rubber(scene, i))
     this.balls.forEach((ball) => (ball.visible = false))
     this.imagine = imagination(scene, { box, rod, mesh })
@@ -660,6 +663,7 @@ export class Board {
     this.resize()
   }
   reset(g) {
+    this.scenery(mapFor(g))
     this.voyage = this.ghost = null
     this.focus = this.vis = undefined
     this.locked = false
@@ -913,6 +917,15 @@ export class Board {
     this.comic(this.reduced ? null : flight, cam)
     this.flash(flight, cam)
     this.particles(this.reduced ? null : flight)
+    const guide = document.getElementById('guide')
+    const a = this.ghost
+    const move = a?.mode === 'move' && a.cost > 0.08
+    guide.style.display = move ? 'block' : 'none'
+    if (move) {
+      const from = this.screen({ ...a.from, y: 1.15 })
+      const to = this.screen({ ...a.pose, y: 1.15 })
+      guide.querySelector('path').setAttribute('d', 'M' + from.x + ',' + from.y + ' L' + to.x + ',' + to.y)
+    }
     this.sketch.render(this.scene, cam)
     return bounds.map((points, i) => {
       const ps = points.map((p) => this.screen(p))

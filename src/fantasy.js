@@ -107,17 +107,150 @@ function tug(parent, side, { box, rod, mesh }) {
   flag.rotateX(-Math.PI / 2)
   rod(boat, 0.402, 0.47, 0.23, deep, 0, 0.93, -1.38)
   box(boat, 0.72, 0.39, 0.75, team, 0, 1.15, -1.38, 0.16)
-  const barrels = []
-  for (const k of [-1, 0, 1]) {
-    const tube = layer(boat)
-    rod(tube, 0.114, 0.114, 0.84, ink, k * 0.177, 1.26, -2).rotation.x = 1.57
-    rod(tube, 0.15, 0.15, 0.14, white, k * 0.177, 1.26, -2.39).rotation.x = 1.57
-    barrels.push(tube)
-  }
+  rod(boat, 0.114, 0.114, 0.84, ink, 0, 1.26, -2).rotation.x = 1.57
+  rod(boat, 0.15, 0.15, 0.14, white, 0, 1.26, -2.39).rotation.x = 1.57
   const steam = layer(boat),
     steamMat = color(0xfffbdf, 0.88)
   for (let i = 0; i < 5; i++) oval(steam, steamMat, 0, 0, 0, 0.1, 0.1, 0.1)
-  return { boat, steam, barrels }
+  return { boat, steam }
+}
+// One fleet per team. Hull proportions, mast, deck and guns remain recognisable
+// from the overhead camera as well as the lower, oblique view.
+function vessel(parent, side, type, tools) {
+  if (type === 0) return tug(parent, side, tools)
+  const { box, rod, mesh } = tools,
+    boat = layer(parent),
+    steam = layer(boat)
+  const paint = side ? 0xe34231 : 0x1a69c6,
+    navy = side ? 0x862531 : 0x173d78,
+    steel = 0x98b3bd
+  const hull = (x, w, len, top, c) => {
+    const outline = [
+      [0, -1],
+      [0.56, -0.78],
+      [0.95, -0.41],
+      [1, 0.52],
+      [0.79, 0.89],
+      [-0.79, 0.89],
+      [-1, 0.52],
+      [-0.95, -0.41],
+      [-0.56, -0.78],
+    ]
+    const shape = outline.map(([a, b]) => [a * w, b * len])
+    for (const [height, h, color, k] of [
+      [-0.15, 0.43, navy, 0.95],
+      [0.24, top - 0.24, paint, 1],
+      [top - 0.23, 0.085, white, 1.01],
+      [top, 0.094, ink, 1.028],
+      [top + 0.094, 0.038, c, 0.94],
+    ]) {
+      const block = mesh(boat, plate(shape, h), color, x, height, 0)
+      block.scale.set(k, 1, k)
+    }
+  }
+  function gun(x, y, z, heading, count, size) {
+    const g = layer(boat)
+    g.position.set(x, y, z)
+    g.rotation.y = heading
+    g.scale.setScalar(size)
+    rod(g, 0.49, 0.55, 0.21, ink, 0, 0.11, 0)
+    box(g, 1.01, 0.48, 1.02, paint, 0, 0.375, 0, 0.14)
+    box(g, 0.76, 0.07, 0.74, steel, 0, 0.61, 0.02, 0.035)
+    for (let i = 0; i < count; i++) {
+      const dx = (i - (count - 1) / 2) * 0.254
+      rod(g, 0.104, 0.104, 1.14, ink, dx, 0.39, -0.96).rotation.x = 1.49
+      rod(g, 0.134, 0.134, 0.175, white, dx, 0.434, -1.46).rotation.x = 1.49
+      rod(g, 0.078, 0.078, 0.03, ink, dx, 0.44, -1.56).rotation.x = 1.49
+    }
+  }
+  function bridge(width, y, z) {
+    box(boat, width, 0.62, 1.1, white, 0, y, z, 0.11)
+    box(boat, width + 0.042, 0.31, 1.13, ink, 0, y + 0.038, z, 0.06)
+    for (let k = -1; k < 2; k++)
+      box(boat, width * 0.25, 0.175, 0.06, 0x88e7ef, width * 0.29 * k, y + 0.05, z - 0.566, 0.02)
+    for (const k of [-1, 1])
+      for (let j = -1; j < 2; j++)
+        box(boat, 0.061, 0.161, 0.232, 0x88e7ef, k * width * 0.507, y + 0.037, z + j * 0.313, 0.02)
+    box(boat, width + 0.24, 0.127, 1.21, paint, 0, y + 0.32, z, 0.041)
+  }
+  function mast(y, z) {
+    rod(boat, 0.044, 0.061, 0.98, ink, 0, y, z)
+    const flag = mesh(
+      boat,
+      plate(
+        [
+          [0, 0],
+          [0.79, 0],
+          [0, -0.38],
+        ],
+        0.01,
+      ),
+      0xffc33a,
+      0,
+      y + 0.42,
+      z,
+    )
+    flag.rotation.set(0, -Math.PI / 2, 0)
+    flag.rotateX(-Math.PI / 2)
+  }
+  if (type === 1) {
+    hull(0, 1.25, 3.43, 0.73, steel)
+    for (const k of [-1, 1]) {
+      for (let j = -2; j <= 2; j++) {
+        rod(boat, 0.11, 0.11, 0.048, ink, k * 1.25, 0.42, 0.647 * j, 12).rotation.z = 1.57
+        box(boat, 0.12, 0.26, 0.41, navy, k * 1.15, 1, 0.65 * j, 0.042)
+      }
+      rod(boat, 0.235, 0.296, 0.9, navy, k * 0.34, 1.48, 0.92)
+      rod(boat, 0.274, 0.274, 0.13, white, k * 0.34, 1.86, 0.92)
+      rod(boat, 0.301, 0.301, 0.165, ink, k * 0.34, 1.99, 0.92)
+    }
+    box(boat, 1.61, 0.45, 2.28, navy, 0, 1.07, 0.25, 0.107)
+    bridge(1.46, 1.55, -0.25)
+    bridge(0.98, 2.16, -0.24)
+    mast(2.97, -0.23)
+    box(boat, 1.55, 0.08, 0.14, ink, 0, 2.8, -0.23, 0.036)
+    gun(0, 0.86, -1.73, 0, 3, 1.03)
+    gun(0, 0.86, 2.02, Math.PI, 3, 0.91)
+    const plume = color(0xfaf6de, 0.81)
+    for (let i = 0; i < 6; i++) oval(steam, plume, 0, 0, 0, 0.15, 0.15, 0.15)
+    steam.position.z = -0.39
+  } else if (type === 2) {
+    hull(0, 0.827, 2.55, 0.38, white)
+    const chevron = plate(
+      [
+        [0, -2.36],
+        [0.57, -0.7],
+        [0, -0.98],
+        [-0.57, -0.7],
+      ],
+      0.02,
+    )
+    mesh(boat, chevron, paint, 0, 0.523, 0)
+    box(boat, 0.17, 0.044, 1.06, 0xffbe28, 0, 0.583, -1.47, 0.022)
+    box(boat, 1.33, 0.154, 1.91, navy, 0, 0.565, 0.49, 0.067)
+    box(boat, 1.31, 0.49, 0.134, 0x5ddde9, 0, 0.86, -0.46, 0.052).rotation.x = 0.49
+    box(boat, 1.41, 0.084, 0.108, ink, 0, 1.09, -0.35, 0.03)
+    for (const k of [-1, 1]) {
+      box(boat, 0.56, 0.32, 0.52, 0xf9aa3d, 0.315 * k, 0.77, 0.56, 0.094)
+      box(boat, 0.58, 0.53, 0.2, white, 0.315 * k, 0.89, 0.83, 0.097)
+      box(boat, 0.267, 0.23, 2.4, paint, 0.72 * k, 0.58, 0.42, 0.102)
+      box(boat, 0.391, 0.51, 0.66, ink, 0.33 * k, 0.51, 2.13, 0.14)
+      box(boat, 0.395, 0.118, 0.33, 0xffb72c, 0.33 * k, 0.76, 2.06, 0.044)
+    }
+    mast(1.11, 1.54)
+  } else {
+    for (const k of [-1, 1]) {
+      hull(k * 0.85, 0.63, 2.56, 0.6, 0xf4ba75)
+      gun(k * 0.85, 0.75, -1.015, -k * 0.08, 2, 1)
+      box(boat, 0.58, 0.41, 0.75, navy, k * 0.85, 0.945, 1.51, 0.072)
+      for (let j = -1; j <= 1; j++)
+        box(boat, 0.48, 0.073, 0.095, white, k * 0.85, 1.157, 1.51 + j * 0.17, 0.016)
+    }
+    box(boat, 2.64, 0.37, 1.64, paint, 0, 0.921, 0.47, 0.101)
+    bridge(1.84, 1.35, 0.56)
+    mast(2.19, 0.53)
+  }
+  return { boat, steam }
 }
 function water(parent) {
   const group = layer(parent)
@@ -165,12 +298,14 @@ function water(parent) {
 export function imagination(scene, tools) {
   const ships = [0, 1].map((side) => {
     const group = layer(scene),
-      model = tug(group, side, tools),
       waves = water(group)
-    return { ...model, group, waves }
+    const models = [0, 1, 2, 3].map((type) => vessel(group, side, type, tools))
+    const veil = splash(group)
+    return { group, models, waves, veil }
   })
   return (b, voyage, f, time, reduced) => {
-    const { group, boat, steam, barrels, waves } = ships[b.side]
+    const { group, models, waves, veil } = ships[b.side]
+    const { boat, steam } = models[b.art]
     group.visible = false
     if (reduced) return false
     const sail = voyage?.side === b.side && voyage.mode === 'move'
@@ -190,14 +325,20 @@ export function imagination(scene, tools) {
     boat.position.y = 0.1 + 0.065 * Math.sin(time * 9) - 3.65 * down
     const scale = sinking ? 1 : 0.75 + 0.25 * e
     boat.scale.setScalar(scale * (0.92 + b.d * 0.022))
-    barrels.forEach((barrel, i) => (barrel.visible = (i === 1) === (b.guns.length === 1)))
+    const swap = sail ? Math.min(u, 1 - u) : u
+    const changed = swap >= 0.115 || (sinking && down > 0)
+    models.forEach((m) => (m.boat.visible = changed && m.boat === boat))
+    // A crest rises across the hull before the change, then breaks into foam.
+    veil({ x: 0, z: 0 }, swap * 2.48, 2.09)
+    if (b.art === 2) boat.rotation.x += 0.115
+    if (b.art === 1) boat.position.y -= 0.07
     steam.children.forEach((v, i) => {
       const t = (time * 1.3 + i * 0.2) % 1
       v.position.set(0.07 * Math.sin(i + time * 6), 2.15 + 1.14 * t, 1.31 + t * t * 1.64)
       v.scale.setScalar((0.08 + 0.24 * t) * smooth((1 - t) * 3))
     })
-    waves(e * (sinking ? 1 + 0.32 * down : 1), time, sinking)
-    return e > 0.43 || (sinking && u > 0.35)
+    waves(e * (sinking ? 1 + 0.32 * down : [1, 1.25, 0.82, 1.12][b.art]), time, sinking)
+    return changed
   }
 }
 
@@ -297,7 +438,7 @@ export function comic(scene) {
     const desk = r?.part === 'desk'
     waterHit(desk ? r.hit : null, t, r?.damage ? 1.04 : 0.81)
     sunk(f?.sinking ? f.target : null, (f?.sinkAge || 0) - 0.76, 1.75)
-    root.visible = !!r && !desk && t < 0.86
+    root.visible = !!r && !desk && r.part !== 'gap' && t < 0.86
     if (!root.visible) return
     root.position.copy(r.hit)
     root.position.y += 0.2

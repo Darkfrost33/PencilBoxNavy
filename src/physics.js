@@ -1,3 +1,4 @@
+import { mapFor } from './grounds.js'
 import { HEAVY } from './effects.js'
 import { loadAt, shotBonus } from './roster.js'
 import { World, Body, Box, Vec3, Quaternion, Sphere } from 'cannon-es'
@@ -43,7 +44,9 @@ export function assess(boat, part, index, hit, velocity, range = 12, power = 0.5
     slip = '',
     text = '落空',
     torque = 0
-  if (part === 'ruler') {
+  if (part === 'cover' || part === 'gap') {
+    text = part === 'gap' ? '掉进桌缝' : '掩体挡住了'
+  } else if (part === 'ruler') {
     const along = p.z + boat.d * 0.5 - 0.068,
       across = p.x - boat.guns[index]
     const speed = Math.max(0, -velocity.y)
@@ -102,7 +105,15 @@ export class Flight {
       restitution: 0.115,
       contactEquationRelaxation: 4,
     })
-    rigid(world, { x: 0, y: -0.26, z: 0 }, new Quaternion(), [300, 0.52, 300]).part = 'desk'
+    const { blocks, gap } = mapFor(g)
+    if (gap) {
+      for (const sign of [-1, 1])
+        rigid(world, { x: sign * (75 + gap / 2), y: -0.36, z: 0 }, new Quaternion(), [150, 0.72, 300]).part =
+          'desk'
+      rigid(world, { x: 0, y: -3.31, z: 0 }, new Quaternion(), [300, 0.52, 300]).part = 'gap'
+    } else rigid(world, { x: 0, y: -0.26, z: 0 }, new Quaternion(), [300, 0.52, 300]).part = 'desk'
+    for (const { x, z, w, d, h } of blocks)
+      rigid(world, { x, y: h / 2, z }, new Quaternion(), [w, h, d]).part = 'cover'
     // Use a floor, four sides and a hinged lid, leaving the well open for the lever.
     const tray = (x, y, z, w, h, d, tilt = 0, turn = 0) => {
       const piece = rigid(world, { ...point(t, x, z), y }, pose(t.angle + turn, tilt), [w, h, d])
@@ -238,7 +249,7 @@ export function launch(g, power, enable = true, random = Math.random) {
   const probe = new Flight(g, power)
   let r
   for (let i = 0; i < 80 && !r; i++) r = probe.tick(0.05)
-  if (!r) return f
+  if (!r || r.part === 'cover' || r.part === 'gap') return f
   const heavy = !!r.fall || r.damage >= HEAVY || r.damage >= target(g).hp
   const chance = heavy
     ? 1

@@ -1,3 +1,4 @@
+import { ARCS, mapFor } from './grounds.js'
 import { outfit, loadAt, slideAt } from './roster.js'
 export const RAD = Math.PI / 180,
   AP = 6,
@@ -70,14 +71,14 @@ export const clamp = (x, l, h) => Math.max(l, Math.min(h, x))
 export const active = (g) => g.boats[g.turn]
 export const target = (g) => g.boats[1 - g.turn]
 export const isCPU = (g) => g.turn === 1 && g.cpu
-export function createMatch(types = [0, 1], cpu = true, pilots = [0, 1], ammo = [0, 0]) {
+export function createMatch(types = [0, 1], cpu = true, pilots = [0, 1], ammo = [0, 0], map = 0) {
   const boats = types.map((t, i) => ({
     ...outfit(FLEET[t], i, pilots[i], ammo[i]),
     x: i ? 7.92 : -7.92,
     z: i ? -3.28 : 2.87,
     angle: (i ? 205 : 25) * RAD,
   }))
-  return { boats, turn: 0, cpu, round: 1, ap: AP, gun: 0, phase: 'aim' }
+  return { boats, map, turn: 0, cpu, round: 1, ap: AP, gun: 0, phase: 'aim' }
 }
 export function finishShot(g) {
   if (target(g).hp <= 0) {
@@ -148,14 +149,14 @@ export function propose(g, mode, { dx = 0, dz = 0, angle = 0, gun = g.gun, value
   }
   if (!issue && cost > g.ap + 1e-7) issue = '行动力不足'
   if (!issue) {
-    if (mode === 'ruler') issue = legal(pose, target(g))
+    if (mode === 'ruler') issue = legal(pose, target(g), mapFor(g))
     else {
       // Sample the path too, so a quick drag cannot jump through the other boat.
       const steps = Math.max(1, Math.ceil(cost * 20))
       const probe = { ...b }
       for (let i = 1; i <= steps && !issue; i++) {
         for (const key of ['x', 'z', 'angle']) probe[key] = b[key] + ((pose[key] - b[key]) * i) / steps
-        issue = legal(probe, target(g))
+        issue = legal(probe, target(g), mapFor(g))
       }
     }
   }
@@ -221,7 +222,7 @@ function intersect(a, b) {
   }
   return true
 }
-export function legal(b, other) {
+export function legal(b, other, ground = { blocks: [] }) {
   const rects = rectangles(b)
   for (const r of rects)
     for (const x of [-0.5, 0.5])
@@ -229,6 +230,19 @@ export function legal(b, other) {
         const p = point(r, r.w * x, r.d * z)
         if (Math.abs(p.x) > 14.5 || Math.abs(p.z) > 9.55) return '已到课桌边缘'
       }
+  if (
+    ground.gap &&
+    rects.some(
+      (r) =>
+        r.x * (b.side ? 1 : -1) <
+        ground.gap / 2 + (Math.abs(Math.cos(r.angle)) * r.d) / 2 + (Math.abs(Math.sin(r.angle)) * r.w) / 2,
+    )
+  )
+    return '不能跨过桌缝'
+  for (const block of ground.blocks) {
+    if (rects.some((r) => intersect(r, { ...block, angle: Math.PI / 2 })))
+      return block.kind === 'tower' ? '碰到笔筒' : '碰到书堆'
+  }
   if (rects.some((r) => rectangles(other).some((o) => intersect(r, o)))) return '两船靠得太近'
   return ''
 }
@@ -251,7 +265,8 @@ export function gauge(time, b) {
 }
 export function velocity(power, b, j = 0) {
   const factor = b ? (1.2 - 0.4 * slideAt(b, j)) * loadAt(b, j).speed * (b.perk?.launch || 1) : 1
-  return { flat: (2.6 + 18.7 * power) * factor, up: (1.05 + 10.75 * power) * factor }
+  const arc = ARCS[b?.arc] || ARCS[0]
+  return { flat: (2.6 + 18.7 * power) * factor * arc.flat, up: (1.05 + 10.75 * power) * factor * arc.up }
 }
 export function distance(g) {
   return Math.hypot(g.boats[0].x - g.boats[1].x, g.boats[0].z - g.boats[1].z)
@@ -268,7 +283,8 @@ export function plan(g, random = Math.random) {
   const b = active(g),
     t = target(g),
     range = distance(g)
-  const delta = bearing(b, t, b.guns[g.gun]) + (random() - 0.5) * 0.245
+  const error = g.stage === undefined ? 1 : 1.34 - g.stage * 0.062
+  const delta = bearing(b, t, b.guns[g.gun]) + (random() - 0.5) * 0.245 * error
   return {
     angle: delta,
     move: range > 21 ? 0.85 : range < 9 ? -0.72 : (random() - 0.43) * 0.83,
@@ -280,7 +296,9 @@ export function estimate(g, random = Math.random) {
     t = target(g),
     m = muzzle(b, g.gun),
     d = distance(g)
-  const range = Math.hypot(t.x - m.x, t.z - m.z) + (random() - 0.5) * (0.095 * d + 3.65)
+  const range =
+    Math.hypot(t.x - m.x, t.z - m.z) +
+    (random() - 0.5) * (0.095 * d + 3.65) * (g.stage === undefined ? 1 : 1.45 - g.stage * 0.074)
   for (let i = 0; i < 100; i++) {
     const v = velocity(i / 100, b, g.gun)
     const time = (v.up + Math.sqrt(Math.max(0, v.up * v.up + 31.6 * (m.y - t.h)))) / 15.8

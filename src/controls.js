@@ -29,6 +29,20 @@ export function slideAxis(board, b, j, hit) {
   })
   return { x: ends[1].x - ends[0].x, y: ends[1].y - ends[0].y }
 }
+const cursor = (drawing) =>
+  'url("data:image/svg+xml,' +
+  encodeURIComponent(
+    '<svg width="42" height="42" viewBox="0 0 42 42" xmlns="http://www.w3.org/2000/svg"><circle cx="21" cy="21" r="19.8" fill="white" stroke="#152d48" stroke-width="2"/><g stroke-linejoin="round" stroke-width="1.6" stroke="#132d4d">' +
+      drawing +
+      '</g></svg>',
+  ) +
+  '") 21 21, crosshair'
+const moveCursor = cursor(
+  '<path fill="#34adff" d="M21 4L28 12H24V18H30V14L38 21L30 28V24H24V30H28L21 38L14 30H18V24H12V28L4 21L12 14V18H18V12H14Z"/>',
+)
+const rulerCursor = cursor(
+  '<g transform="rotate(-33 21 21)"><rect x="6" y="17" width="30" height="12" fill="#ffbf23" rx="2"/><path d="M11 17v6m5-6v4m5-4v6m5-6v4m5-4v6M12 12h18M16 9l-4 3 4 3m10-6 4 3-4 3" fill="none"/></g>',
+)
 export class Controls {
   constructor(ui, board, getGame, blocked, feedback, refresh) {
     Object.assign(this, { ui, board, getGame, blocked, feedback, refresh })
@@ -45,6 +59,7 @@ export class Controls {
       sea.addEventListener(event, (e) => {
         if (this.pointer?.id === e.pointerId) this.cancel()
       })
+    sea.onpointerleave = () => (ui.objectHint.hidden = true)
     ui.undo.onclick = () => this.undo()
   }
   canAct() {
@@ -60,6 +75,7 @@ export class Controls {
     const g = this.getGame()
     this.ui.undo.disabled =
       !this.history.length || !!this.pointer || !!this.board.voyage || isCPU(g) || g.phase !== 'aim'
+    this.ui.objectHint.hidden = true
     if (!this.pointer)
       this.ui.sea.style.cursor = g.phase !== 'aim' || isCPU(g) || this.board.voyage ? 'default' : 'crosshair'
   }
@@ -77,7 +93,7 @@ export class Controls {
     this.pointer = { id: e.pointerId, mode, hit, x: e.clientX, y: e.clientY }
     if (mode === 'ruler') this.pointer.axis = slideAxis(this.board, b, hit.gun, hit.point)
     this.ui.sea.setPointerCapture(e.pointerId)
-    this.ui.sea.style.cursor = mode === 'aim' ? 'crosshair' : 'grabbing'
+    this.ui.sea.style.cursor = mode === 'ruler' ? rulerCursor : mode === 'move' ? moveCursor : 'crosshair'
     this.board.locked = true
     this.sync()
     audio.play(mode === 'ruler' ? 'wood' : 'key')
@@ -91,9 +107,23 @@ export class Controls {
     if (!p) {
       if (e.pointerType === 'mouse' && this.canAct()) {
         const hit = this.board.hitTest(g.turn, x, y)
-        this.ui.sea.style.cursor = hit?.gun !== undefined ? 'grab' : hit ? 'move' : 'crosshair'
-        this.ui.sea.title =
-          hit?.gun !== undefined ? '沿尺子推拉 · 收进远射，伸出重击' : hit ? '拖动铅笔盒' : '点桌面转向'
+        const ruler = hit?.gun !== undefined
+        const hint = this.ui.objectHint
+        const locked = g.gun && (!ruler || hit.gun < g.gun)
+        this.ui.sea.style.cursor = locked
+          ? 'not-allowed'
+          : ruler
+            ? rulerCursor
+            : hit
+              ? moveCursor
+              : 'crosshair'
+        hint.hidden = !hit
+        if (hit) {
+          hint.textContent = locked ? '已锁定' : ruler ? '推拉尺子' : '移动笔盒'
+          hint.className = ruler ? 'adjust' : ''
+          hint.style.left = Math.min(innerWidth - 99, x + 22) + 'px'
+          hint.style.top = Math.max(6, y - 45) + 'px'
+        }
       }
       return
     }

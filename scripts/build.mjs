@@ -18,9 +18,14 @@ const css =
     '__CLASS__',
     'data:image/webp;base64,' + faces.toString('base64'),
   )
+const reactions = await sharp('assets/reactions.png').webp({ quality: 94 }).toBuffer()
+const arcade = (await readFile('src/arcade.css', 'utf8')).replace(
+  '__REACTIONS__',
+  'data:image/webp;base64,' + reactions.toString('base64'),
+)
 const selection = await readFile('src/album.css', 'utf8')
 let html = (await readFile('src/index.html', 'utf8'))
-  .replace('/*CSS*/', () => css + '\n' + selection)
+  .replace('/*CSS*/', () => css + '\n' + selection + '\n' + arcade)
   .replace('/*JS*/', () => result.outputFiles[0].text.replaceAll('</script', '<\\/script'))
 for (const lib of ['three', 'cannon-es']) {
   const license = await readFile('node_modules/' + lib + '/LICENSE', 'utf8')

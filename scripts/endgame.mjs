@@ -31,7 +31,9 @@ try {
     }
     await frame(100)
     const anchors = () =>
-      page.locator('.label').evaluateAll((items) => items.map((o) => [o.style.left, o.style.top]))
+      page
+        .locator('.label')
+        .evaluateAll((items) => items.map((o) => [o.style.left, o.style.top, o.style.opacity]))
     const base = await anchors()
     await page.keyboard.down('Space')
     await frame(Math.round((power * 1320) / 0.85))
@@ -43,7 +45,9 @@ try {
       await frame(100)
       const still = await anchors()
       if (file === 'miss' || i < 3) assert.deepEqual(still, base)
-      if (still[1][0] !== base[1][0]) changed = true
+      // The target badge can be pinned against the pause button. The current
+      // player's badge fades once tracking zoom exceeds five percent.
+      if (still[0][2] === '0' && base[0][2] === '1') changed = true
       if (isKill && i === 8) assert.ok(changed, 'tracking begins before impact')
       if (isKill && i === 10) await page.screenshot({ path: 'qa/impact-' + file + '.jpg', quality: 92 })
       if (!captured && (await page.locator('#burst').isVisible())) {

@@ -1,3 +1,4 @@
+import { MAPS } from './grounds.js'
 import { attributes } from './charts.js'
 import { copyRoster } from './loadouts.js'
 import { FLEET } from './game.js'
@@ -51,6 +52,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel }) {
  <div class="pageFoot">
    <button class="paper" id="previousStep">${icon('arrow')}<span></span></button>
    <button id="reuse" title="使用这名玩家上次开战的搭配">${icon('undo')}沿用上次</button>
+   <button class="paper" id="mapPicker"></button>
    <small id="replaceNote" hidden>将替换当前对局</small>
    <button class="primary" id="nextStep"><span></span>${icon('arrow')}</button>
  </div>`
@@ -121,6 +123,15 @@ export function choose(panel, board, pending, { saved, warn, start, cancel }) {
     const final = step === 2 && (pending.cpu ? !side : side)
     el('#nextStep span').textContent =
       step < 2 ? '下一步' : final ? '开始决斗' : pending.cpu ? '完成' : '轮到 2P'
+    const mapBtn = el('#mapPicker')
+    mapBtn.hidden = !final
+    mapBtn.textContent = '场地 · ' + MAPS[pending.map || 0].name + ' ›'
+    mapBtn.title = MAPS[pending.map || 0].hint
+    mapBtn.onclick = () => {
+      pending.map = ((pending.map || 0) + 1) % MAPS.length
+      audio.play('key')
+      draw()
+    }
     el('#previousStep span').textContent = step || (side && !pending.cpu) ? '上一步' : '返回'
     el('#reuse').hidden = !saved || step !== 0 || warn
     if (saved) el('#reuse').title = steps.map(({ key, list }) => list[saved[key][side]].name).join(' · ')
@@ -189,8 +200,9 @@ export function opening(g) {
   return `<span class="ringing">下课铃响了！</span><div class="versus">${cards[0]}<b>VS</b>${cards[1]}</div><span class="duel">开始决斗</span><small>点击跳过</small>`
 }
 export const rules =
-  '<div class="rules"><p><b>移动</b>拖铅笔盒。点桌面或拖船头箭头转向。</p>' +
-  '<p><b>调尺</b>直接拖尺子。往盒里推能飞更远，往外拉打得更近、更重。</p>' +
-  '<p><b>确认</b>绿影松手执行，红影松手取消。每回合 6 点行动力，调尺全程用 1 点。</p>' +
-  '<p><b>发射</b>点橡皮换弹。按住红色按钮或空格，松开发射。</p>' +
-  '<p><b>击沉</b>耐久归零，或尺子震落到盒底或桌面，就被击沉。</p><footer>双子号每回合能打两炮，第二炮也能调尺。</footer></div>'
+  '<div class="rules"><p><b>移动</b>蓝色十字拖笔盒，点桌面转向。白虚线标出移动方向。</p>' +
+  '<p><b>调尺</b>黄色尺子光标出现后，往盒里推能飞更远，往外拉打得更近、更重。</p>' +
+  '<p><b>确认</b>绿影松手执行，红影取消。每回合 6 点行动力，调尺全程用 1 点。</p>' +
+  '<p><b>发射</b>点左下角切换弹道。按住红色按钮或空格，松开发射。开战后装备锁定。</p>' +
+  '<p><b>场地</b>桌缝不能跨越。书堆和笔筒会挡住橡皮，试着高抛或绕开。</p>' +
+  '<p><b>击沉</b>耐久归零，或尺子被震落到盒底或桌面。双子号每回合能打两炮。</p><footer>单人闯关每胜一场加 1 点，解锁对手特性，可装备 1 个。</footer></div>'

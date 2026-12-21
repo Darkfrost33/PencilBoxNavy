@@ -83,6 +83,10 @@ internal sealed class GameWindow : Form
                 Directory.CreateDirectory("qa");
                 await using var image = File.Create("qa/desktop.jpg");
                 await web.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Jpeg,image);
+                var arcade = await web.ExecuteScriptAsync(
+                    "document.getElementById('arcade').click(); document.querySelectorAll('[data-stage]').length === 12 && !!document.getElementById('launchStage') && document.querySelectorAll('.rank').length === 4");
+                if (arcade != "true") throw new Exception("挑战赛加载失败");
+                await web.ExecuteScriptAsync("document.querySelector('.clubBack').click()");
                 var menu = await web.ExecuteScriptAsync(
                     "document.getElementById('solo').click(); document.querySelectorAll('.pick').length===12");
                 if (menu != "true") throw new Exception("选人界面加载失败");
@@ -98,7 +102,7 @@ internal sealed class GameWindow : Form
                 await web.ExecuteScriptAsync("document.getElementById('intro').click()");
                 await Task.Delay(600);
                 var playing = await web.ExecuteScriptAsync(
-                    "!document.getElementById('game').inert && !document.getElementById('slide') && !document.getElementById('fire').disabled && document.querySelector('.pilot').title==='皮小川' && document.querySelector('.nameplate span').textContent==='双子号' && document.getElementById('ammo').dataset.type==='2'");
+                    "!document.getElementById('game').inert && !document.getElementById('setup') && !!document.getElementById('arc') && !document.querySelector('button#ammo') && !document.getElementById('fire').disabled && document.querySelector('.pilot').title==='皮小川' && document.querySelector('.nameplate span').textContent==='双子号' && document.getElementById('ammo').dataset.type==='2'");
                 if (playing != "true") throw new Exception("无法开始决斗");
                 await using var duel = File.Create("qa/desktop-duel.jpg");
                 await web.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Jpeg,duel);

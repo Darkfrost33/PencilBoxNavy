@@ -1,6 +1,10 @@
+import { cpuPlan, cpuArc } from './tactics.js'
+import { ARCS, mapFor } from './grounds.js'
+import { ROUTE, readSeason, schoolMatch, graduate, saveSeason } from './season.js'
+import { clubhouse, defeat } from './club.js'
 import { lastRoster, saveRoster, copyRoster, roster } from './loadouts.js'
 import { advance, HEAVY } from './effects.js'
-import { AMMO, portrait } from './roster.js'
+import { AMMO, CLASS, portrait } from './roster.js'
 import { choose, opening, rules, preview } from './menus.js'
 import { Board } from './scene.js'
 import { icon } from './icons.js'
@@ -20,7 +24,6 @@ import {
   distance,
   rangeClass,
   gauge,
-  plan,
   estimate,
   finishShot,
 } from './game.js'
@@ -29,6 +32,11 @@ const $ = (s) => document.querySelector(s)
 const ids = Object.fromEntries([...document.querySelectorAll('[id]')].map((o) => [o.id, o]))
 const { sea, overlay, panel, fire, notice, power, burst } = ids
 const sides = ['蓝方', '红方']
+const run = readSeason()
+let stage = null,
+  ground = 0,
+  reward = false,
+  storedRun = true
 let controls,
   healthTween = null
 let config = [0, 1],
@@ -64,8 +72,7 @@ const labels = sides.map((side, i) => {
   const node = document.createElement('div')
   node.className = 'label' + (i ? ' red' : '')
   node.innerHTML =
-    '<div class="nameplate">' +
-    '<i class="pilot"></i>' +
+    '<i class="pilot"></i><div class="nameplate">' +
     '<span></span><b></b></div><div class="hp"><em></em><div></div></div>'
   ids.labels.append(node)
   return node
@@ -88,8 +95,14 @@ function announce(text, seconds = 1.5) {
 function reset(home = false) {
   controls?.cancel()
   healthTween = null
+  if (home) stage = null
+  reward = false
   board.home = home
-  g = home ? createMatch() : createMatch(config, cpu, pilots, ammo)
+  g = home
+    ? createMatch()
+    : stage !== null
+      ? schoolMatch(run, stage)
+      : createMatch(config, cpu, pilots, ammo, ground)
   if (home) {
     Object.assign(g.boats[0], { x: 1.45, z: 3.68, angle: 0.46 })
     Object.assign(g.boats[1], { x: 5.48, z: -2.01, angle: Math.PI + 0.21 })
@@ -131,25 +144,29 @@ function reset(home = false) {
 function goHome() {
   reset(true)
 }
-ids.ammo.onclick = () => {
+ids.arc.onclick = () => {
   if (menu || controls.pointer || board.voyage || held || isCPU(g) || g.phase !== 'aim') return
   const b = active(g)
-  const i = (b.loads[g.gun] = (b.loads[g.gun] + 1) % AMMO.length)
-  announce(AMMO[i].name + ' · ' + AMMO[i].desc)
+  b.arc = (b.arc + 1) % ARCS.length
   audio.play('key')
-  board.shadows()
-  dirty = true
+  announce(ARCS[b.arc].name + ' · ' + ARCS[b.arc].desc)
   refresh()
 }
 function updateGear() {
   const b = active(g),
     j = g.gun,
     idx = b.loads[j]
-  ids.ammo.disabled = g.phase !== 'aim' || isCPU(g) || !!board.voyage
+  ids.arc.disabled = g.phase !== 'aim' || isCPU(g) || !!board.voyage
+  ids.arc.querySelector('span').textContent = ARCS[b.arc].name
+  ids.arc.dataset.arc = b.arc
+  ids.arc.title = '切换弹道 · ' + ARCS[b.arc].desc
+  ids.arc
+    .querySelector('path')
+    .setAttribute('d', ['M3 25 Q18 -10 36 25', 'M4 25 Q18 -21 36 25', 'M3 25 Q18 4 36 25'][b.arc])
   if (!board.home && ids.ammo.dataset.type !== String(idx)) {
     ids.ammo.dataset.type = idx
-    ids.ammo.title = AMMO[idx].name + ' · ' + AMMO[idx].desc + ' · 点击换弹'
-    ids.ammo.ariaLabel = AMMO[idx].name + '，点击换弹'
+    ids.ammo.title = AMMO[idx].name + ' · ' + AMMO[idx].desc + ' · 本局锁定'
+    ids.ammo.ariaLabel = AMMO[idx].name + '，本局锁定'
     ids.ammo.querySelector('img').src = preview(board, idx)
   }
 }
@@ -159,6 +176,8 @@ function refresh() {
     robot = isCPU(g)
   document.documentElement.style.setProperty('--team', g.turn ? 'var(--red)' : 'var(--blue)')
   ids.round.textContent = String(g.round).padStart(2, '0')
+  ids.arc.parentElement.dataset.map = mapFor(g).name
+  ids.round.parentElement.title = mapFor(g).name
   let action =
     g.phase === 'charge' ? '蓄力' : g.phase === 'aim' ? '行动' : g.phase === 'over' ? '获胜' : '开炮'
   ids.turnText.textContent = side + action + (b.guns.length > 1 ? ' ' + (g.gun + 1) + '/2' : '')
@@ -335,7 +354,7 @@ window.addEventListener('resize', () => {
 window.addEventListener('contextmenu', (e) => e.preventDefault())
 window.addEventListener('pointerdown', () => audio.unlock())
 function aiStep(dt) {
-  if (!ai) ai = { ...plan(g), wait: 0.48, stage: g.gun ? 2 : 0, clock: 0 }
+  if (!ai) ai = { ...cpuPlan(g), wait: 0.48, stage: g.gun ? 2 : 0, clock: 0 }
   const a = ai,
     b = active(g)
   if ((a.wait -= dt) > 0) return
@@ -346,19 +365,14 @@ function aiStep(dt) {
   }
   if (!a.action) {
     if (a.stage === 0) {
+      a.action = a.move
+    } else if (a.stage === 1) {
       const limit = b.turn * RAD * g.ap,
         turn = clamp(a.angle, -limit, limit)
       a.action = propose(g, 'aim', { angle: turn })
-    } else if (a.stage === 1) {
-      const k = Math.min(Math.abs(a.move) * 2.45, g.ap / Math.hypot(1, a.side)) * b.speed
-      const s = Math.sin(b.angle),
-        c = Math.cos(b.angle)
-      a.action = propose(g, 'move', {
-        dx: k * (Math.sign(a.move) * c + a.side * s),
-        dz: k * (-Math.sign(a.move) * s + a.side * c),
-      })
     } else {
       const v = clamp(0.98 - distance(g) * 0.032 + Math.random() * 0.22, 0.08, 0.94)
+      b.arc = cpuArc(g)
       const old = b.extensions[g.gun]
       a.action = propose(g, 'ruler', { value: clamp(v, old - g.ap, old + g.ap) })
     }
@@ -449,7 +463,11 @@ function onEnd() {
   dirty = true
   board.shadows()
   if (g.phase === 'over') {
-    audio.play('win')
+    if (stage !== null && graduate(run, g)) {
+      reward = true
+      storedRun = saveSeason(run)
+    }
+    audio.play(cpu && g.turn ? 'loss' : 'win')
     refresh()
     show('over')
   } else {
@@ -493,7 +511,14 @@ function loop() {
     } else if (g.phase === 'flight') {
       const before = flight.result
       const result = advance(flight, dt, !closeups)
-      if (!before && flight.result) audio.play(flight.result.part)
+      if (!before && flight.result)
+        audio.play(
+          flight.result.part === 'cover'
+            ? 'wood'
+            : flight.result.part === 'gap'
+              ? 'bubbles'
+              : flight.result.part,
+        )
       if (flight.cinema && !flight.whistled && flight.elapsed >= flight.cinema.start) {
         flight.whistled = true
         audio.play('rush')
@@ -543,7 +568,8 @@ function loop() {
 
 // Battles are only replaced after the user starts a match in the selection screen.
 function resume() {
-  if (menu === 'intro') announce('拖盒移动 · 推拉尺子 · 点桌面转向', 2.75)
+  if (menu === 'intro')
+    announce(g.map ? mapFor(g).name + ' · ' + mapFor(g).hint : '拖盒移动 · 推拉尺子 · 点桌面转向', 2.75)
   menu = ''
   dialogBack = ''
   ids.intro.hidden = true
@@ -564,11 +590,25 @@ function show(kind, origin = '', mode = cpu) {
   cancelInput()
   menu = kind
   ids.home.inert = true
-  panel.classList.toggle('assembly', kind === 'setup')
+  panel.className = kind === 'setup' ? 'assembly' : kind === 'club' ? 'club' : kind === 'over' ? 'finish' : ''
   dialogBack = origin
   ids.game.inert = true
   overlay.hidden = false
   panel.innerHTML = ''
+  if (kind === 'club') {
+    clubhouse(
+      panel,
+      board,
+      run,
+      (index) => {
+        cpu = true
+        stage = index
+        reset()
+      },
+      goHome,
+    )
+    return
+  }
   const titles = { setup: '选择角色', help: '课间规则', pause: '暂停对战', over: sides[g.turn] + '获胜！' }
   panel.innerHTML = '<h2 id="panelTitle">' + titles[kind] + '</h2>'
   function action(label, fn, primary = false) {
@@ -593,6 +633,8 @@ function show(kind, origin = '', mode = cpu) {
       warn: origin !== 'home' && origin !== 'over' && !!(stats[0].shots || g.ap < AP),
       cancel: back,
       start: () => {
+        stage = null
+        ground = pending.map || 0
         config = pending.types
         cpu = pending.cpu
         pilots = pending.pilots
@@ -616,7 +658,7 @@ function show(kind, origin = '', mode = cpu) {
         '行动</p>',
     )
     action('继续对战', resume, true)
-    action('选择角色与装备', () => show('setup', 'pause'))
+
     action('游戏规则', () => show('help', 'pause'))
     if (!reduce) {
       action('空中特写　' + (closeups ? '开' : '关'), () => {
@@ -637,27 +679,50 @@ function show(kind, origin = '', mode = cpu) {
     action('返回主菜单', goHome)
   }
   if (kind === 'over') {
-    panel.insertAdjacentHTML(
-      'afterbegin',
-      '<div class="winner">' + portrait(active(g).pilot) + '<b>' + active(g).perk.name + '</b></div>',
-    )
-    const s = stats[g.turn]
+    const loser = target(g),
+      winner = active(g)
+    if (stage !== null)
+      panel.querySelector('h2').textContent = g.turn
+        ? '再接再厉'
+        : stage === ROUTE.length - 1
+          ? '全班制霸！'
+          : '第 ' + (stage + 1) + ' 关胜利！'
+    const line = reward
+      ? '<div class="reward">★ 属性点 +1　解锁「' +
+        CLASS[loser.pilot].trait +
+        '」' +
+        (storedRun ? '' : ' · 仅本次保留') +
+        '</div>'
+      : ''
     panel.insertAdjacentHTML(
       'beforeend',
-      '<p>' +
-        summary +
-        '</p><div class="summary">' +
-        active(g).name +
-        '　·　第 ' +
+      defeat(loser) +
+        line +
+        '<div class="summary">' +
+        winner.perk.name +
+        ' · ' +
         g.round +
-        ' 回合　·　' +
-        s.shots +
-        '  发炮弹　·　' +
-        s.hits +
-        ' 发造成伤害</div>',
+        ' 回合　' +
+        summary +
+        '</div>',
     )
-    action('再来一局', reset, true)
-    action('重新选人', () => show('setup', 'over'))
+    if (stage !== null) {
+      if (g.turn) action('再战本关', reset, true)
+      action(
+        g.turn
+          ? '调整搭配'
+          : reward
+            ? run.cleared === ROUTE.length
+              ? '查看通关纪念册'
+              : '加点与下一关'
+            : '返回挑战赛',
+        () => show('club', 'home'),
+        !g.turn,
+      )
+    } else {
+      action('再来一局', reset, true)
+      action('重新选人', () => show('setup', 'over'))
+    }
     action('返回主菜单', goHome)
   } else {
     const close = document.createElement('button')
@@ -673,10 +738,11 @@ function show(kind, origin = '', mode = cpu) {
 }
 ids.homeLogo.append($('.logo').cloneNode(true))
 ids.intro.onclick = resume
+ids.arcade.onclick = () => show('club', 'home')
 ids.solo.onclick = () => show('setup', 'home', true)
 ids.duo.onclick = () => show('setup', 'home', false)
 ids.rules.onclick = () => show('help', 'home')
-ids.setup.onclick = () => show('setup')
+
 ids.help.onclick = () => show('help')
 ids.pause.onclick = () => show('pause')
 ids.view.onclick = () => {

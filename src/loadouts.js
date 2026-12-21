@@ -1,15 +1,22 @@
+import { MAPS } from './grounds.js'
 import { FLEET } from './game.js'
 import { CLASS, AMMO } from './roster.js'
 
-// Only confirmed lineups are saved. In-match ammunition changes are temporary.
+// Only confirmed lineups are saved. Equipment and the battlefield are locked at launch.
 const sizes = { pilots: CLASS.length, types: FLEET.length, ammo: AMMO.length }
 const key = (cpu) => 'pencilbox.lineup.v1.' + (cpu ? 'solo' : 'duo')
 const memory = new Map()
 export function roster(cpu) {
-  return { cpu, pilots: [0, 1], types: [0, 1], ammo: [0, 0] }
+  return { cpu, map: 0, pilots: [0, 1], types: [0, 1], ammo: [0, 0] }
 }
-export function copyRoster({ cpu, pilots, types, ammo }) {
-  return { cpu, pilots: [...pilots], types: [...types], ammo: [...ammo] }
+export function copyRoster({ cpu, pilots, types, ammo, map = 0 }) {
+  return {
+    cpu,
+    map: Number.isInteger(map) && MAPS[map] ? map : 0,
+    pilots: [...pilots],
+    types: [...types],
+    ammo: [...ammo],
+  }
 }
 export function lastRoster(cpu) {
   if (memory.has(cpu)) return copyRoster(memory.get(cpu))

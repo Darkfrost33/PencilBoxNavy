@@ -41,10 +41,22 @@ export const AMMO = [
     splash: 1.6,
   },
 ]
+export const HERO = 12
+export function expression(i) {
+  return (
+    '<i aria-hidden="true" class="face reaction" style="--col:' +
+    (i % 4) +
+    ';--row:' +
+    Math.floor(i / 4) +
+    '"></i>'
+  )
+}
 export const portrait = (i) =>
-  '<i aria-hidden="true" class="face" style="--col:' + (i % 4) + ';--row:' + Math.floor(i / 4) + '"></i>'
+  i === HERO
+    ? expression(HERO)
+    : '<i aria-hidden="true" class="face" style="--col:' + (i % 4) + ';--row:' + Math.floor(i / 4) + '"></i>'
 export function outfit(spec, side, pilot = 0, ammo = 0) {
-  const perk = CLASS[pilot]
+  const perk = pilot === HERO ? { name: '小船长', role: '挑战者' } : CLASS[pilot]
   const hp = spec.hp + (perk.hp || 0)
   return {
     ...spec,
@@ -56,6 +68,7 @@ export function outfit(spec, side, pilot = 0, ammo = 0) {
     speed: spec.speed * (perk.stride || 1),
     turn: spec.turn * (perk.steering || 1),
     extensions: spec.guns.map(() => 0.5),
+    arc: 0,
     loads: spec.guns.map(() => ammo),
   }
 }

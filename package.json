@@ -1,12 +1,12 @@
 {
   "name": "pencil-box-navy",
-  "version": "4.0.0",
-  "description": "课桌海战 · 3D 铅笔盒回合对战原型",
+  "version": "5.0.0",
+  "description": "课桌海战 · 3D 铅笔盒对战与课间挑战赛",
   "scripts": {
     "test": "node --test tests/*.test.js",
     "build": "node scripts/build.mjs",
     "start": "node scripts/serve.mjs",
-    "test:browser": "npm run build && node scripts/smoke.mjs && node scripts/endgame.mjs",
+    "test:browser": "npm run build && node scripts/smoke.mjs && node scripts/endgame.mjs && node scripts/arcade.mjs && node scripts/cover.mjs",
     "preview": "npm run build && node scripts/look.mjs 1440 900 cover",
     "desktop": "pwsh -NoProfile -File scripts/desktop.ps1",
     "music": "node scripts/music.mjs"

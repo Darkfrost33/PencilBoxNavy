@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
     <AssemblyName>课桌海战</AssemblyName>
     <AssemblyTitle>课桌海战 · Pencil Box Navy</AssemblyTitle>
-    <Version>4.0.0</Version>
+    <Version>5.0.0</Version>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>

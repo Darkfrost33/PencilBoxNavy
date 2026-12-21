@@ -170,6 +170,9 @@ export function play(which) {
       tone(260, 48, 0.46, 0.28, 'triangle')
       tone(1046, 1568, 0.38, 0.1, 'triangle', 0.12)
       break
+    case 'loss':
+      ;[523, 440, 392, 329].forEach((n, i) => tone(n, n * 0.982, 0.4, 0.08, 'triangle', i * 0.133))
+      break
     case 'win':
       ;[392, 494, 587, 784].forEach((n, i) => tone(n, n, 0.55, 0.085, 'triangle', i * 0.115))
       break

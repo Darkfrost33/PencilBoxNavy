@@ -36,12 +36,14 @@
       <button id="pause" class="square" aria-label="暂停" title="暂停" data-icon="pause"></button>
     </nav>
   </header>
+  <svg id="guide" aria-hidden="true"><defs><marker id="head" orient="auto" markerWidth="6" markerHeight="6" refX="5.5" refY="3"><polygon points="0,0 6,3 0,6 1.4,3" fill="#fff"/></marker></defs><path stroke="white" stroke-width="3.3" stroke-dasharray="7 6" stroke-linecap="round" marker-end="url(#head)" /></svg>
+  <span id="objectHint" hidden></span>
   <div id="dragCost" hidden></div><div id="hitLight"></div>
   <div id="labels"></div>
   <div id="burst" hidden></div>
   <div id="notice" role="status"></div>
   <div id="controls">
-    <button id="setup" class="sideBtn" title="更换角色、铅笔盒和橡皮"><i data-icon="student"></i>选人</button>
+    <button id="arc" class="sideBtn"><svg viewBox="0 0 40 30" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M3 25 Q18 -10 36 25"/><path d="M26 22 L36 25 L37 14"/></svg><span>标准</span></button>
     <div class="dock">
 
       <div class="energy" title="移动、转向、调尺共用 6 点行动力" aria-label="行动力">
@@ -50,7 +52,7 @@
       </div>
       <div class="divider"></div>
       <button class="tool" id="undo" title="撤销上一步" aria-label="撤销上一步"><i data-icon="undo"></i></button>
-      <button id="ammo" title="点击换橡皮"><img alt=""><i data-icon="swap"></i></button>
+      <div id="ammo"><img alt=""></div>
       <div class="trigger">
 
         <aside id="power" hidden>
@@ -73,6 +75,7 @@
       <div id="homeLogo"></div>
     </div>
     <div class="startList">
+      <button class="primary" id="arcade"><i data-icon="student"></i>单人闯关 <small>★</small></button>
       <button class="primary" id="solo"><i data-icon="play"></i>人机对战 <small>1P</small></button>
       <button class="primary" id="duo"><i data-icon="play"></i>同屏双人 <small>2P</small></button>
       <button id="rules" class="paper"><i data-icon="help"></i>游戏规则</button>

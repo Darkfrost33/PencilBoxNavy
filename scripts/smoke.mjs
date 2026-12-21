@@ -83,9 +83,12 @@ try {
     await page.keyboard.press(k)
   assert.equal(await ap(), 6)
   assert.match(await ammunition(), /方块橡皮/)
-  for (const name of ['大力砖', '可塑球', '小白兔', '方块橡皮']) {
-    await page.click('#ammo')
-    assert.ok((await ammunition()).includes(name))
+  assert.equal(await page.locator('#setup,button#ammo').count(), 0)
+  await page.locator('#ammo').dispatchEvent('click')
+  assert.match(await ammunition(), /方块橡皮/)
+  for (const name of ['高抛', '低射', '标准']) {
+    await page.click('#arc')
+    assert.equal(await page.innerText('#arc span'), name)
   }
   assert.equal(await page.locator('#prev').count(), 0)
   await status()
@@ -100,9 +103,13 @@ try {
   const drag = async (x, y, a, b, name, match, invalid = false) => {
     const before = await ap()
     await page.mouse.move(x, y)
+    const ruler = name.startsWith('ruler') || name === 'retract'
+    assert.match(await page.innerText('#objectHint'), ruler ? /推拉尺子/ : /移动笔盒/)
+    assert.ok(await page.locator('#sea').evaluate((el) => el.style.cursor.includes('image/svg+xml')))
     await page.mouse.down()
     await page.mouse.move(a, b, { steps: 4 })
     await wait(115)
+    if (name === 'drag') assert.equal(await page.locator('#guide').isVisible(), true)
     await shot(name)
     const tip = page.locator('#dragCost')
     assert.match(await tip.innerText(), match)
@@ -158,9 +165,7 @@ try {
     await status()
     assert.equal(await page.locator('#round').innerText(), '02')
     await page.click('#pause')
-    await page.getByText('选择角色与装备').click()
-    await pick(5)
-    await page.click('#previousStep')
+    assert.equal(await page.getByText('选择角色与装备').count(), 0)
   }
   await page.getByText('返回主菜单').click()
   await page.click('#duo')
@@ -190,8 +195,8 @@ try {
   await press(125)
   await until('蓝方行动 2/2')
   await status()
-  await page.click('#ammo')
-  assert.match(await ammunition(), /可塑球/)
+  await page.locator('#ammo').dispatchEvent('click')
+  assert.match(await ammunition(), /大力砖/)
   await press(135)
   await until('红方行动')
   await status()
