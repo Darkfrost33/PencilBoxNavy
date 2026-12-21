@@ -596,3 +596,189 @@ export function sunlight() {
     true,
   )
 }
+
+// Screen-printed tins. Turn the strip a quarter turn for the two narrow wells.
+export function editionPrint(id, theme, twin) {
+  const { base, shade, trim } = theme
+  return paint(twin ? 384 : 832, twin ? 832 : 384, (c) => {
+    if (twin) c.transform(0, 1, -1, 0, 384, 0)
+    c.scale(832 / 960, 384 / 448)
+    const paper = '#fff0c8',
+      ink = '#132843',
+      red = '#eb392d',
+      gold = '#ffcb40'
+    const f = random(57 + id)
+    const path = (d, fill, stroke = ink, size = 10) => {
+      const p = new Path2D(d)
+      if (fill) {
+        c.fillStyle = fill
+        c.fill(p)
+      }
+      if (stroke) {
+        c.strokeStyle = stroke
+        c.lineWidth = size
+        c.stroke(p)
+      }
+    }
+    const title = (text, x, y, size, fill = paper, outline = shade) => {
+      c.font = 'italic 1000 ' + size + 'px "Microsoft YaHei", Arial, sans-serif'
+      c.textAlign = 'center'
+      c.lineWidth = size * 0.11
+      c.strokeStyle = outline
+      c.strokeText(text, x, y)
+      c.fillStyle = fill
+      c.fillText(text, x, y)
+    }
+    const grad = c.createLinearGradient(0, 0, 170, 520)
+    grad.addColorStop(0, base)
+    grad.addColorStop(0.5, base)
+    grad.addColorStop(1, shade)
+    c.fillStyle = grad
+    c.fillRect(0, 0, 960, 448)
+    c.lineJoin = c.lineCap = 'round'
+    if (id === 5 || id === 10 || id === 0) {
+      for (let x = 0; x < 960; x += 32) line(c, [x, 0, x, 448], '#fff8d82a', 2)
+      for (let y = 0; y < 448; y += 32) line(c, [0, y, 960, y], '#fff8d845', 2)
+    } else if ([3, 8, 11].includes(id)) {
+      for (let x = -500; x < 1000; x += 55)
+        for (const sign of [-1, 1])
+          line(c, [x + (sign < 0 ? 450 : 0), 0, x + (sign > 0 ? 450 : 0), 448], '#ffdaa328', 3)
+      for (let x of [58, 902]) for (let y of [58, 390]) star(c, x, y, 28, trim, 4)
+    } else {
+      for (let i = 0; i < 3; i++) line(c, [-50, 360 + i * 48, 1030, 20 + i * 48], [paper, trim, shade][i], 40)
+      for (let j = 0; j < 48; j++) star(c, 40 + 880 * f(), 50 + 342 * f(), 3 + f() * 11, paper, 4)
+    }
+    // The printed badge has a different centre illustration for each captain.
+    c.save()
+    c.translate(692, 222)
+    c.rotate(-0.14)
+    dot(c, 0, 0, 181, shade)
+    dot(c, 0, 0, 173, trim)
+    dot(c, 0, 0, 159, id === 11 ? shade : paper)
+    switch (id) {
+      case 0:
+        path('M-110 -13 L-46 -74 0 -37 119 -114 161 -62 -21 114Z', red)
+        star(c, 2, -118, 45, gold)
+        break
+      case 1:
+        for (let i = 0; i < 10; i++) dot(c, 98 * Math.cos(i * 0.628), 98 * Math.sin(i * 0.628), 39, '#b85b20')
+        dot(c, 0, 0, 118, '#f6b549')
+        for (let i = 0; i < 7; i++) dot(c, 89 * Math.cos(i * 0.898), 89 * Math.sin(i * 0.898), 9, '#b85b20')
+        dot(c, -32, -7, 13, ink)
+        dot(c, 32, -7, 13, ink)
+        path('M-32 26Q0 77 32 26', null, ink, 10)
+        break
+      case 2:
+        path('M10 -165 L118 -165 30 -33 128 -33 -94 174 -26 37 -124 37Z', gold, ink, 16)
+        break
+      case 3:
+        path('M-99 56 -140 -91 -57 -35 0 -127 57 -35 140 -91 99 56Z', gold)
+        star(c, 0, -5, 48, red)
+        line(c, [-88, 84, 88, 84], shade, 22)
+        break
+      case 4:
+        path('M-156 -70 Q-26 -58 36 -3 L148 -90 60 19 74 85 -30 55 -125 99 -62 23Z', base)
+        path('M-127 -39L7 25 -83 2Z', trim, null)
+        break
+      case 5:
+        path('M-107 -87L2 -142 111 -82 104 56 0 138 -107 72Z', trim)
+        path('M-103 -86L0 -13 105 -83 2 -142Z', paper)
+        path('M0 -13L0 131 103 60 108 -85Z', gold)
+        break
+      case 6:
+        for (let i = 0; i < 6; i++)
+          dot(
+            c,
+            96 * Math.cos(i * 1.047),
+            96 * Math.sin(i * 1.047),
+            35,
+            [red, '#ff9b00', gold, '#49c06d', '#24a7e4', '#7f51bc'][i],
+          )
+        dot(c, 0, 0, 34, shade)
+        break
+      case 7:
+        for (const k of [-1, 1]) {
+          c.save()
+          c.scale(k, 1)
+          path('M52 -143 Q125 0 52 143', null, red, 8)
+          for (let j = -3; j < 4; j++)
+            line(c, [61 - j * j * 4, j * 38 - 5, 110 - j * j * 4, j * 38 + 6], red, 7)
+          c.restore()
+        }
+        title('7', -5, 49, 142, base)
+        break
+      case 8:
+        path('M-132 -88Q-45 -98 0 -52 63 -94 132 -88V86Q55 80 0 118 -42 80 -132 86Z', '#ffcc5c')
+        line(c, [0, -52, 0, 109], shade, 9)
+        path('M54 -82V22L80 0 105 19V-88Z', red)
+        for (let i = -1; i < 3; i++) line(c, [-104, i * 29 - 5, -27, i * 29 + 16], shade, 6)
+        break
+      case 9:
+        for (const [x, y, r, col] of [
+          [-47, 44, 89, '#0a9acb'],
+          [43, -65, 76, red],
+          [78, 71, 48, gold],
+        ]) {
+          dot(c, x, y, r, ink)
+          dot(c, x, y, r - 8, col)
+          dot(c, x - r * 0.35, y - r * 0.36, r * 0.21, paper)
+          line(c, [x - r * 0.48, y + r * 0.48, x + r * 0.4, y - r * 0.36], '#fff8c98f', r * 0.2)
+        }
+        break
+      case 10:
+        for (let j = 0; j < 3; j++) {
+          c.rotate(Math.PI / 3)
+          c.beginPath()
+          c.ellipse(0, 0, 140, 50, 0, 0, Math.PI * 2)
+          c.lineWidth = 9
+          c.strokeStyle = shade
+          c.stroke()
+          dot(c, 136, 0, 16, red)
+        }
+        dot(c, 0, 0, 25, red)
+        break
+      case 11:
+        path('M-117 -98L0 -132 117 -98V10Q110 86 0 148Q-110 86 -117 10Z', base, trim, 12)
+        star(c, 0, -10, 110, trim)
+        star(c, 0, -10, 52, paper)
+    }
+    c.restore()
+    const words = [
+      '三道杠',
+      'MILK',
+      'ZAP!',
+      'ROYAL',
+      'SWIFT',
+      'X + Y',
+      'COLOR',
+      'ACE',
+      '藏书票',
+      'POP!',
+      '实验室',
+      '教务处',
+    ]
+    const formal = id === 11 || id === 10 || id === 8 || id === 0
+    if (formal) {
+      line(c, [116, 148, 440, 148], trim, 6)
+      line(c, [116, 307, 440, 307], trim, 6)
+      title(words[id], 278, 265, 99, id === 11 ? trim : paper)
+      for (let k = -1; k <= 1; k++) star(c, 278 + k * 52, 99, k ? 15 : 25, id === 0 ? red : trim)
+      if (id === 10)
+        for (let i = 0; i < 24; i++)
+          line(c, [115 + i * 14, 362, 115 + i * 14, 340 + (i % 5 ? 12 : 0)], trim, 4)
+    } else {
+      c.save()
+      c.translate(284, 248)
+      c.rotate(-0.14)
+      title(words[id], 0, 22, id === 6 ? 103 : 116)
+      for (let k = -2; k <= 2; k++) star(c, 66 * k, 88, k ? 18 : 25, gold)
+      c.restore()
+    }
+    c.strokeStyle = formal ? trim : paper
+    c.lineWidth = 6
+    c.beginPath()
+    c.roundRect(17, 17, 926, 414, 36)
+    c.stroke()
+    grain(c, 960, 448, 13500, 24)
+  })
+}

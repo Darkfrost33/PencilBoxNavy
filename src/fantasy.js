@@ -1,3 +1,4 @@
+import { editions } from './editions.js'
 import * as T from 'three'
 import { clamp } from './game.js'
 const tau = Math.PI * 2,
@@ -44,10 +45,8 @@ function plate(points, thickness) {
   return geo
 }
 // A short, broad, toy harbour tug, bow along local -Z like the launcher.
-function tug(parent, side, { box, rod, mesh }) {
-  const boat = layer(parent),
-    team = [0x216ac0, 0xd73324, 0x118859, 0x8941bb][side],
-    deep = [0x143e86, 0x94262a, 0x095339, 0x552879][side]
+function tug(parent, side, { box, rod, mesh }, team, deep) {
+  const boat = layer(parent)
   const outline = [
     [0, -2.67],
     [0.48, -2.36],
@@ -116,14 +115,12 @@ function tug(parent, side, { box, rod, mesh }) {
 }
 // One fleet per team. Hull proportions, mast, deck and guns remain recognisable
 // from the overhead camera as well as the lower, oblique view.
-function vessel(parent, side, type, tools) {
-  if (type === 0) return tug(parent, side, tools)
+function vessel(parent, side, type, tools, paint, navy) {
+  if (type === 0) return tug(parent, side, tools, paint, navy)
   const { box, rod, mesh } = tools,
     boat = layer(parent),
     steam = layer(boat)
-  const paint = [0x1a69c6, 0xe34231, 0x118859, 0x8941bb][side],
-    navy = [0x173d78, 0x862531, 0x095339, 0x552879][side],
-    steel = 0x98b3bd
+  const steel = 0x98b3bd
   const hull = (x, w, len, top, c) => {
     const outline = [
       [0, -1],
@@ -304,7 +301,14 @@ export function imagination(scene, tools) {
       waves = water(group)
     const models = []
     const veil = splash(group)
-    return { group, models, waves, veil }
+    return {
+      group,
+      models,
+      waves,
+      veil,
+      base: new T.MeshStandardMaterial(),
+      shade: new T.MeshStandardMaterial(),
+    }
   }
   draw.reset = () => ships.forEach((s) => (s.group.visible = false))
   return draw
@@ -314,8 +318,11 @@ export function imagination(scene, tools) {
     const sail = voyage?.side === b.side && voyage.mode === 'move'
     const sinking = f?.sunk?.includes(b.side)
     if (!sail && !sinking) return false
-    const { group, models, waves, veil } = (ships[b.side] ??= makeShip(b.side))
-    const { boat, steam, turrets } = (models[b.art] ??= vessel(group, b.side, b.art, tools))
+    const { group, models, waves, veil, base, shade } = (ships[b.side] ??= makeShip(b.side))
+    const theme = editions[b.skin]
+    base.color.set(theme?.base ?? [0x1a69c6, 0xe34231, 0x118859, 0x8941bb][b.side])
+    shade.color.set(theme?.shade ?? [0x173d78, 0x862531, 0x095339, 0x552879][b.side])
+    const { boat, steam, turrets } = (models[b.art] ??= vessel(group, b.side, b.art, tools, base, shade))
     turrets.forEach((mesh, j) => (mesh.visible = !b.disabled.includes(j)))
     const u = sail ? voyage.age / voyage.duration : f.sinkAge / 1.84
     const e = sail ? smooth(u / 0.13) * smooth((1 - u) / 0.13) : smooth(u / 0.12) * smooth((1 - u) / 0.24)

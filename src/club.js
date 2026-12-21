@@ -178,6 +178,7 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
         allowed,
         cpu: true,
         pilots: [HERO, opponent.pilot],
+        skin: s.trait,
         types: [s.hull, opponent.hull],
         ammo: [s.ammo, opponent.ammo],
         ship: (hull) => schoolMatch({ ...s, hull }, level).boats[0],

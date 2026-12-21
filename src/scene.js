@@ -1,3 +1,4 @@
+import { editions, fittings } from './editions.js'
 import { effectsForBoat, inkStamp, bagClearance } from './status.js'
 import { mapFor, seatBoat } from './grounds.js'
 import { scenery } from './scenery.js'
@@ -333,38 +334,36 @@ function boat(parent, b, live = false) {
   const base = group(parent),
     mount = group(base),
     g = group(mount)
-  const { h, side, art: style, radius } = b
+  const { h, side, art: style } = b
+  const theme = editions[b.skin]
   const heavy = style === 1,
     light = style === 2,
     twin = style === 3
+  const radius = !theme
+    ? b.radius
+    : heavy
+      ? 0.15
+      : light
+        ? Math.min(0.77, theme.radius + 0.31)
+        : Math.min(theme.radius, twin ? 0.38 : 0.68)
   const w = twin ? b.w : b.d,
     d = twin ? b.d : b.w
   if (!twin) g.rotation.y = (lidSide(b) * Math.PI) / 2
   const team = [0x1352ae, 0xc62820, 0x098050, 0x7931ad][side]
-  const color = heavy ? 0xef8523 : light ? 0x148f77 : twin ? 0x784591 : team
-  const dark = heavy
-    ? 0x603127
-    : light
-      ? 0x095959
-      : twin
-        ? 0x482159
-        : [0x0a346f, 0x811f25, 0x064731, 0x45165e][side]
-  const bright = heavy
-    ? 0xffc434
-    : light
-      ? 0x61cdbc
-      : twin
-        ? 0xad73c5
-        : [0x4c9ef6, 0xff6949, 0x47d793, 0xc779ee][side]
+  const color = theme?.base ?? (heavy ? 0xef8523 : light ? 0x148f77 : twin ? 0x784591 : team)
+  const dark =
+    theme?.shade ??
+    (heavy ? 0x603127 : light ? 0x095959 : twin ? 0x482159 : [0x0a346f, 0x811f25, 0x064731, 0x45165e][side])
+  const bright =
+    theme?.trim ??
+    (heavy ? 0xffc434 : light ? 0x61cdbc : twin ? 0xad73c5 : [0x4c9ef6, 0xff6949, 0x47d793, 0xc779ee][side])
   const enamel = mat('enamel' + color, color, { roughness: 0.32, metalness: 0.09 })
-  const lining = heavy
-    ? 0xffdf93
-    : light
-      ? 0xa6ead2
-      : twin
-        ? 0xd1bce6
-        : [0xb6dcf5, 0xffce9b, 0xc9efd6, 0xe5d0f2][side]
-  const artMat = tex('lid' + style + side, () => art.lid(style, side), { roughness: 0.76 })
+  const lining =
+    theme?.inside ??
+    (heavy ? 0xffdf93 : light ? 0xa6ead2 : twin ? 0xd1bce6 : [0xb6dcf5, 0xffce9b, 0xc9efd6, 0xe5d0f2][side])
+  const artMat = theme
+    ? tex('edition' + b.skin + '/' + twin, () => art.editionPrint(b.skin, theme, twin), { roughness: 0.64 })
+    : tex('lid' + style + side, () => art.lid(style, side), { roughness: 0.76 })
   function hardware(p, x, y, z, angle = 0) {
     const latch = group(p, x, y, z)
     latch.rotation.y = angle
@@ -373,7 +372,8 @@ function boat(parent, b, live = false) {
     box(latch, 0.22, 0.115, 0.06, 0xdacdb1, 0, -0.01, 0.062, 0.018)
     box(latch, 0.46, 0.052, 0.116, cream, 0, 0.096, 0.01, 0.024)
   }
-  function tray(p, width, r) {
+  function tray(p, width, r, half = 0) {
+    if (theme) fittings(p, b.skin, b, width, d, half, { box, rod, group })
     shell(p, width - 0.04, d - 0.04, r, 0, 0.02, 0.134, enamel)
     flat(p, width - 0.19, d - 0.19, lining, 0, 0.18, 0, Math.max(0.035, r - 0.095))
     shell(p, width, d, r, 0.113, 0.105, h - 0.122, enamel)
@@ -381,7 +381,7 @@ function boat(parent, b, live = false) {
     shell(p, width + 0.015, d + 0.015, r + 0.008, 0.048, h * 0.39, 0.055, team)
     shell(p, width + 0.012, d + 0.012, r + 0.006, 0.053, 0.105, 0.056, dark)
     shell(p, width - 0.212, d - 0.212, Math.max(0.055, r - 0.104), 0.037, 0.19, h - 0.225, bright)
-    if (heavy) {
+    if (heavy && b.skin !== 10) {
       // Fold-out raised pencil rack runs down the side, clear of the ruler.
       box(p, width - 0.86, 0.23, 0.74, 0x813b24, 0, 0.32, 0.713, 0.095)
       box(p, width - 0.84, 0.07, 0.745, 0xffd94c, 0, 0.46, 0.713, 0.032)
@@ -415,10 +415,10 @@ function boat(parent, b, live = false) {
     for (let k of [-1, 1]) {
       const p = group(g, (k * w) / 4, 0, 0),
         width = w / 2 - 0.13
-      tray(p, width, radius)
+      tray(p, width, radius, k)
       flat(p, width - 0.35, d - 0.35, artMat, 0, 0.184, 0, 0.13)
       if (live) stamps.push(inkStamp(p, width - 0.24, d * 0.62, 0, 0.207, k * 0.87, k * 0.34))
-      stubs(p, 0.7 * k, 1, 3.54)
+      if (b.skin !== 10 && b.skin !== 11) stubs(p, 0.7 * k, 1, 3.54)
       hardware(p, (k * width) / 2, h * 0.55, 0, (k * Math.PI) / 2)
       rod(g, 0.114, 0.114, 0.7, silver, 0, h - 0.05, k * 0.88).rotation.x = Math.PI / 2
     }
@@ -447,7 +447,7 @@ function boat(parent, b, live = false) {
       rack.position.y = 0.335
       rack.position.z = 0.714
     }
-    stubs(rack, 0, heavy ? 2 : 1, w * 0.69)
+    if (b.skin !== 10) stubs(rack, 0, heavy ? 2 : 1, w * 0.69)
   }
   contact(g, 0, 0.03, w, d)
   const rulers = b.guns.map((x, j) => {
@@ -902,7 +902,7 @@ export class Board {
       if (obj.userData.gun !== undefined) return { point: hit.point, gun: obj.userData.gun }
     return { point: hit.point }
   }
-  preview(spec, side, ammo = 0) {
+  preview(spec, side, ammo = 0, skin = -1) {
     if (!this.previewRenderer) {
       this.previewRenderer = new T.WebGLRenderer({ antialias: false, alpha: true })
       this.previewSketch = new Sketch(this.previewRenderer)
@@ -924,7 +924,7 @@ export class Board {
       const mid = lidSide({ side }) * lidDepth(spec) * 0.5
       camera.position.set(mid + (side ? -13 : 13), 15, side ? -5 : 5)
       camera.lookAt(mid, 0.63, -0.48)
-      boat(scene, { ...spec, side, loads: spec.guns.map(() => ammo) })
+      boat(scene, { ...spec, side, skin, loads: spec.guns.map(() => ammo) })
     } else {
       const model = rubber(scene, ammo)
       model.rotation.y = -0.41

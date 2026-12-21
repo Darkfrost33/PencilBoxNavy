@@ -1,3 +1,4 @@
+import { editions } from './editions.js'
 import { MAPS, mapSketch } from './grounds.js'
 import { attributes } from './charts.js'
 import { copyRoster } from './loadouts.js'
@@ -7,9 +8,9 @@ import { icon } from './icons.js'
 import * as audio from './sound.js'
 
 const cache = new Map()
-export function preview(board, ammo, side = 0, type = null) {
-  const key = [type, side, ammo].join('/')
-  if (!cache.has(key)) cache.set(key, board.preview(FLEET[type], side, ammo))
+export function preview(board, ammo, side = 0, type = null, skin = -1) {
+  const key = [type, side, ammo, skin].join('/')
+  if (!cache.has(key)) cache.set(key, board.preview(FLEET[type], side, ammo, skin))
   return cache.get(key)
 }
 const steps = [
@@ -25,7 +26,7 @@ function info(pending, side, stage, index) {
     const hull = pending.ship?.(index) || outfit(hero, side, pending.pilots[side])
     return {
       name: hull.name,
-      tag: hull.type,
+      tag: editions[hull.skin]?.name || hull.type,
       detail: hull.desc,
       tip: `耐久 ${hull.hp} · 10 点体力转向 ${mobility(hull).turn} / 移动 ${mobility(hull).move}`,
     }
@@ -71,9 +72,12 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
       <span class="perk"><i>★</i>${detail}</span></div>${attributes(step, pending, side, index)}`
     feature.title = tip
   }
+  function casePreview(index) {
+    return preview(board, pending.ammo[side], side, index, pending.skin ?? pending.pilots[side])
+  }
   function image(index) {
     if (!step) return portrait(index)
-    const src = step === 1 ? preview(board, pending.ammo[side], side, index) : preview(board, index)
+    const src = step === 1 ? casePreview(index) : preview(board, index)
     return `<img alt="" draggable="false" src="${src}">`
   }
   function draw() {
@@ -87,10 +91,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
         const i = n + first
         if (i < step) {
           const chosen = pending[key][side]
-          const thumb =
-            i === 0
-              ? portrait(chosen)
-              : `<img alt="" src="${preview(board, pending.ammo[side], side, chosen)}">`
+          const thumb = i === 0 ? portrait(chosen) : `<img alt="" src="${casePreview(chosen)}">`
           return `<button class="step done" title="重选${list[chosen].name}" aria-label="返回${title}">${thumb}</button>`
         }
         return `<div class="step ${i === step ? 'current' : ''}" aria-label="${title}">${icon(symbol)}${i === step ? `<h2 id="panelTitle">${title}</h2>` : ''}</div>`
@@ -267,5 +268,5 @@ export function opening(g) {
   const cards = g.boats.map(
     (b) => `<div>${portrait(b.pilot)}<strong>${b.perk.name}</strong><small>${b.name}</small></div>`,
   )
-  return `<span class="ringing">下课啦！</span><div class="versus">${cards.join('<b>VS</b>')}</div><span class="duel">${g.boats[1].boss ? '首领战 · ' + g.boats[1].boss.name : g.boats.length > 2 ? '各自为战' : '开始决斗'}</span><small>点击跳过</small>`
+  return `<span class="ringing">下课啦！</span><div class="versus">${cards.join('<b>VS</b>')}</div><span class="duel">${g.boats[1].boss ? (g.boats[1].boss.id === 'doubleCheck' ? '班长考核 · ' : '首领战 · ') + g.boats[1].boss.name : g.boats.length > 2 ? '各自为战' : '开始决斗'}</span><small>点击跳过</small>`
 }

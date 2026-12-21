@@ -205,6 +205,7 @@ export function schoolMatch(s, stage = s.cleared) {
   if (g.ground?.long) hero.extensions.fill(0.94)
   const [life, hit, movement, turn] = s.levels
   const perk = (hero.perk = { ...CLASS[s.trait], name: '小船长', role: '挑战者' })
+  hero.skin = s.trait
   hero.shield = Number(perk.skill === 'vip')
   hero.hp = hero.max = hero.hp + life * 6
   hero.speed *= 1 + movement * 0.08

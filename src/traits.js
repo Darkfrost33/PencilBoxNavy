@@ -1,3 +1,4 @@
+import { editions } from './editions.js'
 import { portrait, AMMO } from './roster.js'
 import { sides } from './game.js'
 
@@ -43,7 +44,7 @@ export function traitBook(dialog) {
     dialog.style.setProperty('--inkTeam', ['#1761a7', '#bf3920', '#086b4d', '#8136a0'][selected])
     dialog.innerHTML = `<article>
    <button class="closeCard" aria-label="关闭特性">×</button>
-   <div class="identity">${portrait(b.pilot)}<div><small>${sides[b.side]}　/　${perk.role}</small><h2 id="traitName">${perk.name}</h2><span>${b.name} · ${AMMO[b.loads[0]].name}</span></div></div>
+   <div class="identity">${portrait(b.pilot)}<div><small>${sides[b.side]}　/　${perk.role}</small><h2 id="traitName">${perk.name}</h2><span>${editions[b.skin]?.name || b.name} · ${AMMO[b.loads[0]].name}</span></div></div>
    <section><div><b>★ ${perk.trait || '尚未装备特性'}</b><em>${readiness(b, g.turn === selected) || ''}</em></div>
    <p>${perk.desc || '闯关获胜后，可以在整备页装备学到的特性。'}</p></section>
    ${boss ? `<section class="cheat"><div><b>专属技 · ${boss.name}</b><em>${b.bossUsed ? '本局已用' : boss.id === 'doubleCheck' ? (b.disabled.length ? '已打断' : '第二炮触发') : '首领专属'}</em></div><p>${boss.desc}</p></section>` : ''}
