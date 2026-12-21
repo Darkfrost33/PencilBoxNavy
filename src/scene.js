@@ -1156,8 +1156,20 @@ export class Board {
     const guide = document.getElementById('guide')
     const a = this.ghost
     const move = a?.mode === 'move' && a.effort > 0.08
-    guide.style.display = move ? 'block' : 'none'
-    if (move) {
+    const turn = a?.mode === 'aim'
+    guide.style.display = move || turn ? 'block' : 'none'
+    guide.classList.toggle('heading', turn)
+    guide.classList.toggle('denied', !!a?.issue)
+    if (turn) {
+      // A constant length along the barrel, independent of power or targets.
+      const pose = a.rejected || a.pose,
+        j = g.gun
+      const along = (d) =>
+        this.screen({ ...point(pose, pose.guns[j], -pose.d / 2 - d), y: pose.y + pose.h + 0.4 })
+      const from = along(0.16),
+        to = along(5.35)
+      guide.querySelector('path').setAttribute('d', 'M' + from.x + ',' + from.y + ' L' + to.x + ',' + to.y)
+    } else if (move) {
       const from = this.screen({ ...a.from, y: a.from.y + 1.15 })
       const to = this.screen({ ...a.pose, y: a.pose.y + 1.15 })
       guide.querySelector('path').setAttribute('d', 'M' + from.x + ',' + from.y + ' L' + to.x + ',' + to.y)

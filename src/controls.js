@@ -206,7 +206,10 @@ export class Controls {
       action = propose(g, mode, { angle })
       // Keep the last legal pose on the desk, but reject the whole gesture if released in red.
       if (!action.issue) p.lastPose = action.pose
-      else action.pose = p.lastPose || b
+      else {
+        action.rejected = action.pose
+        action.pose = p.lastPose || b
+      }
       this.board.shadows()
     }
     this.board.ghost = action
@@ -236,8 +239,13 @@ export class Controls {
         : desc + (action.cost > 0 ? '  −' + action.cost + ' 点' : '')
     tip.hidden = false
     tip.classList.toggle('denied', !!action.issue)
-    tip.style.left = Math.min(innerWidth - 103, Math.max(103, x)) + 'px'
-    tip.style.top = Math.max(37, y - (mode === 'ruler' ? 72 : 48)) + 'px'
+    const hint = this.ui.gestureHint
+    hint.hidden = false
+    const gap = mode === 'ruler' || this.ui.cancelTip.hidden ? 48 : 29
+    const h = hint.offsetHeight,
+      w = hint.offsetWidth
+    hint.style.left = Math.max(5, Math.min(innerWidth - w - 5, x - w / 2)) + 'px'
+    hint.style.top = Math.min(innerHeight - h - 6, y < gap + h + 6 ? y + gap : y - gap - h) + 'px'
     this.refresh()
   }
   release() {
@@ -246,7 +254,7 @@ export class Controls {
     if (this.board.ghost?.mode === 'aim') this.board.shadows()
     this.board.ghost = null
     this.board.locked = false
-    this.ui.dragCost.hidden = this.ui.cancelTip.hidden = true
+    this.ui.gestureHint.hidden = this.ui.dragCost.hidden = this.ui.cancelTip.hidden = true
     if (id !== undefined && this.ui.sea.hasPointerCapture(id)) this.ui.sea.releasePointerCapture(id)
   }
   commit() {

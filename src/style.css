@@ -935,11 +935,16 @@ kbd {
 #power {
   bottom: calc(100% + 44px);
 }
-#dragCost {
-  pointer-events: none;
+#gestureHint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   position: fixed;
-  z-index: 5;
-  transform: translate(-50%, -50%);
+  z-index: 10;
+  pointer-events: none;
+  white-space: nowrap;
+}
+#dragCost {
   font-size: 14px;
   font-weight: 800;
   white-space: nowrap;

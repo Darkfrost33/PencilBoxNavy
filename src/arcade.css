@@ -1263,9 +1263,6 @@ svg.miniMap {
   font-variant-numeric: tabular-nums;
 }
 #cancelTip:not([hidden]) {
-  position: absolute;
-  top: clamp(70px, 9vh, 108px);
-  right: clamp(13px, 2.4vw, 42px);
   display: flex;
   align-items: center;
   gap: 0.5em;
@@ -1277,7 +1274,7 @@ svg.miniMap {
   padding: 0.42em 0.86em;
   pointer-events: none;
   z-index: 10;
-  font-size: clamp(12px, 1.1vw, 17px);
+  font-size: 12px;
 }
 #cancelTip i {
   position: relative;
@@ -1305,10 +1302,18 @@ svg.miniMap {
   right: 0;
   border-top: 1px solid currentColor;
 }
-@media (max-height: 560px) {
-  #cancelTip:not([hidden]) {
-    top: 52px;
-  }
+#guide.heading path {
+  stroke: #59ff9a;
+  stroke-width: 4;
+}
+#guide.heading polygon {
+  fill: #59ff9a;
+}
+#guide.denied path {
+  stroke: #ff665c;
+}
+#guide.denied polygon {
+  fill: #ff665c;
 }
 .starter {
   display: grid;
