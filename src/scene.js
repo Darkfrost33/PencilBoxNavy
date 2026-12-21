@@ -7,7 +7,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { AMMO } from './roster.js'
 import * as art from './art.js'
-import { RW, lidSide, loadHeight, RAD, point, lever, lidDepth, silhouette, clamp } from './game.js'
+import { inSupply, RW, lidSide, loadHeight, RAD, point, lever, lidDepth, silhouette, clamp } from './game.js'
 
 const materials = new Map(),
   shapes = new Map()
@@ -227,6 +227,96 @@ function shell(p, w, d, r, thickness, y, height, m) {
   }
   return mesh(p, shapes.get(key), m, 0, y, 0)
 }
+// Matching miniature school satchels. Build the hardware once per board.
+function supplies(scene) {
+  const root = group(scene),
+    satchel = group(root)
+  const sea = 0x126386,
+    gold = 0xffbf33,
+    ink = 0x18344a
+  const glow = mesh(
+    root,
+    new T.RingGeometry(0.99, 1.18, 56),
+    new T.MeshBasicMaterial({ color: 0x29be9b, transparent: true, opacity: 0.86, depthWrite: false }),
+    0,
+    0.032,
+    0,
+    false,
+  )
+  glow.rotation.x = -Math.PI / 2
+  const chalk = new T.RingGeometry(1.08, 1.154, 5, 1, 0, 0.28)
+  for (let i = 0; i < 16; i++) {
+    const segment = mesh(root, chalk, cream, 0, 0.05, 0, false)
+    segment.rotation.set(-Math.PI / 2, 0, (i * Math.PI) / 8)
+  }
+  contact(root, 0, 0, 1.7, 1.38, 0.028, 0.48)
+  for (const side of [-1, 1]) {
+    box(satchel, 0.16, 0.55, 0.19, ink, side * 0.31, 0.31, -0.63, 0.05)
+  }
+  box(satchel, 0.75, 0.14, 0.19, gold, 0, 0.53, -0.63, 0.065)
+  box(satchel, 1.53, 0.74, 1.17, ink, 0, 0.38, 0, 0.15)
+  const shell = box(satchel, 1.54, 0.55, 1.19, sea, 0, 0.37, 0, 0.12)
+  box(satchel, 1.62, 0.13, 1.26, cream, 0, 0.59, 0, 0.055)
+  const lid = box(satchel, 1.63, 0.26, 1.27, sea, 0, 0.76, 0, 0.095)
+  for (const sign of [-1, 1]) {
+    const x = sign * 0.55
+    box(satchel, 0.157, 0.79, 1.3, gold, x, 0.523, 0, 0.04)
+    box(satchel, 0.24, 0.27, 0.09, ink, x, 0.53, 0.654, 0.032)
+    box(satchel, 0.185, 0.19, 0.06, cream, x, 0.53, 0.708, 0.025)
+    box(satchel, 0.101, 0.081, 0.055, 0xc67929, x, 0.53, 0.743, 0.012)
+    for (const z of [-0.47, 0.47]) rod(satchel, 0.05, 0.05, 0.035, silver, x, 0.925, z)
+  }
+  const cross = group(satchel),
+    shield = group(satchel)
+  rod(cross, 0.46, 0.46, 0.06, cream, 0, 0.913, 0, 32)
+  for (const k of [0, 1])
+    box(cross, 0.218, 0.07, 0.67, 0xe73123, 0, 0.96 + k * 0.002, 0, 0.03).rotation.y = (k * Math.PI) / 2
+  const crest = new T.Shape()
+  crest.moveTo(-0.43, 0.31)
+  crest.lineTo(0, 0.46)
+  crest.lineTo(0.43, 0.31)
+  crest.bezierCurveTo(0.43, -0.19, 0.32, -0.32, 0, -0.5)
+  crest.bezierCurveTo(-0.32, -0.32, -0.43, -0.19, -0.43, 0.31)
+  const metal = new T.ExtrudeGeometry(crest, {
+    depth: 0.037,
+    bevelSize: 0.019,
+    bevelThickness: 0.012,
+    bevelSegments: 1,
+  })
+  for (const k of [0, 1]) {
+    const face = mesh(shield, metal, k ? 0x2479d2 : cream, 0, 0.897 + k * 0.05, 0)
+    face.rotation.x = -Math.PI / 2
+    if (k) face.scale.set(0.74, 0.74, 1)
+  }
+  for (const k of [0, 1])
+    box(
+      shield,
+      0.105,
+      0.04,
+      k ? 0.413 : 0.256,
+      gold,
+      k ? 0.062 : -0.129,
+      1.017,
+      k ? -0.008 : 0.069,
+      0.02,
+    ).rotation.y = k ? -0.65 : 0.74
+  const red = mat('satchelRed', 0xde492e),
+    blue = mat(sea, sea)
+  return (g, time) => {
+    const s = g.supply
+    root.visible = !!s && !g.followUp && ['aim', 'charge'].includes(g.phase)
+    if (!root.visible) return
+    root.position.set(s.x, s.y + 0.017, s.z)
+    const inside = inSupply(g)
+    satchel.visible = !inside
+    glow.material.color.setHex(inside ? 0x92eb68 : 0x26b495)
+    satchel.rotation.y = -0.29 + 0.097 * Math.sin(time * 2.2)
+    satchel.position.y = 0.17 + 0.114 * Math.sin(time * 3.2)
+    cross.visible = s.kind === 'repair'
+    shield.visible = !cross.visible
+    shell.material = lid.material = cross.visible ? red : blue
+  }
+}
 function boat(parent, b) {
   const base = group(parent),
     mount = group(base),
@@ -238,11 +328,12 @@ function boat(parent, b) {
   const w = twin ? b.w : b.d,
     d = twin ? b.d : b.w
   if (!twin) g.rotation.y = (lidSide(b) * Math.PI) / 2
-  const color = side ? (light ? 0xea6343 : 0xc62820) : light ? 0x058eac : 0x1352ae
-  const dark = side ? 0x811f25 : 0x0a346f,
-    bright = side ? 0xff6949 : 0x4c9ef6
+  const team = side ? 0xc62820 : 0x1352ae
+  const color = heavy ? 0xef8523 : light ? 0x148f77 : twin ? 0x784591 : team
+  const dark = heavy ? 0x603127 : light ? 0x095959 : twin ? 0x482159 : side ? 0x811f25 : 0x0a346f
+  const bright = heavy ? 0xffc434 : light ? 0x61cdbc : twin ? 0xad73c5 : side ? 0xff6949 : 0x4c9ef6
   const enamel = mat('enamel' + color, color, { roughness: 0.32, metalness: 0.09 })
-  const lining = side ? 0xffce9b : 0xb6dcf5
+  const lining = heavy ? 0xffdf93 : light ? 0xa6ead2 : twin ? 0xd1bce6 : side ? 0xffce9b : 0xb6dcf5
   const artMat = tex('lid' + style + side, () => art.lid(style, side), { roughness: 0.76 })
   function hardware(p, x, y, z, angle = 0) {
     const latch = group(p, x, y, z)
@@ -257,10 +348,16 @@ function boat(parent, b) {
     flat(p, width - 0.19, d - 0.19, lining, 0, 0.18, 0, Math.max(0.035, r - 0.095))
     shell(p, width, d, r, 0.113, 0.105, h - 0.122, enamel)
     shell(p, width + 0.018, d + 0.018, r + 0.009, 0.073, h - 0.008, 0.04, silver)
-    shell(p, width + 0.015, d + 0.015, r + 0.008, 0.048, h * 0.39, 0.055, light ? 0xffdf87 : cream)
+    shell(p, width + 0.015, d + 0.015, r + 0.008, 0.048, h * 0.39, 0.055, team)
     shell(p, width + 0.012, d + 0.012, r + 0.006, 0.053, 0.105, 0.056, dark)
     shell(p, width - 0.212, d - 0.212, Math.max(0.055, r - 0.104), 0.037, 0.19, h - 0.225, bright)
     if (heavy) {
+      // Fold-out raised pencil rack runs down the side, clear of the ruler.
+      box(p, width - 0.86, 0.23, 0.74, 0x813b24, 0, 0.32, 0.713, 0.095)
+      box(p, width - 0.84, 0.07, 0.745, 0xffd94c, 0, 0.46, 0.713, 0.032)
+      for (const k of [-1, 0, 1]) box(p, width - 1, 0.14, 0.083, 0xffb222, 0, 0.56, 0.714 + k * 0.31, 0.033)
+      shell(p, width + 0.07, d + 0.07, r + 0.032, 0.076, 0.52, 0.106, dark)
+      shell(p, width + 0.082, d + 0.082, r + 0.041, 0.054, 0.59, 0.04, silver)
       for (const j of [-1, 1])
         for (const k of [-1, 1]) {
           const x = j * (width / 2 - 0.24),
@@ -314,6 +411,10 @@ function boat(parent, b) {
     if (!heavy) hardware(g, 0, h * 0.58, -d * 0.5, Math.PI)
     const rack = group(g, 0, 0, d * 0.31)
     rack.rotation.y = Math.PI / 2
+    if (heavy) {
+      rack.position.y = 0.335
+      rack.position.z = 0.714
+    }
     stubs(rack, 0, heavy ? 2 : 1, w * 0.69)
   }
   contact(g, 0, 0.03, w, d)
@@ -321,7 +422,13 @@ function boat(parent, b) {
     box(mount, RW + 0.118, 0.09, 0.19, 0xeab557, x, h + 0.024, lever(b).lip, 0.04)
     return makeRuler(mount, b, x, j)
   })
-  return { base, g: mount, rulers }
+  const gum = group(mount, 0, h, -0.02)
+  for (const k of [-1, 0, 1]) {
+    const blob = rod(gum, 0.29, 0.41, 0.18, 0x4cdbb6, k * 0.41, 0.07, 0.13 * Math.sin(k * 7), 12)
+    blob.scale.z = 1.3
+  }
+  gum.visible = false
+  return { base, g: mount, rulers, gum }
 }
 function pencil(p, x, z, a, color, len = 4.3) {
   const g = group(p, x, 0.107, z)
@@ -686,6 +793,7 @@ export class Board {
     this.camera = new T.PerspectiveCamera(30, 1, 0.1, 80)
     this.desk = desk(scene)
     this.scenery = scenery(scene, this.desk, { group, box, rod, flat, mesh, book })
+    this.satchel = supplies(scene)
     this.balls = AMMO.map((a, i) => (a.spread || [0]).map((_, j) => rubber(scene, i, j)))
     this.balls.flat().forEach((ball) => (ball.visible = false))
     this.imagine = imagination(scene, { box, rod, mesh })
@@ -906,6 +1014,7 @@ export class Board {
     this.models.forEach((m, i) => {
       const b = g.boats[i],
         current = g.turn === i
+      m.gum.visible = !!b.stuck
       m.base.visible = !this.imagine(b, this.voyage, flight, time, this.reduced)
       m.ghost(this.ghost)
       m.base.position.set(b.x, b.y, b.z)
@@ -967,6 +1076,7 @@ export class Board {
         }
       }),
     )
+    this.satchel(g, this.reduced ? 0 : time)
     this.loosePieces(flight, g, this.reduced ? 0 : time)
     this.comic(this.reduced ? null : flight, cam)
     this.flash(flight, cam)

@@ -153,9 +153,12 @@ export function lid(art, team) {
       navy = '#102854',
       yellow = '#ffcc40',
       red = '#ef3925'
-    const base = team ? '#be291c' : '#1153aa',
-      shade = team ? '#831827' : '#0a3274',
-      light = team ? '#f76729' : '#3fa9e5'
+    const base =
+        art === 1 ? '#e06d15' : art === 2 ? '#078d70' : art === 3 ? '#804d97' : team ? '#be291c' : '#1153aa',
+      shade =
+        art === 1 ? '#8c3518' : art === 2 ? '#034e54' : art === 3 ? '#412861' : team ? '#831827' : '#0a3274',
+      light =
+        art === 1 ? '#ffba17' : art === 2 ? '#7bdc95' : art === 3 ? '#ee85b3' : team ? '#f76729' : '#3fa9e5'
     const grad = c.createLinearGradient(160, 0, 700, 500)
     grad.addColorStop(0, light)
     grad.addColorStop(0.56, base)
@@ -303,6 +306,34 @@ export function lid(art, team) {
     c.fillStyle = yellow
     c.fillText('★  ' + (team ? '02' : '01') + '   ★', 74, 242)
     c.restore()
+    if (art === 1) {
+      c.save()
+      c.translate(62, 88)
+      c.rotate(-0.063)
+      c.fillStyle = '#84301b'
+      c.fillRect(5, 9, 477, 323)
+      c.fillStyle = '#fff1c7'
+      c.fillRect(0, 0, 477, 323)
+      c.fillStyle = team ? '#bf3520' : '#1661b2'
+      c.fillRect(0, 0, 477, 59)
+      c.fillStyle = cream
+      c.font = 'bold 37px Microsoft YaHei, sans-serif'
+      c.textAlign = 'center'
+      c.fillText('课   程   表', 232, 43)
+      c.font = 'bold 27px Microsoft YaHei, sans-serif'
+      for (let col = 0; col < 5; col++)
+        for (let row = 0; row < 5; row++) {
+          const x = 18 + 89 * col,
+            y = 71 + 47 * row
+          c.fillStyle = !row ? '#ffcd60' : (row + col) % 2 ? '#ffe7a7' : '#fffad6'
+          c.fillRect(x, y, 85, 44)
+          c.fillStyle = navy
+          const entries = ['一二三四五', '语数语数语', '数语数语数', '体音美体音', '美体自音体']
+          c.fillText(entries[row][col], x + 42, y + 33)
+        }
+      star(c, 437, 25, 19, yellow, 5)
+      c.restore()
+    }
     c.strokeStyle = cream
     c.lineWidth = 5
     c.beginPath()

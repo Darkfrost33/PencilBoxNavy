@@ -706,7 +706,7 @@ function loop() {
     const collecting = !board.ghost?.issue && inSupply(g, board.ghost?.pose || active(g))
     const size = Math.abs(board.screen({ ...g.supply, x: g.supply.x + 1.18 }).x - p.x) * 2
     drop.style.left = p.x + 'px'
-    drop.style.top = p.y + 'px'
+    drop.style.top = p.y + size * 0.4 + 'px'
     drop.style.width = Math.max(40, size) + 'px'
     drop.dataset.kind = g.supply.kind
     drop.classList.toggle('picked', collecting)
