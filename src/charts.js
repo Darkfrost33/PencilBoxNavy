@@ -19,9 +19,9 @@ export function attributes(step, pending, side, index) {
     const a = AMMO[index]
     rows = [
       ['发射初速', a.speed, 1.2, pct(a.speed)],
-      ['直击威力', a.hit, 1.5, pct(a.hit)],
-      ['擦边范围', a.splash || 1, 1.6, pct(a.splash || 1)],
-      ['重量', a.mass, 0.07, Math.round(1000 * a.mass) + 'g'],
+      [a.spread ? '单颗威力' : '直击威力', a.hit, 1.5, pct(a.hit)],
+      ['每炮弹数', a.spread?.length || 1, 3, (a.spread?.length || 1) + ' 颗'],
+      [a.spread ? '单颗重量' : '重量', a.mass, 0.07, Math.round(1000 * a.mass) + 'g'],
     ]
   } else {
     const pilot = pending.pilots[side]

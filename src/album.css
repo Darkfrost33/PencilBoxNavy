@@ -526,3 +526,52 @@
     display: none;
   }
 }
+.shelf {
+  position: relative;
+  min-width: 0;
+  align-self: center;
+}
+.options.wide {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, 1fr);
+}
+.shelfPager:not([hidden]) {
+  display: flex;
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, 0);
+  bottom: -1.95em;
+  gap: 1em;
+  align-items: center;
+}
+.shelfPager button {
+  font-size: 1.2em;
+  background: #ffcf4b;
+  line-height: 1.05;
+  width: 1.9em;
+  border: 1.5px solid var(--ink);
+  border-radius: 0.35em;
+}
+.shelfPager button:disabled {
+  opacity: 0.4;
+}
+.pick small {
+  position: absolute;
+  bottom: 0.17em;
+  left: 0;
+  right: 0;
+  font-size: 0.85em;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  text-shadow: 0 1px white;
+}
+.pick img {
+  height: 82%;
+  top: 1%;
+}
+.feature .perk {
+  white-space: normal;
+  line-height: 1.5;
+  max-width: 18em;
+  text-align: center;
+}

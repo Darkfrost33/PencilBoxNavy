@@ -17,8 +17,6 @@ const steps = [
   { title: '选择笔盒', key: 'types', icon: 'tin', list: FLEET },
   { title: '选择橡皮', key: 'ammo', icon: 'gum', list: AMMO },
 ]
-const hullTips = ['移动和转向都很灵活', '耐久高，转弯慢', '跑得快，转弯也快', '每回合能打两炮']
-const ammoTips = ['射程和威力均衡', '射程短，直击更疼', '飞得远，威力较小', '擦边也容易命中']
 function info(pending, side, stage, index) {
   const hero = steps[stage].list[index]
   if (stage === 0)
@@ -28,11 +26,11 @@ function info(pending, side, stage, index) {
     return {
       name: hull.name,
       tag: hull.type,
-      detail: hullTips[index],
+      detail: hull.desc,
       tip: `耐久 ${hull.hp} · 每点转向 ${+hull.turn.toFixed(1)}° / 移动 ${+(hull.speed * 5).toFixed(1)} cm`,
     }
   }
-  return { name: hero.name, tag: '', detail: ammoTips[index], tip: hero.desc }
+  return { name: hero.name, tag: '', detail: hero.desc, tip: hero.desc }
 }
 export function choose(panel, board, pending, { saved, warn, start, cancel }) {
   const first = pending.ship ? 1 : 0
@@ -47,7 +45,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel }) {
    <button id="editCPU" title="给电脑选角色和装备" aria-label="设置电脑搭配"></button>
  </div>
  <div class="album">
-   <div class="options" role="group" aria-labelledby="panelTitle"></div>
+   <div class="shelf"><div class="options" role="group" aria-labelledby="panelTitle"></div><div class="shelfPager" hidden><button aria-label="上一页">‹</button><b></b><button aria-label="下一页">›</button></div></div>
    <div class="feature" aria-live="polite"></div>
  </div>
  <div class="pageFoot">
@@ -63,7 +61,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel }) {
   function showItem(index) {
     const { key } = steps[step]
     pending[key][side] = index
-    const opt = opts.children[index]
+    const opt = opts.querySelector('[data-option="' + index + '"]')
     for (const item of opts.children) {
       item.setAttribute('aria-pressed', item === opt)
     }
@@ -109,20 +107,37 @@ export function choose(panel, board, pending, { saved, warn, start, cancel }) {
       )
     el('#editCPU').hidden = !!first || !pending.cpu || !!side
     el('#editCPU').innerHTML = portrait(pending.pilots[1]) + '电脑' + icon('pencil')
-    opts.innerHTML = stage.list
-      .map((option, i) => {
-        const { name, tag, tip } = info(pending, side, step, i)
-        return `<button class="pick" aria-label="${name}${tag ? '，' + tag : ''}" title="${name} · ${tip}">
-       ${image(i)}<i class="tick">${icon('tick')}</i></button>`
-      })
-      .join('')
-    Array.from(opts.children).forEach(
-      (item, i) =>
-        (item.onclick = () => {
-          showItem(i)
-          audio.play('key')
-        }),
-    )
+    const capacity = step ? 6 : 12
+    const total = Math.ceil(stage.list.length / capacity)
+    opts.classList.toggle('wide', !!step && stage.list.length > 4)
+    const pager = el('.shelfPager')
+    pager.hidden = total <= 1
+    function browse(page) {
+      pager.querySelector('b').textContent = page + 1 + ' / ' + total
+      pager.firstElementChild.disabled = page === 0
+      pager.lastElementChild.disabled = page === total - 1
+      pager.firstElementChild.onclick = () => browse(page - 1)
+      pager.lastElementChild.onclick = () => browse(page + 1)
+      const offset = page * capacity
+      opts.innerHTML = stage.list
+        .slice(offset, offset + capacity)
+        .map((option, n) => {
+          const i = offset + n
+          const { name, tag, tip } = info(pending, side, step, i)
+          return `<button class="pick" data-option="${i}" aria-label="${name}${tag ? '，' + tag : ''}" title="${name} · ${tip}">
+       ${image(i)}${step ? `<small>${name}</small>` : ''}<i class="tick">${icon('tick')}</i></button>`
+        })
+        .join('')
+      Array.from(opts.children).forEach(
+        (item, i) =>
+          (item.onclick = () => {
+            showItem(i + offset)
+            audio.play('key')
+          }),
+      )
+      showItem(pending[stage.key][side])
+    }
+    browse(Math.floor(pending[stage.key][side] / capacity))
     const final = step === 2 && (pending.cpu ? !side : side)
     el('#nextStep span').textContent =
       step < 2 ? '下一步' : first ? '保存配装' : final ? '开始决斗' : pending.cpu ? '完成' : '轮到 2P'
@@ -179,8 +194,6 @@ export function choose(panel, board, pending, { saved, warn, start, cancel }) {
     el('#reuse').hidden = !saved || step !== 0 || warn
     if (saved) el('#reuse').title = steps.map(({ key, list }) => list[saved[key][side]].name).join(' · ')
     el('#replaceNote').hidden = !warn || !final
-    showItem(pending[stage.key][side])
-
     panel.scrollTop = 0
   }
   function confirmed() {
