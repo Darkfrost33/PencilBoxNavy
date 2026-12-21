@@ -1,3 +1,16 @@
+// Three.js only skips objects whose visible flag is strictly false.
+export const boatVisible = (boat, flight) =>
+  boat.hp > 0 || flight?.sunk?.includes(boat.side) === true
+
+// Keep the physics state settled while the ruler slides back over its pivot.
+export function rulerPose(boat, hit, age) {
+  if (!hit?.retracted || age >= 0.32) return boat
+  const t = Math.max(0, age / 0.32)
+  const u = t * t * (3 - 2 * t)
+  const extensions = hit.retracted.map((start, j) => start + (boat.extensions[j] - start) * u)
+  return { ...boat, extensions }
+}
+
 // This clock advances in real time while Cannon advances in simulation time.
 export const HEAVY = 42
 const freeze = 0.1,

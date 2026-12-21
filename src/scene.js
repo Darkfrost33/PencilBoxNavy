@@ -4,7 +4,7 @@ import { mapFor, seatBoat } from './grounds.js'
 import { scenery } from './scenery.js'
 import { imagination, comic } from './fantasy.js'
 import { Sketch } from './sketch.js'
-import { closeup } from './effects.js'
+import { boatVisible, closeup, rulerPose } from './effects.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { AMMO } from './roster.js'
@@ -965,7 +965,7 @@ export class Board {
       g = { ...g, boats: g.boats.map((b, i) => (side === i ? display : b)) }
     }
     const mid = g.boats.map(silhouette)
-    const shown = (i) => g.boats[i].hp > 0 || flight?.sunk?.includes(i)
+    const shown = (i) => boatVisible(g.boats[i], flight)
     const live = mid.filter((_, i) => shown(i))
     const xs = live.map((o) => o.x),
       zs = live.map((o) => o.z)
@@ -1109,8 +1109,13 @@ export class Board {
       m.arrows.position.y = armTip.pivotY + armTip.outside * Math.sin(armTip.tilt)
       m.arrows.position.z =
         armTip.lip - armTip.outside * Math.cos(armTip.tilt) - 0.69 - 0.08 * Math.sin(time * 4.4)
+      const bounce = flight?.rabbit
+      const pose = this.reduced ? b
+        : bounce?.first.victim === i && !r?.retracted
+          ? rulerPose(b, bounce.first, flight.elapsed - bounce.time)
+          : rulerPose(b, r, effectAge)
       m.rulers.forEach(({ r, fulcrum, erasers, adjust, support }, j) => {
-        const arm = lever(b, j)
+        const arm = lever(pose, j)
         adjust(arm)
         const fire = current && j === g.gun
         const tipped = victim && flight?.fallen && !flight.result.rescued && flight.result.index === j

@@ -7,7 +7,7 @@ import { mapFor, wind } from './grounds.js'
 import { prizeAt, ROUTE, rookie, readSeason, schoolMatch, graduate, saveSeason } from './season.js'
 import { clubhouse, defeat } from './club.js'
 import { lastRoster, saveRoster, copyRoster, roster } from './loadouts.js'
-import { advance, HEAVY } from './effects.js'
+import { advance, boatVisible, HEAVY } from './effects.js'
 import { AMMO, CLASS, portrait, springStep, shieldGain } from './roster.js'
 import { notebook } from './notebook.js'
 import { choose, opening, preview } from './menus.js'
@@ -301,7 +301,7 @@ function refresh() {
       a = g.boats[i]
     if (a.sprinted && !o.dataset.sprinted) skillPop(i, '接力冲刺 · 体力已返还', 'heal')
     o.dataset.sprinted = a.sprinted ? 'yes' : ''
-    o.hidden = !a.hp && g.phase !== 'flight'
+    o.hidden = !boatVisible(a, g.phase === 'flight' ? flight : null)
     o.classList.toggle('mine', duel?.side === i)
     o.querySelector('span').textContent =
       g.boats.length > 2

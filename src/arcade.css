@@ -175,6 +175,29 @@
   grid-template-rows: auto 1fr auto;
   gap: 0.94em;
 }
+.matchCard {
+  grid-template-rows: auto auto 1fr auto;
+  gap: 0.55em;
+}
+.rivalTrait {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  padding: 0.42em 0.6em;
+  background: #ffe5ce;
+  border: 1px solid #df9972;
+  border-radius: 0.65em;
+  font-size: 0.78em;
+  line-height: 1.4;
+  text-align: left;
+  color: #623528;
+}
+.rivalTrait b {
+  flex: none;
+  color: #a62b1c;
+  padding-right: 0.65em;
+  border-right: 1px dashed #ce7956;
+}
 .clubPerson,
 .tactic {
   gap: 0.75em;

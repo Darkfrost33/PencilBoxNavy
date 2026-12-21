@@ -273,6 +273,7 @@ function applyContact(g, result, primary) {
     result.skill = '可塑球黏住了 · 下回合体力 −20'
   }
   if (direct && b.perk.skill === 'prank') {
+    result.retracted = [...t.extensions]
     for (const j of workingGuns(t)) t.extensions[j] = 0
     effect(b, '对手已收尺')
   }

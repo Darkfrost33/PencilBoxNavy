@@ -153,7 +153,7 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
    </section>`
    }
    <section class="matchCard">
-    <div class="clubPerson" title="${rival.trait} · ${rival.desc}">${portrait(opponent.pilot)}<div><b>${rival.name}</b><small>${
+    <div class="clubPerson">${portrait(opponent.pilot)}<div><b>${rival.name}</b><small>${
       boss
         ? (boss.id === 'doubleCheck' ? '班长 · ' : '首领 · ') + lineup.boats[1].hp + ' 耐久'
         : lineup.boats.length > 2
@@ -164,6 +164,7 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
               .join('、')
           : FLEET[opponent.hull].name + ' · ' + AMMO[opponent.ammo].name
     }</small></div><em>第 ${pad(level + 1)} 关</em></div>
+    <div class="rivalTrait"><b>特性 · ${rival.trait}</b><span>${rival.desc}</span></div>
     <div class="tactic">${mapSketch(opponent.map, lineup.boats, map)}<div><b>${mode ? mode + ' · ' : ''}${map.name}</b><small>${boss ? '<strong class="trick">专属技 · ' + boss.name + '</strong>' + boss.desc : mode ? '各自为战，最后一艘船获胜' : map.hint}</small></div></div>
     ${starter ? `<div class="firstPrize">★　获胜解锁${prizeAt(1)}</div>` : `<button id="editGear"><span>${FLEET[s.hull].name} · ${AMMO[s.ammo].name}</span><b>${allowed?.ammo.length === 1 ? '更换笔盒' : '更改配装'}　›</b></button>`}
    </section>
