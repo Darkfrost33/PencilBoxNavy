@@ -15,7 +15,7 @@ const chapters = [
   },
   {
     name: '弯道追逐',
-    hint: '飞燕会绕行，左右拖动桌面调整船头',
+    hint: '飞燕会绕行，绕自己的船拖动来转向',
     orbit: true,
     place: [
       ['tower', 0, -5.68],

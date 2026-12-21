@@ -28,7 +28,7 @@ export function coach(g, ui, board) {
     tip = '按住红钮蓄力，松开发射'
   } else if (g.ground.orbit && b.angle === g.start.angle && !g.followUp) {
     title = '转向'
-    tip = g.round === 1 ? '按住空白桌面，左右拖动转向' : '飞燕换位了，左右拖动桌面转向'
+    tip = g.round === 1 ? '按住黄圈，绕自己的船画弧' : '飞燕换位了，绕船画弧调整船头'
     mark(ui.coachPoint, { x: 0, z: 0, y: 0 })
   } else if (g.ground.long && b.extensions[g.gun] > 0.53) {
     title = '推尺'
@@ -52,7 +52,7 @@ export function learn(g, r) {
     r.damage || r.lost
       ? ''
       : Math.abs(along) < 1.1
-        ? '偏了一点，左右拖动桌面调整方向'
+        ? '偏了一点，离船远些画弧能微调'
         : along < 0
           ? '试着多蓄一会儿力'
           : '飞过头了，下一炮轻一些'
