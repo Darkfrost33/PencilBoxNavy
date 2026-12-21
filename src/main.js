@@ -364,7 +364,11 @@ function statusPlate(i) {
   if (heal) tag('mend', '预览 +' + heal)
   if (b.painted) tag('paint', '引爆 +18')
   if (b.stuck) tag('goo', '黏附 −20')
-  if (b.boss) tag('chief', b.bossUsed ? '零件已用' : b.boss.name)
+  if (b.boss)
+    tag(
+      'chief',
+      b.bossUsed ? '零件已用' : b.boss.id === 'doubleCheck' && b.disabled.length ? '验算中断' : b.boss.name,
+    )
   if (b.detained) tag('lock', b.punished ? '锁尺 · 留堂 −20' : '锁尺')
   if (b.springCount) tag('spring', '弹簧 +' + 15 * b.springCount + '%')
   const rack = o.querySelector('.condition')
@@ -820,7 +824,10 @@ function onEnd() {
     if (active(g).punished) announce('强制留堂 · 锁尺，本回合只有 40 点体力', 2)
     else if (active(g).stuck) announce('可塑球黏住了 · 本回合只有 40 点体力', 1.8)
     else if (active(g).detained) announce(sides[g.turn] + '本回合不能推拉尺子', 1.9)
-    else if (g.followUp) announce('第二把尺子就位，再来一炮！')
+    else if (g.followUp && active(g).boss?.id === 'doubleCheck') {
+      skillPop(g.turn, '二次验算 · 增伤 25%')
+      announce('班长第二炮 · 精度提升，伤害 +25%', 1.65)
+    } else if (g.followUp) announce('第二把尺子就位，再来一炮！')
     else if (duel) announce(remote() ? '等待好友行动' : '轮到你了 · ' + sides[g.turn], 1.4)
     else if (!cpu) announce('轮到' + sides[g.turn] + '，请交换操作', 1.25)
     refresh()
@@ -980,7 +987,8 @@ function resume() {
   }
   if (menu === 'intro' && duel)
     announce('你是' + sides[duel.side] + ' · ' + mapFor(g).name + ' · 蓝方先手', 2.8)
-  else if (menu === 'intro' && g.boats[1].boss) announce('首领赖皮 · ' + g.boats[1].boss.desc, 3.6)
+  else if (menu === 'intro' && g.boats[1].boss)
+    announce(g.boats[1].boss.name + ' · ' + g.boats[1].boss.desc, 3.6)
   else if (menu === 'intro' && g.boats.length > 2) announce('你是蓝方 · 各自为战，留到最后获胜', 2.75)
   else if (menu === 'intro' && !g.ground)
     announce(

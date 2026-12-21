@@ -1,4 +1,4 @@
-import { mapFor, setupGround, seatBoat, surface } from './grounds.js'
+import { deskScale, mapFor, setupGround, seatBoat, surface } from './grounds.js'
 import { outfit, loadAt, slideAt, springStep } from './roster.js'
 export const RAD = Math.PI / 180,
   AP_UNIT = 10,
@@ -93,7 +93,12 @@ function pickRival(g) {
 }
 function station(count, i) {
   if (count === 2) return { x: i ? 7.92 : -7.92, z: i ? -3.28 : 2.87, angle: (i ? 205 : 25) * RAD }
-  if (count === 3) return { x: i ? 8.65 : -8.65, z: [0, -4.25, 4.25][i], angle: [0, 202, 158][i] * RAD }
+  if (count === 3)
+    return {
+      x: (i ? 8.65 : -8.65) * deskScale(count),
+      z: [0, -4.6, 4.6][i] * deskScale(count),
+      angle: [0, 202, 158][i] * RAD,
+    }
   const right = i === 1 || i === 3
   return { x: right ? 8.65 : -8.65, z: i === 0 || i === 3 ? 4.25 : -4.25, angle: [8, 188, -8, 172][i] * RAD }
 }
@@ -491,12 +496,13 @@ function intersect(a, b) {
   return true
 }
 export function legal(b, other, ground = { blocks: [] }, props = ground.props || []) {
+  const scale = ground.scale || 1
   const rects = rectangles(b)
   for (const r of rects)
     for (const x of [-0.5, 0.5])
       for (const z of [-0.5, 0.5]) {
         const p = point(r, r.w * x, r.d * z)
-        if (Math.abs(p.x) > 14.5 || Math.abs(p.z) > 9.55) return '已到课桌边缘'
+        if (Math.abs(p.x) > 14.5 * scale || Math.abs(p.z) > 9.55 * scale) return '已到课桌边缘'
       }
   if (ground.gap) {
     for (const r of rects) {
@@ -574,7 +580,8 @@ export function multiplier(d, p) {
 }
 export function aimError(g) {
   const skill = g.stage === undefined ? 1 : 1.55 - g.stage * 0.087
-  return skill * (target(g).evaded ? 1.4 : 1)
+  const correction = g.followUp && active(g).boss?.id === 'doubleCheck' ? 0.5 : 1
+  return skill * correction * (target(g).evaded ? 1.4 : 1)
 }
 export function plan(g, random = Math.random) {
   const b = active(g),

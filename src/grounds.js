@@ -85,7 +85,12 @@ const sceneryParts = {
 export function layout(id, recipe = {}) {
   const base = MAPS[id]
   const { place = [], ...options } = recipe
-  const map = { ...base, ...options, blocks: [...base.blocks], props: [...(base.props || [])] }
+  const map = {
+    ...base,
+    ...options,
+    blocks: [...(options.blocks ?? base.blocks)],
+    props: [...(options.props ?? base.props ?? [])],
+  }
   for (const [kind, ...args] of place) {
     const part = sceneryParts[kind](...args)
     if (kind === 'pad') map.hills = [...(map.hills || []), part]
@@ -145,7 +150,9 @@ export function seatBoat(b, map) {
   b.y = y
   return b
 }
+export const deskScale = (count) => (count === 3 ? 1.22 : 1)
 export function setupGround(g) {
+  if (g.boats.length === 3) g.ground = { ...mapFor(g), scale: deskScale(g.boats.length) }
   const map = mapFor(g)
   for (const b of g.boats) seatBoat(b, map)
   g.props = (map.props || []).map((o, id) => ({
@@ -189,9 +196,11 @@ export function mapSketch(id, boats, ground = MAPS[id]) {
     '" ' +
     extra +
     '/>'
+  const scale = ground.scale || deskScale(boats.length)
   let art = ''
-  for (let j = -75; j < 90; j += 36) art += '<path d="M-145 ' + j + 'h290" stroke="#a76834" opacity=".55"/>'
-  if (gap) art += mark({ x: 0, z: 0, w: gap, d: 22 }, 'rift', '#274059', 0)
+  for (let j = -75 * scale; j < 92 * scale; j += 36)
+    art += '<path d="M' + -145 * scale + ' ' + j + 'h' + 290 * scale + '" stroke="#a76834" opacity=".55"/>'
+  if (gap) art += mark({ x: 0, z: 0, w: gap, d: 22 * scale }, 'rift', '#274059', 0)
   if (bridge) {
     art += mark({ x: 0, z: 0, w: bridge.length, d: bridge.half * 2 }, 'bridge', '#ffce59')
     for (let i = -5; i <= 5; i++) art += '<path d="M' + i * 10 + ' -36v8"/>'
@@ -241,7 +250,9 @@ export function mapSketch(id, boats, ground = MAPS[id]) {
   return (
     '<svg class="miniMap" role="img" aria-label="' +
     ground.name +
-    '场地图" viewBox="-145 -92 290 184" stroke="#553c2b" stroke-width="1.6">' +
+    '场地图" viewBox="' +
+    [-145, -92, 290, 184].map((n) => n * scale).join(' ') +
+    '" stroke="#553c2b" stroke-width="1.6">' +
     art +
     '</svg>'
   )

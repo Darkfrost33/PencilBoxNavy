@@ -2,8 +2,8 @@ import { setupGround, layout } from './grounds.js'
 import { createMatch, prepareTurn, RAD, FLEET } from './game.js'
 import { CLASS, AMMO, HERO } from './roster.js'
 
-const chapters = [
-  {
+const chapters = {
+  0: {
     name: '粉笔码头',
     hint: '从码头的开口驶出，再试试蓄力',
     exit: 0.72,
@@ -13,7 +13,7 @@ const chapters = [
       ['dock', -12.95, 4.15, 1.2, 5.1],
     ],
   },
-  {
+  1: {
     name: '弯道追逐',
     hint: '飞燕会绕行，绕自己的船拖动来转向',
     orbit: true,
@@ -22,7 +22,7 @@ const chapters = [
       ['books', 0.3, 5.92, 1.76, 3, 2.82],
     ],
   },
-  {
+  2: {
     name: '隔桌远射',
     hint: '隔着桌缝，试着把尺子推回去',
     long: true,
@@ -31,10 +31,36 @@ const chapters = [
       ['gum', 4.72, -5.1],
     ],
   },
-]
+  3: { hint: '先拖进补给圈，开炮时带走盾牌', supplyLesson: true },
+  4: { hint: '把支点滑向高抛，越过正中的书堆', arcLesson: true },
+  5: {
+    name: '双峰书湾',
+    hint: '两堆书一高一低，也能借纸坡越过',
+    blocks: [],
+    place: [
+      ['books', -1.55, -3.9, 4.34, 3.34, 4.48],
+      ['books', 1.82, 3.12, 2.08, 4.08, 3.34],
+      ['pad', -5.44, 3.8, 6.1, 6.85, 1.03, 1],
+      ['gum', -1.6, 0.43],
+      ['pencil', 4.81, -1.97],
+    ],
+  },
+  6: {
+    place: [
+      ['pad', -5.24, -4.43, 6.1, 5.8, 1.32, 2],
+      ['books', 3.25, 6.08, 2.45, 3.45, 2.75],
+    ],
+  },
+  8: {
+    place: [
+      ['pencil', 0.6, -4.94],
+      ['pencil', -0.7, 4.96],
+    ],
+  },
+}
 // Extra classmates join the free-for-all. Only the stage's featured skill is awarded.
 const challengers = {
-  4: [[4, 2, 0]],
+  5: [[4, 2, 0]],
   6: [[9, 0, 4]],
   8: [
     [6, 0, 4],
@@ -42,11 +68,25 @@ const challengers = {
   ],
 }
 export const bosses = {
+  9: {
+    id: 'doubleCheck',
+    name: '二次验算',
+    bonus: 25,
+    desc: '每回合第二炮更准，伤害提高 25%。打掉一门炮可打断。',
+  },
   10: { id: 'spare', name: '备用零件', bonus: 35, desc: '首次降至半血且未沉没，回复 25 点并获得护盾' },
   11: { id: 'stay', name: '强制留堂', bonus: 50, desc: '开场带盾，直击让对手下回合体力减 20' },
 }
 export const contest = (g) =>
-  g.boats[1].boss ? '首领战' : g.boats.length === 4 ? '四方混战' : g.boats.length === 3 ? '三方混战' : ''
+  g.boats[1].boss?.id === 'doubleCheck'
+    ? '班长考核'
+    : g.boats[1].boss
+      ? '首领战'
+      : g.boats.length === 4
+        ? '四方混战'
+        : g.boats.length === 3
+          ? '三方混战'
+          : ''
 
 export const ROUTE = [
   // pilot, hull, eraser, battlefield, opening distance from centre, two lanes, two headings
@@ -55,7 +95,7 @@ export const ROUTE = [
   [5, 2, 2, 1, 10.25, 0, 0, 0, 180],
   [1, 1, 0, 1, 7.65, 0.22, -1.42, 14, 175],
   [6, 0, 4, 2, 8.38, 2.73, -2.37, 22, 204],
-  [8, 3, 0, 2, 7.36, 2.11, -0.57, 15, 182],
+  [8, 0, 0, 2, 7.36, 2.11, -0.57, 15, 182],
   [2, 2, 3, 3, 8.45, 0.89, -3.66, 2, 198],
   [7, 1, 1, 7, 7.24, 3.42, -1.75, 26, 210],
   [3, 1, 1, 4, 9.29, 1.36, -1.67, 21, 186],

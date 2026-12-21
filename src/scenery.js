@@ -5,6 +5,7 @@ import * as T from 'three'
 export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
   const stage = group(scene)
   const tops = desk.children.slice(0, 3)
+  const margin = desk.children.slice(3).map((o) => ({ o, x: o.position.x, z: o.position.z }))
   const pages = [0x297ea2, 0xc35042, 0x268269, 0xe4a334]
   const halves = new Map()
   function channel(gap) {
@@ -352,6 +353,8 @@ export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
   }
   return (map, props) => {
     stage.clear()
+    const scale = map.scale || 1
+    for (const { o, x, z } of margin) o.position.set(x * scale, o.position.y, z * scale)
     for (const half of halves.values()) half.visible = false
     tops.forEach((o) => (o.visible = !map.gap))
     if (map.gap) channel(map.gap).visible = true

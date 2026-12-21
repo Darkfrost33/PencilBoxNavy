@@ -46,7 +46,7 @@ export function traitBook(dialog) {
    <div class="identity">${portrait(b.pilot)}<div><small>${sides[b.side]}　/　${perk.role}</small><h2 id="traitName">${perk.name}</h2><span>${b.name} · ${AMMO[b.loads[0]].name}</span></div></div>
    <section><div><b>★ ${perk.trait || '尚未装备特性'}</b><em>${readiness(b, g.turn === selected) || ''}</em></div>
    <p>${perk.desc || '闯关获胜后，可以在整备页装备学到的特性。'}</p></section>
-   ${boss ? `<section class="cheat"><div><b>赖皮 · ${boss.name}</b><em>${b.bossUsed ? '本局已用' : '首领专属'}</em></div><p>${boss.desc}</p></section>` : ''}
+   ${boss ? `<section class="cheat"><div><b>专属技 · ${boss.name}</b><em>${b.bossUsed ? '本局已用' : boss.id === 'doubleCheck' ? (b.disabled.length ? '已打断' : '第二炮触发') : '首领专属'}</em></div><p>${boss.desc}</p></section>` : ''}
    ${text ? '<div class="currentStatus">' + text + '</div>' : ''}
    <footer>${g.boats
      .filter((o) => o.hp > 0)

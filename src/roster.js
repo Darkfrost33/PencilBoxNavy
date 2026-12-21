@@ -191,6 +191,7 @@ export function shotBonus(b, j) {
     loadAt(b, j).hit *
     (0.77 + 0.52 * slideAt(b, j)) *
     (b.perk?.hit || 1) *
+    (b.boss?.id === 'doubleCheck' && j === 1 && !b.disabled.length ? 1.25 : 1) *
     (b.perk?.skill === 'spring' ? 1 + 0.15 * springStep(b, j).springCount : 1)
   )
 }

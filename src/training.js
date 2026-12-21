@@ -35,6 +35,21 @@ export function coach(g, ui, board) {
     tip = '沿黄尺往盒里推，飞得更远'
     const r = lever(b, g.gun)
     mark(ui.coachPoint, leverPoint(b, g.gun, r.center, 0.08, r.tilt))
+  } else if (g.ground.supplyLesson && g.supply && g.round === 1) {
+    const s = g.supply
+    title = '补给'
+    tip =
+      Math.hypot(b.x - s.x, b.z - s.z) <= 1.18
+        ? '开炮带走盾牌，挡住撞上它的橡皮'
+        : '拖笔盒进补给圈，开炮带走盾牌'
+    mark(ui.coachPoint, { ...s, y: s.y + 0.73 })
+  } else if (g.ground.arcLesson && b.shims[g.gun] < 0.5) {
+    title = '垫高'
+    tip = '把滑块往右拖，抬高支点越过书堆'
+    const bar = ui.arc.getBoundingClientRect()
+    ui.coachPoint.style.left = bar.right - 13 + 'px'
+    ui.coachPoint.style.top = bar.top + bar.height / 2 + 'px'
+    ui.coachPoint.hidden = false
   } else if (g.lastHint) {
     title = '落点'
     tip = g.lastHint
@@ -49,11 +64,13 @@ export function learn(g, r) {
     b = active(g)
   const along = (r.hit.x - t.x) * Math.cos(b.angle) - (r.hit.z - t.z) * Math.sin(b.angle)
   g.lastHint =
-    r.damage || r.lost
+    r.damage || r.lost || r.blocked
       ? ''
-      : Math.abs(along) < 1.1
-        ? '偏了一点，离船远些画弧能微调'
-        : along < 0
-          ? '试着多蓄一会儿力'
-          : '飞过头了，下一炮轻一些'
+      : r.part === 'cover'
+        ? '被挡住了，试着再垫高或绕开'
+        : Math.abs(along) < 1.1
+          ? '偏了一点，离船远些画弧能微调'
+          : along < 0
+            ? '试着多蓄一会儿力'
+            : '飞过头了，下一炮轻一些'
 }
