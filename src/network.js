@@ -1,3 +1,4 @@
+import { period } from './guard.js'
 import { Peer } from 'peerjs'
 import { AP, FLEET, sides, ended, active, accept, propose, restore, prepareTurn } from './game.js'
 import { CLASS, AMMO } from './roster.js'
@@ -7,7 +8,7 @@ import { roster, copyRoster } from './loadouts.js'
 
 // Every guest has one ordered data channel to the host. Only the host
 // relays actions and publishes authoritative post-flight checkpoints.
-const prefix = 'pencilbox-navy-v7-'
+const prefix = 'pencilbox-navy-v8-'
 const valid = (n, max) => Number.isInteger(n) && n >= 0 && n < max
 const bounded = (n, max = 1) => Number.isFinite(n) && Math.abs(n) <= max
 const unit = (n) => bounded(n) && n >= 0
@@ -18,9 +19,11 @@ const choiceOk = (c) =>
   valid(c.ammo, AMMO.length) &&
   valid(c.map, MAPS.length)
 const savedKey = 'pencilbox.online.v1'
-const parts = ['shield', 'painted', 'spent', 'stuck', 'detained', 'sprinted', 'evaded']
+const parts = ['painted', 'spent', 'stuck', 'detained', 'sprinted', 'evaded']
 const checkpoint = (b) => ({
   hp: b.hp,
+  shield: b.shield,
+  offset: b.offset,
   flags: parts.map((k) => !!b[k]),
   disabled: b.disabled,
   extensions: b.extensions,
@@ -34,6 +37,9 @@ function restoreBoat(b, state) {
   if (
     !state ||
     !valid(state.hp, b.max + 1) ||
+    !valid(state.shield, b.shield + 3) ||
+    state.shield > 2 + Math.ceil(state.resupply / 3) ||
+    !unit(state.offset) ||
     !valid(state.springCount, 4) ||
     ![-1, 0, 1].includes(state.springEnd) ||
     !valid(state.resupply, 1e6) ||
@@ -52,6 +58,8 @@ function restoreBoat(b, state) {
     return false
   for (const k of [
     'hp',
+    'shield',
+    'offset',
     'extensions',
     'shims',
     'disabled',
@@ -100,7 +108,14 @@ export class Duel {
     this.send({ type: 'undo', serial: this.serial })
   }
   fire(g, p) {
-    this.send({ type: 'fire', serial: this.serial, p, seed: g.shotSeed, shim: active(g).shims[g.gun] })
+    this.send({
+      type: 'fire',
+      serial: this.serial,
+      p,
+      seed: g.shotSeed,
+      clock: g.shieldTime,
+      shim: active(g).shims[g.gun],
+    })
   }
   // Replay only committed steps, in order, after any earlier animation.
   pump(g, controls, board, shoot, refresh) {
@@ -125,8 +140,16 @@ export class Duel {
       if (a.mode !== 'aim') board.travel(a)
     } else if (m.type === 'undo' && controls.history.length) {
       restore(g, controls.history.pop())
-    } else if (m.type === 'fire' && unit(m.p) && unit(m.seed) && bounded(m.shim)) {
+    } else if (
+      m.type === 'fire' &&
+      unit(m.p) &&
+      unit(m.seed) &&
+      bounded(m.shim) &&
+      bounded(m.clock, period) &&
+      m.clock >= 0
+    ) {
       active(g).shims[g.gun] = m.shim
+      g.shieldTime = m.clock
       shoot(m.p, m.seed)
     } else return this.fail()
     if (!this.side) this.send(m, m.from)

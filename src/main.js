@@ -1,3 +1,4 @@
+import { period } from './guard.js'
 import { traitBook } from './traits.js'
 import { ready, coach, learn } from './training.js'
 import { cpuPlan, cpuArc } from './tactics.js'
@@ -312,7 +313,7 @@ function refresh() {
     o.title = [
       a.boss?.desc,
       a.name,
-      a.shield ? '护盾生效' : '',
+      a.shield ? '环绕盾 ×' + a.shield : '',
       a.stuck ? '可塑球 · 体力 −20' : '',
       a.perk.trait,
       a.perk.desc,
@@ -335,9 +336,10 @@ function statusPlate(i) {
     b.hp,
     b.max,
     b.side,
-    !!b.shield,
+    b.shield,
     preview,
     b.bossUsed,
+    b.disabled.length,
     b.punished,
     b.painted,
     b.detained,
@@ -359,8 +361,8 @@ function statusPlate(i) {
   function tag(cls, text) {
     states.push('<span class="' + cls + '">' + text + '</span>')
   }
-  if (b.shield) tag('guard', '挡 1 次')
-  if (preview === 'shield') tag('trial', '预览 · 挡 1 次')
+  if (b.shield) tag('guard', '环绕盾 ×' + b.shield)
+  if (preview === 'shield') tag('trial', '预览 · 盾 +1')
   if (heal) tag('mend', '预览 +' + heal)
   if (b.painted) tag('paint', '引爆 +18')
   if (b.stuck) tag('goo', '黏附 −20')
@@ -546,8 +548,8 @@ function shoot(p, seed = Math.random()) {
     announce(pickup, 1.5)
     skillPop(
       g.turn,
-      pickup.startsWith('护盾') ? '护盾生效' : pickup,
-      pickup.startsWith('护盾') ? 'shield' : 'heal',
+      pickup.startsWith('环绕盾') ? '环绕盾 +1' : pickup,
+      pickup.startsWith('环绕盾') ? 'shield' : 'heal',
     )
   }
   controls.history = []
@@ -715,7 +717,8 @@ function onImpact(result) {
     }
   if (result.detonated && active(g).perk.skill !== 'paint')
     skillPop(t.side, '颜料引爆 +' + result.extra, 'paint')
-  if (result.blocked) skillPop(t.side, '护盾破碎 · 伤害 0', 'shield')
+  for (const side of new Set(result.breaks?.map((o) => o.victim)))
+    skillPop(side, '盾牌破碎 · 拦截成功', 'shield')
   for (const other of result.others || []) {
     const v = g.boats[other.victim]
     skillPop(
@@ -726,7 +729,7 @@ function onImpact(result) {
     if (other.damage) labels[v.side].classList.add('damaged')
   }
   if (result.rescued) audio.play('key')
-  if (result.blocked) audio.play('wood')
+  if (result.breaks?.length) audio.play('wood')
   if (result.lost) audio.play('heavy')
   if (t.hp <= 0) {
     flight.sinking = true
@@ -849,6 +852,7 @@ function loop() {
       refresh()
     })
     age += dt
+    if (g.phase === 'aim' || g.phase === 'charge') g.shieldTime = (g.shieldTime + dt) % period
     if (noticeTime > 0 && (noticeTime -= dt) <= 0) notice.classList.remove('show')
     if (board.voyage) {
       board.voyage.age += dt
@@ -875,6 +879,7 @@ function loop() {
     } else if (g.phase === 'flight') {
       const before = flight.result
       const result = advance(flight, dt, !closeups)
+      g.shieldTime = (flight.startClock + flight.elapsed) % period
       if (flight.rabbit && !flight.bounceFX) {
         flight.bounceFX = true
         audio.play('ricochet')
@@ -949,7 +954,8 @@ function loop() {
     !flight &&
     !movingView &&
     g.phase !== 'snap' &&
-    stamp - currentTime < (reduce ? 0.5 : 0.05)
+    stamp - currentTime <
+      (g.boats.some((b) => b.shield && b.hp) || board.pickup === 'shield' ? 0.016 : reduce ? 0.5 : 0.05)
   )
     return
   currentTime = stamp
@@ -981,8 +987,8 @@ function loop() {
 function resume() {
   if (menu === 'intro') {
     for (const b of g.boats) {
-      if (b.perk.skill === 'vip') skillPop(b.side, '限量护套 · 护盾 +1', 'shield')
-      else if (b.boss?.id === 'stay') skillPop(b.side, '强制留堂 · 护盾 +1', 'shield')
+      if (b.perk.skill === 'vip') skillPop(b.side, '限量护套 · 环绕盾 +1', 'shield')
+      else if (b.boss?.id === 'stay') skillPop(b.side, '强制留堂 · 环绕盾 +1', 'shield')
     }
   }
   if (menu === 'intro' && duel)

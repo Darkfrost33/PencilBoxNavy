@@ -20,7 +20,7 @@ function readiness(b, current) {
 }
 function status(b) {
   return [
-    b.shield ? '护盾 · 挡 1 次' : '',
+    b.shield ? '环绕盾 ×' + b.shield + ' · 仅拦截撞上盾面的橡皮' : '',
     b.painted ? '颜料 · 下次受击 +18' : '',
     b.stuck ? '黏附 · 体力 −20' : '',
     b.detained ? (b.punished ? '锁尺 · 体力 −20' : '禁止调尺') : '',

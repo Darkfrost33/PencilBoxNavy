@@ -1,7 +1,8 @@
+import { guardPose, rim, lean, thickness } from './guard.js'
 import { mapFor, wind } from './grounds.js'
 import { HEAVY } from './effects.js'
 import { loadAt, shotBonus } from './roster.js'
-import { World, Body, Box, Vec3, Quaternion, Sphere, Heightfield } from 'cannon-es'
+import { World, Body, Box, Vec3, Quaternion, Sphere, ConvexPolyhedron, Heightfield } from 'cannon-es'
 import {
   workingGuns,
   active,
@@ -40,6 +41,36 @@ function rigid(world, pos, rotation, dims, mass = 0) {
   })
   world.addBody(body)
   return body
+}
+// Extrude the same outline used by Three. A glancing shot can miss the
+// tapered corners. Only incoming erasers interact with a moving plate.
+function makeGuard(world, boat, index) {
+  const n = rim.length
+  const vertices = [-1, 1].flatMap((k) => rim.map(([x, y]) => vec(x, y, (k * thickness) / 2)))
+  const front = rim.map((_, i) => i)
+  const faces = [
+    front.slice().reverse(),
+    front.map((i) => i + n),
+    ...front.map((i) => {
+      const j = (i + 1) % n
+      return [i, j, j + n, i + n]
+    }),
+  ]
+  const plate = new Body({
+    type: Body.KINEMATIC,
+    shape: new ConvexPolyhedron({ vertices, faces }),
+    collisionFilterGroup: 4,
+    collisionFilterMask: 2,
+  })
+  Object.assign(plate, { part: 'shield', boat, slot: index, count: boat.shield })
+  world.addBody(plate)
+  return plate
+}
+function moveGuard(plate, clock) {
+  const p = guardPose(plate.boat, plate.slot, clock, plate.count)
+  plate.position.set(p.x, p.y, p.z)
+  plate.quaternion.setFromEuler(lean, p.yaw, 0, 'YXZ')
+  plate.aabbNeedsUpdate = true
 }
 // The lip acts as a detent. Only a sufficiently large off-centre impulse releases it.
 // Assess one scored contact. Each projectile's collision handler controls repeat hits.
@@ -153,6 +184,11 @@ export class Flight {
     }
     this.campaign = g.stage !== undefined
     this.opponents = rivals(g)
+    this.startClock = g.shieldTime || 0
+    this.breaks = []
+    this.plates = this.opponents.flatMap((boat) =>
+      Array.from({ length: boat.shield }, (_, i) => makeGuard(world, boat, i)),
+    )
     this.racks = new Map()
     for (const t of this.opponents) {
       const tray = (x, y, z, w, h, d, tilt = 0, turn = 0) => {
@@ -223,6 +259,26 @@ export class Flight {
         if (ball.done || this.result || this.elapsed < (ball.freeUntil || 0)) return
         const offset = body === contact.bi ? contact.ri : contact.rj
         const hit = body.position.vadd(offset)
+        if (body.part === 'shield') {
+          if (body.broken) return
+          body.broken = true
+          body.collisionFilterMask = 0
+          this.breaks.push({ victim: body.boat.side, index: body.slot, hit, time: this.elapsed + step })
+          this.record(
+            {
+              part: 'shield',
+              hit,
+              victim: body.boat.side,
+              damage: 0,
+              blocked: true,
+              slip: '',
+              fall: '',
+              text: '盾牌拦截！',
+            },
+            ball,
+          )
+          return
+        }
         if (body.prop && !this.relay && !this.rabbit) {
           this.relay = {
             body,
@@ -341,7 +397,7 @@ export class Flight {
         text: '散射命中 ×' + contacts.length,
       })
     }
-    const main = groups.find(direct) || groups[0] || this.contacts[0]
+    const main = groups.find(direct) || groups[0] || this.contacts.find((o) => o.blocked) || this.contacts[0]
     this.result = { ...main, hits: hits.length, others: groups.filter((item) => item !== main) }
   }
   kickProp() {
@@ -442,6 +498,9 @@ export class Flight {
           ball.collisionFilterMask = ~2
         }
       }
+      if (!this.result)
+        for (const plate of this.plates)
+          if (!plate.broken) moveGuard(plate, this.startClock + this.elapsed + step)
       this.world.step(step)
       if (this.rabbit && !this.rabbit.jumped) {
         const a = this.rabbit.heading
@@ -479,8 +538,6 @@ export class Flight {
         const boatFor = (hit) => this.opponents.find((o) => o.side === hit.victim)
         for (const hit of contacts) {
           const victim = boatFor(hit)
-          if (hit.damage && victim.shield)
-            Object.assign(hit, { blocked: true, damage: 0, slip: '', text: '护盾挡住了！' })
           if (hit.damage && victim.painted) {
             hit.detonated = true
             hit.extra = Math.min(18, victim.hp - hit.damage)
@@ -499,6 +556,7 @@ export class Flight {
           contacts.sort((a, b) => priority(b) - priority(a))
           this.result = { ...contacts[0], hits: total, others: contacts.slice(1) }
         }
+        if (this.breaks.length) this.result.breaks = this.breaks
         this.target = boatFor(this.result)
         this.rulers = this.racks.get(this.target)
         if (this.result.slip) this.release()

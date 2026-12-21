@@ -107,7 +107,9 @@ export function createMatch(types = [0, 1], cpu = true, pilots = [0, 1], ammo = 
     ...outfit(FLEET[t], i, pilots[i], ammo[i]),
     ...station(types.length, i),
   }))
-  return prepareTurn(setupGround({ boats, map, turn: 0, cpu, round: 1, ap: AP, gun: 0, phase: 'aim' }))
+  return prepareTurn(
+    setupGround({ boats, map, shieldTime: 0, turn: 0, cpu, round: 1, ap: AP, gun: 0, phase: 'aim' }),
+  )
 }
 // The marker belongs to this turn. Only the firing position counts, so an
 // undo, cancelled charge or extra barrel cannot collect a second reward.
@@ -133,12 +135,7 @@ export function prepareTurn(g) {
   g.start = { x: b.x, z: b.z, angle: b.angle }
   g.supply = null
   b.sprinted = false
-  if (
-    (g.ground?.exit !== undefined && g.round === 1) ||
-    g.round < (b.resupply || 1) ||
-    (b.shield && b.hp === b.max)
-  )
-    return g
+  if ((g.ground?.exit !== undefined && g.round === 1) || g.round < (b.resupply || 1)) return g
   const repair = b.hp < b.max && (b.shield || b.lastPickup === 'shield' || b.hp <= b.max * 0.48)
   // On the chase course put the supply along the opponent's sailing arc.
   const arc = isCPU(g) && g.ground?.orbit && orbitMove(g)
@@ -207,8 +204,8 @@ export function commitPosition(g) {
   b.resupply = g.round + 3
   b.lastPickup = picked.kind
   if (picked.kind === 'shield') {
-    b.shield = true
-    return '护盾就位 · 抵挡一次命中'
+    b.shield++
+    return '环绕盾 ×' + b.shield + ' · 撞盾才拦截'
   }
   const heal = repairAmount(b)
   b.hp += heal
@@ -217,6 +214,15 @@ export function commitPosition(g) {
 // Keep physical slots stable. The surviving starboard gun can be the first shot.
 export const workingGuns = (b) => b.guns.map((_, j) => j).filter((j) => !b.disabled?.includes(j))
 export function applyImpact(g, result) {
+  // A spread can shatter a plate and hit a hull in the same volley.
+  for (const side of new Set(result.breaks?.map((o) => o.victim))) {
+    const boat = g.boats[side]
+    const broken = result.breaks.filter((o) => o.victim === side)
+    let lead = 0
+    while (broken.some((o) => o.index === lead)) lead++
+    boat.offset = ((boat.offset || 0) + lead / boat.shield) % 1
+    boat.shield -= broken.length
+  }
   if (result.victim !== undefined) g.foe = result.victim
   if (result.damage || result.lost) g.lastHit = g.foe
   applyContact(g, result, true)
@@ -224,7 +230,6 @@ export function applyImpact(g, result) {
 }
 function applyContact(g, result, primary) {
   const t = g.boats[result.victim] || target(g)
-  if (result.blocked) t.shield = false
   if (result.lost) t.disabled.push(result.index)
   t.hp -= result.damage
   const b = active(g)
@@ -277,19 +282,19 @@ function applyContact(g, result, primary) {
     !b.shield
   ) {
     b.spent = true
-    b.shield = true
-    effect(b, '获得护盾')
+    b.shield++
+    effect(b, '环绕盾 +1')
   }
   if (result.damage && t.boss?.id === 'spare' && !t.bossUsed && t.hp <= t.max / 2) {
     t.bossUsed = true
-    t.shield = true
+    t.shield++
     result.heal = Math.min(25, t.max - t.hp)
     t.hp += result.heal
     result.events ??= []
     result.events.push({
       side: t.side,
       skill: 'spare',
-      text: '备用零件 · 耐久 +' + result.heal + '，护盾 +1',
+      text: '备用零件 · 耐久 +' + result.heal + '，环绕盾 +1',
     })
   }
   if (result.damage && t.perk.skill === 'snack' && !t.spent && t.hp <= t.max / 2) {

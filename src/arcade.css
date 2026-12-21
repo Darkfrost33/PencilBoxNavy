@@ -1502,6 +1502,9 @@ svg.miniMap {
 #game .label.sticky .hp {
   box-shadow: 0 2px 0 #26b794;
 }
+#game .label:has(.skillPop:not([hidden])) .condition.low {
+  visibility: hidden;
+}
 #game .label .skillPop {
   position: absolute;
   left: 50%;

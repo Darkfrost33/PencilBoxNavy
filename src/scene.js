@@ -1082,7 +1082,17 @@ export class Board {
       const r = victim ? flight.result : flight?.result?.others?.find((o) => o.victim === i)
       const effectAge = r ? flight.elapsed - flight.impactTime - (flight.fallen ? 0.82 : 0) : 0
       const preview = current ? this.pickup : null
-      this.status[i](preview ? previewPose : b, preview, time, r, effectAge, this.reduced)
+      this.status[i](
+        preview ? previewPose : b,
+        preview,
+        time,
+        r,
+        effectAge,
+        this.reduced,
+        g.shieldTime,
+        flight,
+        current && !flight,
+      )
       m.stamps.forEach((stamp) => {
         stamp.visible = !!b.painted
       })
