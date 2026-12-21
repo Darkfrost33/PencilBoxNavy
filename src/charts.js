@@ -1,4 +1,4 @@
-import { FLEET } from './game.js'
+import { FLEET, mobility } from './game.js'
 import { AMMO, CLASS, outfit } from './roster.js'
 const pct = (n) => Math.round(n * 100) + '%'
 export function attributes(step, pending, side, index) {
@@ -28,8 +28,8 @@ export function attributes(step, pending, side, index) {
     const b = pending.ship?.(index) || outfit(FLEET[index], side, pilot)
     rows = [
       ['耐久', b.hp, 145, b.hp],
-      ['每点转向', b.turn, 58, +b.turn.toFixed(1) + '°'],
-      ['每点移动', b.speed, 1.55, +(b.speed * 5).toFixed(1) + 'cm'],
+      ['10点转向', b.turn, 66, mobility(b).turn],
+      ['10点移动', b.speed, 1.75, mobility(b).move],
       ['每回合', b.guns.length, 2, b.guns.length + ' 炮'],
     ]
   }
@@ -42,6 +42,6 @@ export function attributes(step, pending, side, index) {
       )
       .join('') +
     '</div>' +
-    (step === 1 ? '<small class="apNote">移动、转向、调尺共用 6 点体力</small>' : '')
+    (step === 1 ? '<small class="apNote">移动、转向、调尺共用 60 点体力</small>' : '')
   )
 }

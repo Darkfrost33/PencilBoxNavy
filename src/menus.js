@@ -1,7 +1,7 @@
 import { MAPS, mapSketch } from './grounds.js'
 import { attributes } from './charts.js'
 import { copyRoster } from './loadouts.js'
-import { createMatch, FLEET } from './game.js'
+import { createMatch, FLEET, mobility } from './game.js'
 import { AMMO, CLASS, portrait, outfit } from './roster.js'
 import { icon } from './icons.js'
 import * as audio from './sound.js'
@@ -27,7 +27,7 @@ function info(pending, side, stage, index) {
       name: hull.name,
       tag: hull.type,
       detail: hull.desc,
-      tip: `耐久 ${hull.hp} · 每点转向 ${+hull.turn.toFixed(1)}° / 移动 ${+(hull.speed * 5).toFixed(1)} cm`,
+      tip: `耐久 ${hull.hp} · 10 点体力转向 ${mobility(hull).turn} / 移动 ${mobility(hull).move}`,
     }
   }
   return { name: hero.name, tag: '', detail: hero.desc, tip: hero.desc }

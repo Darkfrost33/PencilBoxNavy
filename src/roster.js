@@ -109,7 +109,7 @@ export const AMMO = [
   },
   {
     name: '可塑球',
-    desc: '黏住船身，下回合少 2 点体力',
+    desc: '黏住船身，下回合少 20 点体力',
     sticky: true,
     speed: 1.09,
     hit: 0.82,

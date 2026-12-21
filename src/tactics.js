@@ -1,4 +1,4 @@
-import { active, target, propose, bearing, plan, distance } from './game.js'
+import { AP_UNIT, active, target, propose, bearing, plan, distance } from './game.js'
 import { mapFor, wind } from './grounds.js'
 
 // Look down a lane at desk height, without predicting a hit or a charge.
@@ -27,7 +27,7 @@ export function cpuPlan(g, random = Math.random) {
     map = mapFor(g)
   const s = Math.sin(b.angle),
     c = Math.cos(b.angle)
-  const steps = Math.min(Math.abs(draft.move) * 2.45, g.ap / Math.hypot(1, draft.side)) * b.speed
+  const steps = Math.min(Math.abs(draft.move) * 2.45, g.ap / AP_UNIT / Math.hypot(1, draft.side)) * b.speed
   const motion = {
     dx: steps * (Math.sign(draft.move) * c + draft.side * s),
     dz: steps * (-Math.sign(draft.move) * s + draft.side * c),
@@ -68,7 +68,7 @@ export function cpuPlan(g, random = Math.random) {
       move = pick
   }
   if (map.blocks.length && obstruction(map, move.pose, t) > 0) {
-    const rank = (a) => obstruction(map, a.pose, t) + 0.22 * a.cost
+    const rank = (a) => obstruction(map, a.pose, t) + 0.22 * a.effort
     for (const dz of [-1, 1, -2, 2, -3, 3, -4, 4]) {
       const option = choose({ dz: dz * b.speed })
       if (option.issue || rank(option) >= rank(move)) continue

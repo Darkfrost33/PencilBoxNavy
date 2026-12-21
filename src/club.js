@@ -1,6 +1,6 @@
 import { ROUTE, STATS, balance, unlocked, schoolMatch, saveSeason, rookie } from './season.js'
 import { AMMO, CLASS, HERO, portrait, expression } from './roster.js'
-import { FLEET } from './game.js'
+import { FLEET, mobility } from './game.js'
 import { mapFor, mapSketch } from './grounds.js'
 import { choose } from './menus.js'
 import * as audio from './sound.js'
@@ -63,12 +63,7 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
       hero = lineup.boats[0]
     const done = s.cleared === ROUTE.length,
       pts = balance(s)
-    const actual = [
-      hero.hp,
-      Math.round(hero.perk.hit * 100) + '%',
-      +(hero.speed * 5).toFixed(1) + 'cm',
-      +hero.turn.toFixed(1) + '°',
-    ]
+    const actual = [hero.hp, Math.round(hero.perk.hit * 100) + '%', mobility(hero).move, mobility(hero).turn]
     const traitCard = (id) => {
       const p = CLASS[id]
       return (
@@ -119,8 +114,8 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
   <div class="clubGrid">
    <section class="logbook">
     <div class="clubPerson">${done ? expression(14) : portrait(HERO)}<div><b>小船长</b><small>${s.cleared ? '可分配 ' + pts + ' 点' : '初始属性 · 无加成'}</small></div></div>
-    <small class="apNote">移动、转向、调尺共用 6 点体力</small>
-    <div class="points">${STATS.map(([title, step], i) => `<div><span>${title}</span><strong>${actual[i]}</strong><button data-minus="${i}" aria-label="收回${title}" ${s.levels[i] ? '' : 'disabled'}>−</button><div class="rank">${[0, 1, 2, 3, 4].map((j) => '<i class="' + (j < s.levels[i] ? 'on' : '') + '"></i>').join('')}</div><button data-plus="${i}" aria-label="增加${title}" title="${i < 2 ? '每次升级' : '花 1 体力的' + (i === 2 ? '移动距离' : '转向角度')}${step}" ${pts && s.levels[i] < 5 ? '' : 'disabled'}>+</button></div>`).join('')}</div>
+    <small class="apNote">移动、转向、调尺共用 60 点体力</small>
+    <div class="points">${STATS.map(([title, step], i) => `<div><span>${title}</span><strong>${actual[i]}</strong><button data-minus="${i}" aria-label="收回${title}" ${s.levels[i] ? '' : 'disabled'}>−</button><div class="rank">${[0, 1, 2, 3, 4].map((j) => '<i class="' + (j < s.levels[i] ? 'on' : '') + '"></i>').join('')}</div><button data-plus="${i}" aria-label="增加${title}" title="${i < 2 ? '每次升级' : '花 10 体力的' + (i === 2 ? '移动距离' : '转向角度')}${step}" ${pts && s.levels[i] < 5 ? '' : 'disabled'}>+</button></div>`).join('')}</div>
     <button id="slot" ${s.cleared ? '' : 'disabled'}>${traitCard(s.trait)}${s.cleared ? '›' : ''}</button>
    </section>
    <section class="matchCard">

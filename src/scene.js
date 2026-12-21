@@ -845,14 +845,14 @@ export class Board {
     return { x: ((1 + t.x) * this.w) / 2, y: ((1 - t.y) * this.h) / 2 }
   }
   travel(action) {
-    if (this.reduced || action.mode === 'ruler' || action.cost < 0.035) return
+    if (this.reduced || action.mode === 'ruler' || action.effort < 0.035) return
     this.voyage = {
       ...action,
       age: 0,
       duration:
         action.mode === 'move'
-          ? 0.76 + Math.min(0.58, action.cost * 0.128)
-          : Math.min(0.63, 0.16 + action.cost * 0.14),
+          ? 0.76 + Math.min(0.58, action.effort * 0.128)
+          : Math.min(0.63, 0.16 + action.effort * 0.14),
     }
   }
   hitTest(side, x, y) {
@@ -1083,7 +1083,7 @@ export class Board {
     this.particles(this.reduced ? null : flight)
     const guide = document.getElementById('guide')
     const a = this.ghost
-    const move = a?.mode === 'move' && a.cost > 0.08
+    const move = a?.mode === 'move' && a.effort > 0.08
     guide.style.display = move ? 'block' : 'none'
     if (move) {
       const from = this.screen({ ...a.from, y: a.from.y + 1.15 })

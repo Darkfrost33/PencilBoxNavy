@@ -21,6 +21,7 @@ import {
   accept,
   RAD,
   AP,
+  AP_UNIT,
   clamp,
   createMatch,
   active,
@@ -91,7 +92,7 @@ const labels = sides.map((side, i) => {
   ids.labels.append(node)
   return node
 })
-const bars = Array.from({ length: AP }, () => {
+const bars = Array.from({ length: AP / AP_UNIT }, () => {
   const o = document.createElement('i')
   ids.bars.append(o)
   o.innerHTML = '<span></span>'
@@ -205,9 +206,9 @@ function updateGear() {
   const deg = Math.round(Math.atan2(v.up, v.flat) / RAD)
   const msg =
     shim > 0
-      ? '支点垫高 ' + (arm.pad * 5).toFixed(1) + ' cm'
+      ? '支点垫高 ' + Math.round(arm.pad * 50) + ' mm'
       : shim < 0
-        ? '尺尾垫高 ' + (arm.wedge * 5).toFixed(1) + ' cm'
+        ? '尺尾垫高 ' + Math.round(arm.wedge * 50) + ' mm'
         : '标准支点'
   ids.arc.value = Math.round(shim * 100)
   ids.arc.ariaValueText = msg + ' · 出射约 ' + deg + '°'
@@ -283,7 +284,7 @@ function refresh() {
     o.classList.toggle('painted', !!a.painted && !a.shield)
     o.title = [
       a.shield ? '护盾生效' : '',
-      a.stuck ? '可塑球 · 体力 −2' : '',
+      a.stuck ? '可塑球 · 体力 −20' : '',
       a.perk.trait,
       a.perk.desc,
       a.spent ? '已使用' : '',
@@ -302,10 +303,10 @@ function updateRange() {
   fire.title = text + '，按住空格蓄力'
 }
 function updateAP() {
-  const n = Math.round(g.ap * 100) / 100
+  const n = g.ap
   if (n === apLabel) return
   ids.ap.textContent = n
-  bars.forEach((v, i) => (v.style.width = clamp(g.ap - i, 0, 1) * 100 + '%'))
+  bars.forEach((v, i) => (v.style.width = clamp(g.ap / AP_UNIT - i, 0, 1) * 100 + '%'))
   apLabel = n
 }
 function positionLabels(anchors) {
@@ -482,7 +483,7 @@ function aiStep(dt) {
     if (a.stage === 0) {
       a.action = a.move
     } else if (a.stage === 1) {
-      const limit = b.turn * RAD * g.ap,
+      const limit = (b.turn * RAD * g.ap) / AP_UNIT,
         turn = clamp(a.angle, -limit, limit)
       a.action = propose(g, 'aim', { angle: turn })
     } else {
@@ -494,9 +495,9 @@ function aiStep(dt) {
         : clamp(0.98 - distance(g) * 0.032 + Math.random() * 0.22, 0.08, 0.94)
       b.shims[g.gun] = cpuArc(g)
       const old = b.extensions[g.gun]
-      a.action = propose(g, 'ruler', { value: clamp(v, old - g.ap, old + g.ap) })
+      a.action = propose(g, 'ruler', { value: clamp(v, old - g.ap / AP_UNIT, old + g.ap / AP_UNIT) })
     }
-    if (!a.action.issue && a.action.cost > 0.015) {
+    if (!a.action.issue && a.action.effort > 0.015) {
       board.ghost = a.action
       a.wait = 0.31
       dirty = true
@@ -560,7 +561,7 @@ function onImpact(result) {
     '</span>' +
     (result.lost ? '<small>还剩一门炮</small>' : result.damage ? '<b>−' + result.damage + '</b>' : '') +
     (!result.hits && direct && result.damage > 12 && !result.fall && result.part !== 'relay'
-      ? '<small>' + result.range + ' ×' + result.boost.toFixed(2) + '</small>'
+      ? '<small>' + result.range + ' · ' + Math.round(result.boost * 100) + '%' + '</small>'
       : '')
   if (result.fall) {
     burst.dataset.fall = result.fall
@@ -622,7 +623,7 @@ function onEnd() {
   } else {
     flight = null
     audio.play('turn')
-    if (active(g).stuck) announce('可塑球黏住了 · 本回合只有 4 点体力', 1.8)
+    if (active(g).stuck) announce('可塑球黏住了 · 本回合只有 40 点体力', 1.8)
     else if (active(g).detained) announce(sides[g.turn] + '本回合不能推拉尺子', 1.9)
     else if (g.followUp) announce('第二把尺子就位，再来一炮！')
     else if (duel) announce(remote() ? '等待好友行动' : '轮到你了 · ' + sides[g.turn], 1.4)

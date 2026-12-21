@@ -1,5 +1,5 @@
 import { Peer } from 'peerjs'
-import { FLEET, active, accept, propose, restore, prepareTurn } from './game.js'
+import { AP, FLEET, active, accept, propose, restore, prepareTurn } from './game.js'
 import { CLASS, AMMO } from './roster.js'
 import { MAPS } from './grounds.js'
 import { choose } from './menus.js'
@@ -7,7 +7,7 @@ import { roster, copyRoster } from './loadouts.js'
 
 // The PeerServer only introduces the two browsers. Game messages use one
 // ordered, reliable DataChannel. A versioned namespace keeps old tabs apart.
-const prefix = 'pencilbox-navy-v6-'
+const prefix = 'pencilbox-navy-v61-'
 const valid = (n, max) => Number.isInteger(n) && n >= 0 && n < max
 const bounded = (n, max = 1) => Number.isFinite(n) && Math.abs(n) <= max
 const unit = (n) => bounded(n) && n >= 0
@@ -153,8 +153,7 @@ export class Duel {
         !valid(m.turn, 2) ||
         !valid(m.gun, g.boats[m.turn].guns.length) ||
         !valid(m.round, 1e6) ||
-        !bounded(m.ap, 6) ||
-        m.ap < 0 ||
+        !valid(m.ap, AP + 1) ||
         typeof m.follow !== 'boolean' ||
         !Array.isArray(m.boats) ||
         !Array.isArray(m.props) ||

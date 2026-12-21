@@ -61,8 +61,8 @@ export const ROUTE = [
 export const STATS = [
   ['耐久', '+6'],
   ['直击', '+5%'],
-  ['每点移动', '+8%'],
-  ['每点转向', '+10%'],
+  ['10点移动', '+8%'],
+  ['10点转向', '+10%'],
 ]
 const key = 'pencilbox.arcade.v1'
 export function rookie() {

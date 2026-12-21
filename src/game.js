@@ -1,7 +1,8 @@
 import { mapFor, setupGround, seatBoat, surface } from './grounds.js'
 import { outfit, loadAt, slideAt, springStep } from './roster.js'
 export const RAD = Math.PI / 180,
-  AP = 6,
+  AP_UNIT = 10,
+  AP = AP_UNIT * 6,
   LIFT = -0.41,
   RW = 0.73
 // Each design has a real tray. The lid unfolds along a long edge, next to the launch well.
@@ -68,6 +69,8 @@ export const FLEET = [
   },
 ]
 export const clamp = (x, l, h) => Math.max(l, Math.min(h, x))
+// Boat stats measure one 10-point segment in millimetres and degrees.
+export const mobility = (b) => ({ move: Math.round(b.speed * 50) + ' mm', turn: Math.round(b.turn) + '°' })
 export const active = (g) => g.boats[g.turn]
 export const target = (g) => g.boats[1 - g.turn]
 export const isCPU = (g) => g.turn === 1 && g.cpu
@@ -177,7 +180,7 @@ export function applyImpact(g, result) {
   const direct = result.damage > 0 && ['hull', 'ruler'].includes(result.part)
   if (direct && loadAt(b, g.gun).sticky) {
     t.stuck = true
-    result.skill = '可塑球黏住了 · 下回合体力 −2'
+    result.skill = '可塑球黏住了 · 下回合体力 −20'
   }
   if (direct && b.perk.skill === 'prank') {
     for (const j of workingGuns(t)) t.extensions[j] = 0
@@ -226,7 +229,7 @@ export function finishShot(g) {
     g.turn = 1 - g.turn
     g.gun = workingGuns(active(g))[0]
     if (!g.turn) g.round++
-    g.ap = AP - (active(g).stuck ? 2 : 0)
+    g.ap = AP - (active(g).stuck ? 20 : 0)
   }
   g.phase = 'aim'
   if (!g.followUp) prepareTurn(g)
@@ -292,7 +295,7 @@ export function lever(b, j = 0) {
     lift: -Math.min(-LIFT + elevation * 0.58, Math.asin(Math.min(1, (b.h + pad - 0.035) / outside))),
   }
 }
-// An entire sweep of the ruler costs one action point. No gesture changes
+// An entire sweep of the ruler costs ten action points. No gesture changes
 // the real boat until the player releases a legal preview.
 export function propose(g, mode, { dx = 0, dz = 0, angle = 0, gun = g.gun, value = 0 } = {}) {
   const b = active(g),
@@ -320,12 +323,15 @@ export function propose(g, mode, { dx = 0, dz = 0, angle = 0, gun = g.gun, value
       cost = Math.hypot(dx, dz) / b.speed
     }
   }
-  if (!issue && cost > g.ap + 1e-7) issue = '行动力不足'
+  // Price each gesture once. Round up so tiny drags cannot be chained for free.
+  const effort = cost
+  cost = Math.max(0, Math.ceil(effort * AP_UNIT - 1e-7))
+  if (!issue && cost > g.ap) issue = '体力不足'
   if (!issue) {
     if (mode === 'ruler') issue = legal(pose, target(g), mapFor(g))
     else {
       // Sample the path too, so a quick drag cannot jump through the other boat.
-      const steps = Math.max(1, Math.ceil(cost * 20))
+      const steps = Math.max(1, Math.ceil(effort * 20))
       const probe = { ...b }
       for (let i = 1; i <= steps && !issue; i++) {
         for (const key of ['x', 'z', 'angle']) probe[key] = b[key] + ((pose[key] - b[key]) * i) / steps
@@ -335,16 +341,15 @@ export function propose(g, mode, { dx = 0, dz = 0, angle = 0, gun = g.gun, value
   }
   seatBoat(pose, mapFor(g))
   const sprint = mode === 'move' && b.perk.skill === 'sprint' && !b.sprinted && Math.hypot(dx, dz) >= 2
-  return { mode, sprint, gun, side: g.turn, pose, cost, issue, from }
+  return { mode, sprint, gun, side: g.turn, pose, cost, effort, issue, from }
 }
 export function accept(g, action) {
-  if (action.issue || g.phase !== 'aim' || action.side !== g.turn || action.cost > g.ap + 1e-7) return false
+  if (action.issue || g.phase !== 'aim' || action.side !== g.turn || action.cost > g.ap) return false
   const { x, z, angle, extensions } = action.pose
   Object.assign(active(g), { x, z, angle, extensions: [...extensions] })
   seatBoat(active(g), mapFor(g))
   if (action.sprint) active(g).sprinted = true
   else g.ap = Math.max(0, g.ap - action.cost)
-  if (g.ap < 1e-6) g.ap = 0
   return true
 }
 export function setSlide(g, value) {
