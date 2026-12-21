@@ -34,11 +34,12 @@
     <nav>
       <button id="sound" class="square" aria-label="关闭声音" title="声音"></button>
       <button id="help" class="square" aria-label="游戏规则" title="游戏规则" data-icon="help"></button>
-      <button id="pause" class="square" aria-label="暂停" title="暂停" data-icon="pause"></button>
+      <button id="pause" class="square" aria-label="暂停" title="暂停 · Esc" data-icon="pause"></button>
     </nav>
   </header>
   <svg id="guide" aria-hidden="true"><defs><marker id="head" orient="auto" markerWidth="6" markerHeight="6" refX="5.5" refY="3"><polygon points="0,0 6,3 0,6 1.4,3" fill="#fff"/></marker></defs><path stroke="white" stroke-width="3.3" stroke-dasharray="7 6" stroke-linecap="round" marker-end="url(#head)" /></svg>
   <span id="objectHint" hidden></span>
+  <aside id="cancelTip" hidden><i aria-hidden="true"></i>右键取消</aside>
   <div id="dragCost" hidden></div><div id="hitLight"></div>
   <div id="supply" hidden><b></b></div>
   <div id="labels"></div>

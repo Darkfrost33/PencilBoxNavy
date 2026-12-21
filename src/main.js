@@ -438,6 +438,15 @@ function bindFire(btn) {
   }
 }
 window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && g && (!menu || menu === 'pause' || menu === 'help')) {
+    e.preventDefault()
+    if (!e.repeat) {
+      if (menu === 'pause') resume()
+      else if (menu === 'help') back()
+      else show('pause')
+    }
+    return
+  }
   if (e.code !== 'Space' || e.ctrlKey || e.metaKey || e.altKey || menu) return
   e.preventDefault()
   if (!e.repeat) down('charge')
@@ -926,7 +935,7 @@ function show(kind, origin = '', mode = cpu) {
         sides[g.turn] +
         '行动</p>',
     )
-    action('继续对战', resume, true)
+    action('继续对战　Esc', resume, true)
 
     action('游戏规则', () => show('help', 'pause'))
     if (!reduce) {

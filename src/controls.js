@@ -49,6 +49,15 @@ export class Controls {
     Object.assign(this, { ui, board, getGame, blocked, feedback, refresh })
     this.history = []
     const sea = ui.sea
+    // Chorded mouse buttons may produce pointermove, not a second pointerdown.
+    const abort = (e) => {
+      if (!this.pointer || (e.type !== 'contextmenu' && e.button !== 2 && !(e.buttons & 2))) return
+      e.preventDefault()
+      this.cancel()
+      audio.play('click')
+      this.feedback('已取消 · 体力不变', 0.84)
+    }
+    for (const type of ['mousedown', 'contextmenu', 'pointermove']) window.addEventListener(type, abort, true)
     sea.addEventListener('pointerdown', (e) => this.begin(e))
     sea.addEventListener('pointermove', (e) => this.drag(e))
     sea.addEventListener('pointerup', (e) => {
@@ -87,7 +96,7 @@ export class Controls {
         this.blocked() || g.phase !== 'aim' || isCPU(g) || this.board.voyage ? 'default' : 'crosshair'
   }
   begin(e) {
-    if (e.button !== 0 || this.pointer || !this.canAct()) return
+    if (e.button !== 0 || e.buttons & 2 || this.pointer || !this.canAct()) return
     const g = this.getGame(),
       b = active(g)
     const hit = this.board.hitTest(g.turn, e.clientX, e.clientY)
@@ -97,6 +106,7 @@ export class Controls {
       return
     }
     this.ui.notice.classList.remove('show')
+    this.ui.cancelTip.hidden = e.pointerType !== 'mouse'
     this.pointer = { id: e.pointerId, mode, hit, x: e.clientX, y: e.clientY }
     if (mode === 'ruler') this.pointer.axis = slideAxis(this.board, b, hit.gun, hit.point)
     this.ui.sea.setPointerCapture(e.pointerId)
@@ -192,7 +202,7 @@ export class Controls {
     this.pointer = null
     this.board.ghost = null
     this.board.locked = false
-    this.ui.dragCost.hidden = true
+    this.ui.dragCost.hidden = this.ui.cancelTip.hidden = true
     if (id !== undefined && this.ui.sea.hasPointerCapture(id)) this.ui.sea.releasePointerCapture(id)
   }
   commit() {

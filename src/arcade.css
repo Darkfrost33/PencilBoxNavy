@@ -1281,3 +1281,51 @@ svg.miniMap {
   border-radius: 0.27em;
   font-variant-numeric: tabular-nums;
 }
+#cancelTip:not([hidden]) {
+  position: absolute;
+  top: clamp(70px, 9vh, 108px);
+  right: clamp(13px, 2.4vw, 42px);
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  color: #fff4d6;
+  background: #183351;
+  border: 2px solid #fff3ce;
+  box-shadow: 0 3px #17314c;
+  border-radius: 2em;
+  padding: 0.42em 0.86em;
+  pointer-events: none;
+  z-index: 10;
+  font-size: clamp(12px, 1.1vw, 17px);
+}
+#cancelTip i {
+  position: relative;
+  border: 2px solid currentColor;
+  border-radius: 0.6em;
+  width: 1em;
+  height: 1.43em;
+  overflow: hidden;
+}
+#cancelTip i:before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 51%;
+  height: 47%;
+  background: #ffc73c;
+  border-left: 1px solid currentColor;
+}
+#cancelTip i:after {
+  content: '';
+  position: absolute;
+  top: 47%;
+  left: 0;
+  right: 0;
+  border-top: 1px solid currentColor;
+}
+@media (max-height: 560px) {
+  #cancelTip:not([hidden]) {
+    top: 52px;
+  }
+}
