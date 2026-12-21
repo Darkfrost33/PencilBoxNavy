@@ -34,5 +34,6 @@ for (const lib of ['three', 'cannon-es']) {
   html += '\n<!-- ' + lib + '\n' + license + ' -->'
 }
 await mkdir('build/web', { recursive: true })
-await writeFile('build/web/课桌海战.html', html)
+// Make offline bundles identical across Git checkout line-ending settings.
+await writeFile('build/web/课桌海战.html', html.replace(/\r\n/g, '\n'))
 console.log('Built build/web/课桌海战.html')
