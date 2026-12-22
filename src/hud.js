@@ -221,7 +221,7 @@ function updateRange(g, fire) {
 
 // Custom formations can have up to five boats along one flank. Reserve space
 // for each visible tray and status stack, including those still to be placed.
-export function localLayout(plates, panels, w, h, turn) {
+export function localLayout(plates, panels, w, h, turn, preferRim = false) {
   const placed = [], result = []
   const visible = plates.filter(Boolean)
   const boats = visible.map(({ leftEdge: left, rightEdge: right, y: top, bottom }) => ({ left, right, top, bottom }))
@@ -246,11 +246,16 @@ export function localLayout(plates, panels, w, h, turn) {
       const penalty = boats.reduce((n, b) => n + overlap(r, b), 0) * 10
         + panels.reduce((n, b) => n + overlap(r, b), 0) * 100
         + placed.reduce((n, b) => n + overlap(r, b), 0) * 1000
-      const score = Math.hypot((left - cx) * (flank ? 0.32 : 1), top - cy) + penalty
+      // On small Cup screens, prefer the outside of the formation so the
+      // approach to the islands stays open. Collisions still take priority.
+      const inward = preferRim && (w > h
+        ? (x < w / 2 ? left > a.rightEdge : r.right < a.leftEdge)
+        : (a.y < h / 2 ? top > a.bottom : r.bottom < a.y))
+      const score = Math.hypot((left - cx) * (flank ? 0.32 : 1), top - cy) + penalty + (inward ? 80 : 0)
       if (score < cost) {
         best = r
         cost = score
-        blocked = penalty > 0
+        blocked = penalty > 0 || inward
       }
     }
     candidate(cx, a.y - height - 15)
@@ -286,7 +291,8 @@ function positionLocal(g, board, ids, labels, anchors) {
     const rack = o.querySelector('.condition').offsetHeight
     return { ...a, i, width: o.offsetWidth, height: o.offsetHeight + rack, rack }
   })
-  const points = localLayout(plates, panels, w, h, g.turn)
+  const preferRim = g.naval && (w <= 690 || h <= 500) && !board.zoom
+  const points = localLayout(plates, panels, w, h, g.turn, preferRim)
   for (const [i, a] of plates.entries()) {
     const o = labels[i]
     o.style.opacity = a ? '1' : '0'

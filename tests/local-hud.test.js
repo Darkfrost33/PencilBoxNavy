@@ -63,6 +63,14 @@ test('local spectating follows the last live human, including rooms with no huma
   assert.equal(spectating(online, { side: 0 }), true)
 })
 
+test('mobile Cup plates leave the approach open and still respect the control strip', () => {
+  const active = { i: 0, x: 195, y: 461, leftEdge: 180, rightEdge: 210, bottom: 485, width: 126, height: 50 }
+  const [portrait] = localLayout([active], [], 390, 844, 0, true)
+  assert.ok(portrait.top > active.bottom)
+  const [blocked] = localLayout([active], [{ left: 0, right: 390, top: 490, bottom: 640 }], 390, 640, 0, true)
+  assert.ok(blocked.bottom < 490)
+})
+
 test('six short-screen plates avoid each other, the trays, and both control strips', () => {
   const panels = [
     { left: 0, top: 0, right: 360, bottom: 78 },
