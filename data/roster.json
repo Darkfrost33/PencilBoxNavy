@@ -1,0 +1,52 @@
+{
+  "captain": { "id": "captain", "country": "CN", "division": "primary", "portrait": 12, "reaction": 13 },
+  "skills": [
+    {"id": "review", "trigger": "match"},
+    {"id": "snack", "trigger": "match"},
+    {"id": "prank", "trigger": "direct"},
+    {"id": "vip", "trigger": "start", "shields": 2},
+    {"id": "sprint", "trigger": "turn"},
+    {"id": "memory", "trigger": "next"},
+    {"id": "paint", "trigger": "alternate"},
+    {"id": "pierce", "trigger": "strong"},
+    {"id": "bookmark", "trigger": "match"},
+    {"id": "skip", "trigger": "desk"},
+    {"id": "spring", "trigger": "spring"},
+    {"id": "detention", "trigger": "direct"}
+  ],
+  "pilots": [
+    {"id": "lin", "country": "CN", "division": "primary", "skill": "review", "portrait": 0, "edition": "lin"},
+    {"id": "wang", "country": "CN", "division": "primary", "skill": "snack", "portrait": 1, "edition": "wang"},
+    {"id": "pi", "country": "CN", "division": "primary", "skill": "prank", "portrait": 2, "edition": "pi"},
+    {"id": "gu", "country": "CN", "division": "primary", "skill": "vip", "portrait": 3, "edition": "gu"},
+    {"id": "zhao", "country": "CN", "division": "primary", "skill": "sprint", "portrait": 4, "edition": "zhao"},
+    {"id": "qiu", "country": "CN", "division": "primary", "skill": "memory", "portrait": 5, "edition": "qiu"},
+    {"id": "shen", "country": "CN", "division": "primary", "skill": "paint", "portrait": 6, "edition": "shen"},
+    {"id": "shi", "country": "CN", "division": "primary", "skill": "pierce", "portrait": 7, "edition": "shi"},
+    {"id": "xu", "country": "CN", "division": "primary", "skill": "bookmark", "portrait": 8, "edition": "xu"},
+    {"id": "chen", "country": "CN", "division": "primary", "skill": "skip", "portrait": 9, "edition": "chen"},
+    {"id": "zhou", "country": "CN", "division": "staff", "skill": "spring", "portrait": 10, "edition": "zhou"},
+    {"id": "yan", "country": "CN", "division": "staff", "skill": "detention", "portrait": 11, "edition": "yan"}
+  ],
+  "ammo": [
+    {"id": "cube", "model": "cube", "unlockAfter": 0, "speed": 1, "hit": 1, "size": [0.73,0.42,0.73], "inkArea": 0.22, "mass": 0.035},
+    {"id": "brick", "model": "brick", "unlockAfter": 3, "speed": 0.8, "hit": 1.16, "size": [0.99,0.63,1.12], "inkArea": 0.34, "mass": 0.066},
+    {"id": "clay", "model": "clay", "unlockAfter": 2, "sticky": true, "speed": 1.09, "hit": 0.82, "size": [0.76,0.76,0.76], "inkArea": 0.2, "mass": 0.028},
+    {"id": "bunny", "model": "bunny", "unlockAfter": 6, "speed": 0.97, "hit": 0.76, "size": [0.78,0.46,0.98], "inkArea": 0.24, "mass": 0.032, "bounce": true},
+    {"id": "spread", "model": "spread", "unlockAfter": 5, "spread": [0,-0.103,0.103], "colors": ["#f04b55", "#11a49f", "#ffb82c"], "inkArea": 0.075, "speed": 0.97, "hit": 0.35, "size": [0.46,0.32,0.47], "mass": 0.014}
+  ],
+  "editions": [
+    {"id": "lin", "art": 0, "base": "#204780", "shade": "#142950", "trim": "#f55740", "inside": "#c5e0ec", "radius": 0.2},
+    {"id": "wang", "art": 1, "base": "#df4a29", "shade": "#71262a", "trim": "#ffbd36", "inside": "#ffe1a8", "radius": 0.43},
+    {"id": "pi", "art": 2, "base": "#283957", "shade": "#142037", "trim": "#f6c11a", "inside": "#ffc947", "radius": 0.17},
+    {"id": "gu", "art": 3, "base": "#12645c", "shade": "#13383d", "trim": "#ffca56", "inside": "#fff1b2", "radius": 0.17},
+    {"id": "zhao", "art": 4, "base": "#1a79ae", "shade": "#173979", "trim": "#ff663c", "inside": "#b8ebff", "radius": 0.6},
+    {"id": "qiu", "art": 5, "base": "#38679e", "shade": "#19366c", "trim": "#5ad8d7", "inside": "#d0f1dc", "radius": 0.23},
+    {"id": "shen", "art": 6, "base": "#c34b77", "shade": "#803866", "trim": "#66e0cf", "inside": "#ffdaae", "radius": 0.52},
+    {"id": "shi", "art": 7, "base": "#225897", "shade": "#142957", "trim": "#ed332e", "inside": "#fff4d1", "radius": 0.32},
+    {"id": "xu", "art": 8, "base": "#965737", "shade": "#4d2634", "trim": "#ffb447", "inside": "#ebd1a1", "radius": 0.16},
+    {"id": "chen", "art": 9, "base": "#158f88", "shade": "#004e68", "trim": "#c5ee43", "inside": "#c8f4de", "radius": 0.7},
+    {"id": "zhou", "art": 10, "base": "#17625d", "shade": "#0c3439", "trim": "#eeb35c", "inside": "#cee1c1", "radius": 0.15},
+    {"id": "yan", "art": 11, "base": "#852a36", "shade": "#381725", "trim": "#e7b659", "inside": "#ecd5a0", "radius": 0.14}
+  ]
+}

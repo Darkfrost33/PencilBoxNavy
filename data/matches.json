@@ -1,0 +1,16 @@
+{
+  "duel": {
+    "map": "playground",
+    "seats": [
+      { "pilot": "lin", "hull": "star", "ammo": "cube" },
+      { "pilot": "wang", "hull": "sun", "ammo": "cube" }
+    ]
+  },
+  "home": {
+    "map": "playground",
+    "seats": [
+      { "pilot": "lin", "hull": "star", "ammo": "cube", "pose": { "x": 1.45, "z": 3.68, "angle": 0.46 } },
+      { "pilot": "wang", "hull": "sun", "ammo": "bunny", "pose": { "x": 5.48, "z": -2.01, "angle": 3.351592653589793 } }
+    ]
+  }
+}

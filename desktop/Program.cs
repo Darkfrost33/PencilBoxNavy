@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Globalization;
+using System.Text.Json;
 using System.Drawing;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -15,6 +17,13 @@ internal sealed class GameWindow : Form
     private Rectangle original;
     private FormWindowState previousState;
     private bool full;
+    private readonly JsonElement messages;
+
+    private string Message(string key)
+    {
+        var language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh" ? "zh" : "en";
+        return messages.GetProperty(key).GetProperty(language).GetString()!;
+    }
 
     [STAThread]
     public static void Main()
@@ -25,7 +34,10 @@ internal sealed class GameWindow : Form
 
     public GameWindow()
     {
-        Text = "课桌海战  ·  Pencil Box Navy";
+        using var source = Assembly.GetExecutingAssembly().GetManifestResourceStream("launcher.json")!;
+        using var sheet = JsonDocument.Parse(source);
+        messages = sheet.RootElement.Clone();
+        Text = Message("app.title");
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         BackColor = Color.FromArgb(31,49,74);
         view.DefaultBackgroundColor = BackColor;
@@ -45,6 +57,7 @@ internal sealed class GameWindow : Form
             var env = await CoreWebView2Environment.CreateAsync(null, cache);
             await view.EnsureCoreWebView2Async(env);
             var web = view.CoreWebView2;
+            web.DocumentTitleChanged += (_, _) => Text = web.DocumentTitle;
             web.Settings.AreDefaultContextMenusEnabled = false;
             web.Settings.IsZoomControlEnabled = false;
             web.Settings.IsStatusBarEnabled = false;
@@ -68,11 +81,11 @@ internal sealed class GameWindow : Form
                     main ? "OK" : "Not Found", "Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store");
             };
             web.Navigate(gameUrl);
-            if (!await loaded.Task.WaitAsync(TimeSpan.FromSeconds(25))) throw new Exception("加载游戏失败");
+            if (!await loaded.Task.WaitAsync(TimeSpan.FromSeconds(25))) throw new Exception(Message("app.loadError"));
             view.Focus();
         } catch (Exception error) {
             Environment.ExitCode = 1;
-            MessageBox.Show("启动失败，请检查 WebView2 运行时。也可直接打开网页版。\n\n"+error.Message,Text);
+            MessageBox.Show(Message("app.startError") + "\n\n" + error.Message, Text);
             Close();
         }
     }

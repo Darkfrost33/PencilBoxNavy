@@ -1,31 +1,33 @@
 import { editions } from './editions.js'
 import { portrait, AMMO } from './roster.js'
-import { sides } from './game.js'
+import { seatLabel, seatColors } from './formations.js'
+import { t } from './i18n.js'
+import combat from '../data/combat.json' with { type: 'json' }
 
 function readiness(b, current) {
   const p = b.perk
-  if (b.spent) return '本局已用'
-  if (p.when === '每局一次') return '本局可用 1 次'
-  if (p.skill === 'sprint') return current && b.sprinted ? '本回合已用' : '每回合 1 次'
-  if (p.skill === 'vip') return '开局已触发'
-  if (p.skill === 'memory') return Number.isFinite(b.lastPower) ? '已记住上次力度' : '首炮后生效'
+  if (b.spent) return t('trait.used')
+  if (p.trigger === 'match') return t('trait.once')
+  if (p.trigger === 'turn') return current && b.sprinted ? t('trait.turnUsed') : t('trait.perTurn')
+  if (p.trigger === 'start') return t('trait.started')
+  if (p.skill === 'memory') return Number.isFinite(b.lastPower) ? t('trait.savedPower') : t('trait.afterFirst')
   if (p.skill === 'spring')
     return b.springCount
-      ? '已叠 ' + b.springCount + ' 层'
+      ? t('trait.stacks', { count: b.springCount })
       : b.springEnd
         ? b.springEnd > 0
-          ? '下次收短'
-          : '下次伸长'
-        : '尚未叠加'
+          ? t('trait.retract')
+          : t('trait.extend')
+        : t('trait.noStacks')
   return p.when
 }
 function status(b) {
   return [
-    b.shield ? '环绕盾 ×' + b.shield + ' · 仅拦截撞上盾面的橡皮' : '',
-    b.painted ? '颜料 · 下次受击 +18' : '',
-    b.stuck ? '黏附 · 体力 −20' : '',
-    b.detained ? (b.punished ? '锁尺 · 体力 −20' : '禁止调尺') : '',
-    b.disabled.length ? '损失 1 门炮' : '',
+    b.shield ? t('trait.shields', { count: b.shield }) : '',
+    b.painted ? t('trait.paint', combat) : '',
+    b.stuck ? t('trait.clay', combat) : '',
+    b.detained ? (b.punished ? t('trait.punished', combat) : t('trait.locked')) : '',
+    b.disabled.length ? t('trait.gunLost') : '',
   ]
     .filter(Boolean)
     .join('　')
@@ -41,13 +43,13 @@ export function traitBook(dialog) {
     if (!b?.hp) return close()
     const { perk, boss } = b
     const text = status(b)
-    dialog.style.setProperty('--inkTeam', ['#1761a7', '#bf3920', '#086b4d', '#8136a0'][selected])
+    dialog.style.setProperty('--inkTeam', seatColors[b.teamSlot])
     dialog.innerHTML = `<article>
-   <button class="closeCard" aria-label="关闭特性">×</button>
-   <div class="identity">${portrait(b.pilot)}<div><small>${sides[b.side]}　/　${perk.role}</small><h2 id="traitName">${perk.name}</h2><span>${editions[b.skin]?.name || b.name} · ${AMMO[b.loads[0]].name}</span></div></div>
-   <section><div><b>★ ${perk.trait || '尚未装备特性'}</b><em>${readiness(b, g.turn === selected) || ''}</em></div>
-   <p>${perk.desc || '闯关获胜后，可以在整备页装备学到的特性。'}</p></section>
-   ${boss ? `<section class="cheat"><div><b>专属技 · ${boss.name}</b><em>${b.bossUsed ? '本局已用' : boss.id === 'doubleCheck' ? (b.disabled.length ? '已打断' : '第二炮触发') : '首领专属'}</em></div><p>${boss.desc}</p></section>` : ''}
+   <button class="closeCard" aria-label="${t('trait.close')}">×</button>
+   <div class="identity">${portrait(b.pilot)}<div><small>${seatLabel(b)}　/　${perk.role}</small><h2 id="traitName">${perk.name}</h2><span>${editions[b.skin]?.name || b.name} · ${AMMO[b.loads[0]].name}</span></div></div>
+   <section><div><b>★ ${perk.trait || t('trait.empty')}</b><em>${readiness(b, g.turn === selected) || ''}</em></div>
+   <p>${perk.desc || t('trait.earn')}</p></section>
+   ${boss ? `<section class="cheat"><div><b>${t('trait.exclusive', { name: boss.name })}</b><em>${b.bossUsed ? t('trait.used') : boss.secondShot ? (b.disabled.length ? t('trait.interrupted') : t('trait.second')) : t('trait.boss')}</em></div><p>${boss.desc}</p></section>` : ''}
    ${text ? '<div class="currentStatus">' + text + '</div>' : ''}
    <footer>${g.boats
      .filter((o) => o.hp > 0)
@@ -57,8 +59,8 @@ export function traitBook(dialog) {
          o.side +
          '" aria-pressed="' +
          (o.side === selected) +
-         '" aria-label="查看' +
-         o.perk.name +
+         '" aria-label="' +
+         t('trait.view', { name: o.perk.name }) +
          '">' +
          portrait(o.pilot) +
          '</button>',

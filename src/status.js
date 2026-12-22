@@ -110,9 +110,6 @@ function child(parent, geo, mat) {
   parent.add(o)
   return o
 }
-const mint = new T.MeshStandardMaterial({ color: 0x15c9a3, roughness: 0.26 })
-const mintLight = new T.MeshStandardMaterial({ color: 0x89f4cb, roughness: 0.24 })
-
 const colors = [0xff2479, 0xffc72a, 0xb035d5, 0x22d8c0, 0x54cfff, 0xfffefe].map(
   (color) => new T.MeshBasicMaterial({ color }),
 )
@@ -120,57 +117,24 @@ const colors = [0xff2479, 0xffc72a, 0xb035d5, 0x22d8c0, 0x54cfff, 0xfffefe].map(
 // A pair of reusable effect groups lives as long as the board. None of its
 // meshes belong to the aiming raycaster, physics world or selection previews.
 export function effectsForBoat(scene) {
-  const root = new T.Group(),
-    shields = shieldFleet(scene),
-    goo = new T.Group(),
-    burst = new T.Group()
-  scene.add(root)
-  root.add(goo, burst)
-  const gel = Array.from({ length: 22 }, (_, i) => child(goo, sphere, i % 4 ? mint : mintLight))
-  const threads = Array.from({ length: 6 }, () => child(goo, sphere, mintLight))
-  const debris = Array.from({ length: 24 }, () => child(burst, gem, colors[0]))
-  return (b, preview, time, result, age, reduced, shieldTime, flight, aiming) => {
+  const shields = shieldFleet(scene), burst = new T.Group()
+  scene.add(burst)
+  const debris = Array.from({ length: 24 }, () => child(burst, sphere, colors[0]))
+  return (b, preview, result, age, reduced, shieldTime, flight, aiming) => {
     shields(b, preview, shieldTime, flight, reduced, aiming)
-    if (!b) {
-      root.visible = false
-      return
-    }
-    const clock = reduced ? 0 : time
     const detonate = result?.detonated
-    root.visible = !!(b.stuck || ((detonate || result?.inked) && age < 0.73 && !reduced))
-    if (!root.visible) return
-    root.position.set(b.x, b.y || 0, b.z)
-    root.rotation.set(b.grade || 0, b.angle - Math.PI * 0.5, b.bank || 0, 'YXZ')
-    goo.visible = !!b.stuck
-    if (goo.visible) {
-      const w = b.w * 0.52,
-        d = b.d * 0.51
-      // Elastic putty clings to the outside seam and stretches to the desk.
-      gel.forEach((o, i) => {
-        const side = i < 11 ? -1 : 1
-        const z = (d * ((i % 11) - 5)) / 5.4
-        const k = 0.5 + 0.5 * Math.sin(clock * 3.7 + i * 0.87)
-        o.position.set(side * (w + 0.06 + 0.09 * k), 0.085 + 0.067 * k, z)
-        o.scale.set(0.23 + 0.12 * k, 0.123 + 0.19 * k, d * 0.29)
-      })
-      threads.forEach((o, i) => {
-        const k = 0.5 + 0.5 * Math.sin(clock * 4.7 + i * 1.8)
-        const h = (0.25 + 0.54 * k) * b.h
-        o.position.set((i < 3 ? -1 : 1) * (w + 0.07), h * 0.5 + 0.12, d * ((i % 3) - 1) * 0.68)
-        o.scale.set(0.087 + 0.041 * k, h * 0.56, 0.16 - 0.04 * k)
-      })
-    }
-    burst.visible = !!(!reduced && (detonate || result?.inked) && age >= 0 && age < 0.73)
-    if (burst.visible)
-      debris.forEach((o, i) => {
-        const k = clamp((age - 0.019 * (i % 5)) / 0.63, 0, 1),
-          a = 2.4 * i
-        const r = 0.15 + (detonate ? 5.3 : 3.68) * k
-        o.geometry = sphere
-        o.material = colors[detonate ? i % 4 : 0]
-        o.position.set(Math.sin(a) * r, b.h + k * (10 + (i % 4) - 13 * k), Math.cos(a) * r)
-        o.rotation.set(i + k * 5, a, k * 6)
-        o.scale.set(0.21, 0.39, 0.16).multiplyScalar(Math.sin(Math.PI * k) * (detonate ? 1.35 : 1))
-      })
+    burst.visible = !!(b && !reduced && (detonate || result?.inked) && age >= 0 && age < 0.73)
+    if (!burst.visible) return
+    burst.position.set(b.x, b.y || 0, b.z)
+    burst.rotation.set(b.grade || 0, b.angle - Math.PI * 0.5, b.bank || 0, 'YXZ')
+    debris.forEach((o, i) => {
+      const k = clamp((age - 0.019 * (i % 5)) / 0.63, 0, 1),
+        a = 2.4 * i
+      const r = 0.15 + (detonate ? 5.3 : 3.68) * k
+      o.material = colors[detonate ? i % 4 : 0]
+      o.position.set(Math.sin(a) * r, b.h + k * (10 + (i % 4) - 13 * k), Math.cos(a) * r)
+      o.rotation.set(i + k * 5, a, k * 6)
+      o.scale.set(0.21, 0.39, 0.16).multiplyScalar(Math.sin(Math.PI * k) * (detonate ? 1.35 : 1))
+    })
   }
 }

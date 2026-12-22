@@ -1,0 +1,48 @@
+/* Leave room for the longer labels without changing the illustrated Chinese layout. */
+#language {
+  position: absolute;
+  z-index: 1;
+  top: 3vh;
+  right: calc(2.5vw + 62px);
+  padding: .6em 1em;
+  font-size: clamp(14px, 1.2vw, 18px);
+  white-space: nowrap;
+}
+html:lang(en) #homeLogo h1 {
+  font-size: .49em;
+  letter-spacing: -.025em;
+}
+html:lang(en) header h1 {
+  font-size: 25px;
+  letter-spacing: -.02em;
+}
+html:lang(en) .ribbon,
+html:lang(en) .startList button,
+html:lang(en) #turnText,
+html:lang(en) .primary {
+  letter-spacing: .015em;
+}
+html:lang(en) .startList button { gap: .35em; }
+html:lang(en) #fire strong { font-size: .82em; }
+html:lang(en) .nameplate span {
+  font-size: .84em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html:lang(en) .nameplate b { flex-shrink: 0; }
+@media (min-width: 911px) and (min-height: 581px) {
+  html:lang(en) #game #labels:not(.melee) .label { width: 248px; }
+}
+html:lang(en) .caption b { letter-spacing: 0; }
+html:lang(en) .pick small { font-size: .8em; }
+html:lang(en) .versus strong { font-size: .85em; }
+html:lang(en) #panel .step h2 { font-size: 1.1em; }
+html:lang(en) .room p { line-height: 1.4; }
+@media (max-width: 900px) {
+  html:lang(en) header h1 { font-size: 19px; }
+  html:lang(en) header .english { font-size: 8px; }
+}
+@media (max-width: 700px) {
+  html:lang(en) header .logo { visibility: hidden; }
+  html:lang(en) #fire strong { font-size: .74em; }
+}

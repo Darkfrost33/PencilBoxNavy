@@ -1,0 +1,58 @@
+[
+  {
+    "id": "star",
+    "unlockAfter": 0,
+    "hp": 100,
+    "w": 2.17,
+    "d": 4.7,
+    "h": 0.87,
+    "lid": 18,
+    "radius": 0.27,
+    "speed": 0.92,
+    "turn": 30,
+    "guns": [0],
+    "art": 0
+  },
+  {
+    "id": "sun",
+    "unlockAfter": 4,
+    "hp": 130,
+    "w": 2.68,
+    "d": 5.55,
+    "h": 1.09,
+    "lid": 32,
+    "radius": 0.14,
+    "speed": 0.67,
+    "turn": 21,
+    "guns": [0],
+    "art": 1
+  },
+  {
+    "id": "fish",
+    "unlockAfter": 1,
+    "hp": 78,
+    "w": 1.79,
+    "d": 4.08,
+    "h": 0.76,
+    "lid": 10,
+    "radius": 0.78,
+    "speed": 1.23,
+    "turn": 44,
+    "guns": [0],
+    "art": 2
+  },
+  {
+    "id": "twins",
+    "unlockAfter": 7,
+    "hp": 88,
+    "w": 4.36,
+    "d": 4.81,
+    "h": 0.79,
+    "lid": null,
+    "radius": 0.23,
+    "speed": 0.74,
+    "turn": 24,
+    "guns": [-1.09, 1.09],
+    "art": 3
+  }
+]

@@ -1,3 +1,4 @@
+import { t } from './i18n.js'
 import {
   active,
   inSupply,
@@ -90,7 +91,7 @@ export class Controls {
       e.preventDefault()
       this.cancel()
       audio.play('click')
-      this.feedback('已取消 · 体力不变', 0.84)
+      this.feedback(t('drag.undo'), 0.84)
     }
     for (const type of ['mousedown', 'contextmenu', 'pointermove']) window.addEventListener(type, abort, true)
     sea.addEventListener('pointerdown', (e) => this.begin(e))
@@ -137,7 +138,7 @@ export class Controls {
     const hit = this.board.hitTest(g.turn, e.clientX, e.clientY)
     const mode = hit?.gun !== undefined ? 'ruler' : hit ? 'move' : 'aim'
     if (g.followUp && (mode !== 'ruler' || hit.gun < g.gun)) {
-      this.feedback('请拖动第二把尺子', 1)
+      this.feedback(t('drag.second'), 1)
       return
     }
     this.ui.notice.classList.remove('show')
@@ -172,7 +173,7 @@ export class Controls {
               : 'crosshair'
         hint.hidden = !hit
         if (hit) {
-          hint.textContent = locked ? '已锁定' : ruler ? '推拉尺子' : '移动笔盒'
+          hint.textContent = locked ? t('drag.lock') : ruler ? t('drag.ruler') : t('drag.case')
           hint.className = ruler ? 'adjust' : ''
           hint.style.left = Math.min(innerWidth - 99, x + 22) + 'px'
           hint.style.top = Math.max(6, y - 45) + 'px'
@@ -210,26 +211,26 @@ export class Controls {
     const desc =
       mode === 'move'
         ? inSupply(g, action.pose)
-          ? '预览' + g.supply.label
+          ? t('drag.preview', { item: g.supply.label })
           : Math.hypot(action.pose.x - g.start.x, action.pose.z - g.start.z) >= 2 && g.cpu
-            ? '机动避瞄'
-            : '移动'
+            ? t('drag.evade')
+            : t('drag.move')
         : mode === 'aim'
           ? action.cost
             ? action.pose.angle > b.angle
-              ? '↶ 逆时针'
-              : '顺时针 ↷'
-            : '绕自己的船拖动'
+              ? t('drag.ccw')
+              : t('drag.cw')
+            : t('drag.turn')
           : action.pose.extensions[action.gun] === b.extensions[action.gun]
-            ? '收进远射 · 伸出重击'
+            ? t('drag.rulerTip')
             : action.pose.extensions[action.gun] > b.extensions[action.gun]
-              ? '伸尺 · 重击'
-              : '收尺 · 远射'
+              ? t('drag.extend')
+              : t('drag.retract')
     tip.textContent = action.issue
-      ? action.issue + ' · 松手取消'
+      ? t('drag.invalid', { issue: action.issue })
       : action.sprint
-        ? desc + ' · 冲刺免费'
-        : desc + (action.cost > 0 ? '  −' + action.cost + ' 点' : '')
+        ? t('drag.sprint', { action: desc })
+        : action.cost > 0 ? t('drag.cost', { action: desc, cost: action.cost }) : desc
     tip.hidden = false
     tip.classList.toggle('denied', !!action.issue)
     const hint = this.ui.gestureHint
@@ -256,14 +257,14 @@ export class Controls {
     this.release()
     if (a.issue) {
       audio.play('deny')
-      this.feedback(a.issue + '，已取消', 0.9)
+      this.feedback(t('drag.cancel', { issue: a.issue }), 0.9)
     } else if (a.cost > 1e-6 && accept(g, a)) {
-      if (a.sprint) this.feedback('接力冲刺 · 体力已返还', 1.4)
+      if (a.sprint) this.feedback(t('hud.sprint'), 1.4)
       this.history.push(a.from)
       this.replicate?.(a)
       if (a.mode !== 'aim') this.board.travel(a)
       audio.play(a.mode === 'move' ? 'sail' : a.mode === 'ruler' ? 'click' : 'turn')
-    } else if (a.mode === 'aim') this.feedback('按住桌面，绕自己的船拖动', 1.3)
+    } else if (a.mode === 'aim') this.feedback(t('drag.turnTip'), 1.3)
     this.board.shadows()
     this.refresh()
   }

@@ -1,4 +1,5 @@
 import { editions } from './editions.js'
+import palettes from '../data/palettes.json' with { type: 'json' }
 import * as T from 'three'
 import { clamp } from './game.js'
 const tau = Math.PI * 2,
@@ -320,8 +321,9 @@ export function imagination(scene, tools) {
     if (!sail && !sinking) return false
     const { group, models, waves, veil, base, shade } = (ships[b.side] ??= makeShip(b.side))
     const theme = editions[b.skin]
-    base.color.set(theme?.base ?? [0x1a69c6, 0xe34231, 0x118859, 0x8941bb][b.side])
-    shade.color.set(theme?.shade ?? [0x173d78, 0x862531, 0x095339, 0x552879][b.side])
+    const palette = palettes[b.teamSlot ?? b.side] ?? palettes[0]
+    base.color.set(theme?.base ?? palette.ship)
+    shade.color.set(theme?.shade ?? palette.keel)
     const { boat, steam, turrets } = (models[b.art] ??= vessel(group, b.side, b.art, tools, base, shade))
     turrets.forEach((mesh, j) => (mesh.visible = !b.disabled.includes(j)))
     const u = sail ? voyage.age / voyage.duration : f.sinkAge / 1.84

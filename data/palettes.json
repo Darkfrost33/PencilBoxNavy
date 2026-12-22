@@ -1,0 +1,38 @@
+[
+  {
+    "id": "blue", "hud": "#1761a7",
+    "base": "#1352ae", "shade": "#0a346f", "trim": "#4c9ef6", "inside": "#b6dcf5",
+    "lid": "#1153aa", "lidShade": "#0a3274", "lidLight": "#3fa9e5", "badge": "#1661b2",
+    "ship": "#1a69c6", "keel": "#173d78"
+  },
+  {
+    "id": "red", "hud": "#bf3920",
+    "base": "#c62820", "shade": "#811f25", "trim": "#ff6949", "inside": "#ffce9b",
+    "lid": "#be291c", "lidShade": "#831827", "lidLight": "#f76729", "badge": "#bf3520",
+    "ship": "#e34231", "keel": "#862531"
+  },
+  {
+    "id": "green", "hud": "#086b4d",
+    "base": "#098050", "shade": "#064731", "trim": "#47d793", "inside": "#c9efd6",
+    "lid": "#0d8050", "lidShade": "#075537", "lidLight": "#4fc382", "badge": "#0d8050",
+    "ship": "#118859", "keel": "#095339"
+  },
+  {
+    "id": "purple", "hud": "#8136a0",
+    "base": "#7931ad", "shade": "#45165e", "trim": "#c779ee", "inside": "#e5d0f2",
+    "lid": "#8139ba", "lidShade": "#572576", "lidLight": "#c97aeb", "badge": "#8139ba",
+    "ship": "#8941bb", "keel": "#552879"
+  },
+  {
+    "id": "orange", "hud": "#b45b0e",
+    "base": "#c25b0f", "shade": "#743406", "trim": "#ffb238", "inside": "#ffe6cb",
+    "lid": "#c35c12", "lidShade": "#743406", "lidLight": "#ffa437", "badge": "#b45b0e",
+    "ship": "#d7701c", "keel": "#803807"
+  },
+  {
+    "id": "teal", "hud": "#096977",
+    "base": "#096d7b", "shade": "#06434b", "trim": "#38c8d4", "inside": "#c6eff3",
+    "lid": "#067584", "lidShade": "#06434b", "lidLight": "#35c2d0", "badge": "#096977",
+    "ship": "#0e8494", "keel": "#05454e"
+  }
+]

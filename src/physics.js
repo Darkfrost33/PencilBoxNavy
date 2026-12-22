@@ -1,3 +1,4 @@
+import { t as tr } from './i18n.js'
 import { guardPose, rim, lean, thickness } from './guard.js'
 import { mapFor, wind } from './grounds.js'
 import { HEAVY } from './effects.js'
@@ -5,6 +6,7 @@ import { loadAt, shotBonus } from './roster.js'
 import { World, Body, Box, Vec3, Quaternion, Sphere, ConvexPolyhedron, Heightfield } from 'cannon-es'
 import {
   applyBounce,
+  combat,
   workingGuns,
   active,
   target,
@@ -94,10 +96,10 @@ export function assess(
   let missDistance = 0,
     damage = 0,
     slip = '',
-    text = '落空',
+    text = tr('hit.miss'),
     torque = 0
   if (part === 'cover' || part === 'gap') {
-    text = part === 'gap' ? '掉进桌缝' : '掩体挡住了'
+    text = part === 'gap' ? tr('hit.gap') : tr('hit.cover')
   } else if (part === 'ruler') {
     const along = p.z + boat.d * 0.5 - 0.068,
       across = p.x - boat.guns[index]
@@ -109,10 +111,10 @@ export function assess(
       (leverage + 0.23 * Math.min(1, Math.abs(across) / RW))
     if (torque > (along > 0 ? 7.55 : 9.18) && Math.abs(along) > 0.42) slip = along > 0 ? 'in' : 'out'
     damage = 29 + Math.round(clamp(torque, 0, 9))
-    text = '命中尺子'
+    text = tr('hit.ruler')
   } else if (part === 'hull') {
     damage = Math.round(14 + 14 * Math.max(0, 1 - proximity / 2.9))
-    text = proximity < 0.78 ? '命中炮台' : '命中船身'
+    text = proximity < 0.78 ? tr('hit.launcher') : tr('hit.hull')
   } else {
     const extra = lidDepth(boat)
     missDistance = Math.hypot(
@@ -122,7 +124,7 @@ export function assess(
     const reach = 1.35 * (shooter ? loadAt(shooter, j).splash || 1 : 1)
     if (missDistance < reach) {
       damage = Math.round(2 + 10 * (1 - missDistance / reach))
-      text = '擦边'
+      text = tr('hit.graze')
     }
   }
   const boost = multiplier(range, power) * (shooter ? shotBonus(shooter, j, power) : 1)
@@ -138,15 +140,15 @@ export function assess(
     torque,
     hit,
     boost,
-    range: rangeClass(range),
+    range: tr('range.' + rangeClass(range)),
   }
 }
 function detonate(hit, victim) {
   if (hit.damage && victim.painted) {
     hit.detonated = true
-    hit.extra = Math.min(18, victim.hp - hit.damage)
+    hit.extra = Math.min(combat.paintDamage, victim.hp - hit.damage)
     hit.damage += hit.extra
-    hit.text = '颜料引爆！'
+    hit.text = tr('hit.detonate')
   }
 }
 export class Flight {
@@ -196,7 +198,7 @@ export class Flight {
           'desk'
       rigid(world, { x: 0, y: -3.31, z: 0 }, new Quaternion(), [300, 0.52, 300]).part = 'gap'
     } else rigid(world, { x: 0, y: -0.26, z: 0 }, new Quaternion(), [300, 0.52, 300]).part = 'desk'
-    this.pierce = b.perk.skill === 'pierce' && power >= 0.7 && blocks.length > 0
+    this.pierce = b.perk.skill === 'pierce' && power >= combat.piercePower && blocks.length > 0
     for (const { x, z, w, d, h, base = 0 } of this.pierce ? [] : blocks)
       rigid(world, { x, y: base + h / 2, z }, new Quaternion(), [w, h, d]).part = 'cover'
     // Use a floor, four sides and a hinged lid, leaving the well open for the lever.
@@ -207,6 +209,8 @@ export class Flight {
         .mult(new Quaternion().setFromEuler(tilt, turn, 0, 'YXZ'))
     }
     this.campaign = g.stage !== undefined
+    // Friendly fire is off for every contact path: hulls, shields, splashes,
+    // bouncing shots, spreads and loose desk items all use the same opponents.
     this.opponents = rivals(g)
     this.startClock = g.shieldTime || 0
     this.breaks = []
@@ -297,7 +301,7 @@ export class Flight {
               blocked: true,
               slip: '',
               fall: '',
-              text: '盾牌拦截！',
+              text: tr('hit.blocked'),
             },
             ball,
           )
@@ -345,7 +349,7 @@ export class Flight {
         if (ammo.bounce && !this.rabbit && !r.slip && ['desk', 'hull', 'ruler'].includes(part)) {
           const victim = g.boats[r.victim]
           // A lethal first strike ends the shot right here.
-          if (r.damage && r.damage + (victim.painted ? 18 : 0) >= victim.hp) {
+          if (r.damage && r.damage + (victim.painted ? combat.paintDamage : 0) >= victim.hp) {
             this.record(r, ball)
             return
           }
@@ -400,8 +404,10 @@ export class Flight {
       r.opening = first
       r.hits = Number(!!first.damage) + Number(!!r.damage)
       if (r.damage)
-        r.text = first.damage ? (first.victim === r.victim ? '兔兔二连！' : '双船连击！') : '弹跳命中！'
-      else if (first.damage && !r.blocked) r.text = '第二跳落空'
+        r.text = first.damage
+          ? first.victim === r.victim ? tr('hit.bunny') : tr('hit.two')
+          : tr('hit.bounce')
+      else if (first.damage && !r.blocked) r.text = tr('hit.bounceMiss')
     }
     this.contacts.push(r)
     if (this.contacts.length < this.count) return
@@ -424,7 +430,7 @@ export class Flight {
           contacts.reduce((n, item) => n + item.damage, 0),
         ),
         hits: contacts.length,
-        text: '散射命中 ×' + contacts.length,
+        text: tr('hit.spread', { count: contacts.length }),
       })
     }
     const main = groups.find(direct) || groups[0] || this.contacts.find((o) => o.blocked) || this.contacts[0]
@@ -453,7 +459,7 @@ export class Flight {
     r.launched = true
   }
   scoreProp(hit, speed, victim = this.target) {
-    const kind = this.relay.body.prop.kind === 'pencil' ? '铅笔' : '橡皮'
+    const item = this.relay.body.prop.kind === 'pencil' ? tr('prop.pencil') : tr('prop.gum')
     const damage = speed > 1.5 ? Math.round(19 + speed * 2.35) : 0
     this.relay.scored = true
     this.record(
@@ -462,7 +468,7 @@ export class Flight {
         hit,
         victim: victim.side,
         damage: Math.min(victim.hp, damage),
-        text: kind + (damage ? '连击！' : '弹开了'),
+        text: damage ? tr('hit.relay', { item }) : tr('hit.deflected', { item }),
         slip: '',
         fall: '',
       },
@@ -506,15 +512,15 @@ export class Flight {
       this.result.lost = this.result.fall
       this.result.fall = ''
       this.result.damage = 0
-      this.result.text = this.result.index ? '右炮损毁' : '左炮损毁'
+      this.result.text = this.result.index ? tr('hit.right') : tr('hit.left')
     } else if (this.result.fall && b.perk.skill === 'bookmark' && !b.spent) {
-      Object.assign(this.result, { rescued: true, fall: '', damage: 0, text: '救命书签！' })
+      Object.assign(this.result, { rescued: true, fall: '', damage: 0, text: tr('hit.bookmark') })
     } else if (this.result.fall) {
       this.result.damage = b.hp
-      this.result.text = onDesk ? '尺子飞出船外' : '尺子跌入盒内'
+      this.result.text = onDesk ? tr('hit.out') : tr('hit.in')
     } else {
       // The ruler recoiled but was caught on the rim.
-      this.result.text = '尺子卡在盒沿'
+      this.result.text = tr('hit.rim')
     }
     this.resolved = true
   }
@@ -556,7 +562,7 @@ export class Flight {
         }
         if (!ball.done && (this.elapsed > 5 || ball.position.y < -4)) {
           this.record(
-            { part: 'gap', hit: ball.position.clone(), damage: 0, text: '落空', slip: '', fall: '' },
+            { part: 'gap', hit: ball.position.clone(), damage: 0, text: tr('hit.miss'), slip: '', fall: '' },
             ball,
           )
         }

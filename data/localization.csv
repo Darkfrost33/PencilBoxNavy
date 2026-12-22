@@ -1,0 +1,631 @@
+﻿key,zh,en
+app.name,课桌海战,Pencil Box Navy
+app.title,课桌海战 · Pencil Box Navy,Pencil Box Navy
+app.subtitle,PENCIL BOX NAVY,RECESS BATTLES
+app.language,简体中文,English
+app.switch,切换语言,Switch language
+app.loadError,加载游戏失败,Game failed to load.
+app.startError,启动失败，请检查 WebView2 运行时。也可直接打开网页版。,Could not start the game. Check the WebView2 runtime or open the web version.
+audio.cue,开场音效,Opening cue
+audio.music,课间小调,Recess tune
+home.menu,开始菜单,Main menu
+home.ribbon,四年二班　·　课间十分钟,Class 4-2 · Recess
+home.arcade,单人闯关,Campaign
+home.solo,人机对战,Play vs CPU
+home.duo,同屏双人,Local duel
+home.online,好友联机,Online
+home.rules,游戏规则,How to play
+home.developer,开发者控制台,Developer console
+home.mute,关闭声音,Mute
+home.unmute,开启声音,Unmute
+home.sound,声音,Sound
+home.skip,跳过开场,Skip intro
+home.graduation,放学后的教室里，全班为捧起纸船的小船长鼓掌,"After school, the class cheers as the captain holds up a paper boat."
+hud.controls,拖盒移动，拖尺调支点，按住空白桌面绕自己的船拖动转向,"Drag the case to move, the ruler to adjust the pivot, or the desk around your boat to turn."
+hud.pauseKey,暂停 · Esc,Pause · Esc
+hud.pause,暂停,Pause
+hud.cancel,右键取消,Right-click to cancel
+hud.depart,出港,Sail out
+hud.apHint,移动、转向、调尺共用 {ap} 点体力,"Moving, turning and sliding the ruler share {ap} AP"
+hud.ap,体力,Action points
+hud.undo,撤销上一步,Undo last move
+hud.rig,左移垫高尺尾，右移垫高支点,Slide left to raise the tail or right to lift the pivot
+hud.arc,调节尺子垫高,Adjust ruler height
+hud.low,低射,Low
+hud.standard,标准,Mid
+hud.high,高抛,High
+hud.fireKey,按住空格蓄力，松开发射,Hold Space to charge and release to fire
+hud.charge,按住蓄力,Hold to charge
+hud.space,空格,Space
+hud.camera,切换视角,Switch view
+hud.top,俯视,Top
+hud.angle,斜视,Tilt
+hud.memory,记住刻度,Power memory
+hud.round,第 {round} 回合,Round {round}
+hud.aim,{side}行动,{side} to move
+coach.dragSide,拖住盒边黄圈，驶出粉笔码头,Drag the yellow ring on the rim to leave the dock
+coach.dragLid,拖住盒盖黄圈，往出港圈移动,Drag the yellow ring on the lid to the exit
+coach.practice,试射,Test shot
+coach.fire,按住红钮蓄力，松开发射,Hold the red button to charge. Release to fire.
+coach.turn,转向,Turn
+coach.turnStart,按住黄圈，绕自己的船画弧,Drag the yellow ring in an arc around your boat
+coach.turnAgain,飞燕换位了，绕船画弧调整船头,Feiyan moved. Drag around your boat to aim again.
+coach.ruler,推尺,Slide
+coach.far,沿黄尺往盒里推，飞得更远,Push the ruler into the case to shoot farther
+coach.supply,补给,Supplies
+coach.repair,开炮修补船身,Fire to repair your hull
+coach.shield,开炮拿两面盾,Fire to gain two shields
+coach.collect,拖笔盒进圈，{action},Drag the case into the circle. {action}
+coach.raise,垫高,Lift
+coach.raiseTip,把滑块往右拖，抬高支点越过书堆,Slide right to raise the pivot and clear the books
+coach.landing,落点,Impact
+coach.blocked,被挡住了，试着再垫高或绕开,Blocked. Aim higher or move around the cover.
+coach.missed,偏了一点，离船远些画弧能微调,Close! Drag farther from your boat to fine-tune.
+coach.short,试着多蓄一会儿力,Try a little more power
+coach.long,飞过头了，下一炮轻一些,Too far. Try less power next time.
+drag.undo,已取消 · 体力不变,Canceled · No AP spent
+drag.second,请拖动第二把尺子,Drag the second ruler
+drag.lock,已锁定,Locked
+drag.ruler,推拉尺子,Slide ruler
+drag.case,移动笔盒,Move case
+drag.preview,预览{item},Preview {item}
+drag.evade,机动避瞄,Evade
+drag.move,移动,Move
+drag.ccw,↶ 逆时针,↶ Counterclockwise
+drag.cw,顺时针 ↷,Clockwise ↷
+drag.turn,绕自己的船拖动,Drag around your boat
+drag.rulerTip,收进远射 · 伸出重击,In for range · Out for power
+drag.extend,伸尺 · 重击,Extend · Power
+drag.retract,收尺 · 远射,Retract · Range
+drag.invalid,{issue} · 松手取消,{issue} · Release to cancel
+drag.sprint,{action} · 冲刺免费,{action} · Free sprint
+drag.cost,{action}  −{cost} 点,{action}  −{cost} AP
+drag.cancel,{issue}，已取消,{issue} · Canceled
+hud.sprint,接力冲刺 · 体力已返还,Relay sprint · AP refunded
+drag.turnTip,按住桌面，绕自己的船拖动,Hold the desk and drag around your boat
+art.schedule,课   程   表,TIMETABLE
+art.week,一二三四五,MTWTF
+art.class1,语数语数语,EMEME
+art.class2,数语数语数,MEMEM
+art.class3,体音美体音,PMAPM
+art.class4,美体自音体,APSMP
+art.math,算 术,Math
+art.reading,语 文,Reading
+art.workbook,练 习 簿,Workbook
+art.school,学校,School
+art.class,班级,Class
+art.name,姓名,Name
+art.grade,三 年 二 班,Class 3-2
+art.morning,早,AM
+art.leader,三道杠,REP
+art.books,藏书票,LIB
+art.lab,实验室,LAB
+art.dean,教务处,DEAN
+book.move,拖动笔盒,Move your case
+book.moveTip,拖盒盖或盒边。绿影松手移动，红影取消。拖动时按右键也能取消。,Drag the lid or rim. Release on green to move. Red cancels the move. Right-click to cancel at any time.
+book.aim,转向瞄准,Turn to aim
+book.aimTip,绕船拖动，绿色虚影显示新朝向。离船远方便微调。松手确认，右键取消。,Drag around your boat. The green outline shows the new heading. Drag farther out for precision. Release to turn or right-click to cancel.
+book.ap,算算体力,Budget your AP
+book.apTip,移动、转向和调尺共用 {ap} 点。每格 {unit} 点，刚好够尺子从头滑到尾。,"Moving, turning and sliding share {ap} AP. Each bar is {unit} AP, enough to slide the ruler from end to end."
+book.speed,{hull} · {ap} 点走 {move},{hull} · {move} / {ap} AP
+book.ruler,伸缩尺子,Slide the ruler
+book.rulerTip,拖尺子往里收，飞得远。往外伸，打得近、落得重。,Slide in to reach farther. Slide out to hit harder at close range.
+book.long,收 · 远,In · Far
+book.hard,伸 · 重,Out · Hit
+book.arc,改变弧线,Change your arc
+book.arcTip,滑块往左垫尺尾，压低弧线。往右垫支点，越过掩体。,Slide left to raise the ruler’s tail for a low shot. Slide right to raise the pivot and clear cover.
+book.fire,蓄力开炮,Charge and fire
+book.fireTip,按住红钮或空格，看刻度上下跑。松手的一刻决定力度。,Hold the red button or Space. Watch the gauge rise and fall. Release at the power you want.
+book.hold,按住蓄力,Hold
+book.pivot,瞄准支点,Aim for the pivot
+book.pivotTip,擦边也掉耐久。越靠近尺子的支点，直击越疼。,Even a graze costs HP. Direct hits near the ruler’s pivot do the most damage.
+book.sink,一击击沉,Sink in one hit
+book.sinkTip,耐久归零，或最后一把尺掉进盒内、飞出盒外，都会沉没。,A boat sinks at zero HP or if its last ruler falls into the case or flies overboard.
+book.supply,进圈领补给,Collect supplies
+book.supplyTip,闯关前两关无补给。其余对局第 3 回合起，进圈开炮领两面盾或修补最多 {tapeHeal} 点。盾最多四面。,"From round 3, fire inside a circle to gain two shields (max four) or heal up to {tapeHeal} HP. No supplies in stages 1 and 2."
+book.props,借文具撞船,Use stationery
+book.propsTip,打飞带星标的文具。撞上对方，照样能造成伤害。,Knock a starred item across the desk to damage any opponent it hits.
+book.ammo,选好橡皮,Pick your ammo
+book.ammoTip,三色散射一次飞出三颗。小白兔会乱跳一次，可塑球能黏住对手。,"Tri-Shot fires three pellets, Bunny takes a wild hop and Clay Ball sticks to the enemy."
+book.win,赢下课间赛,Win at recess
+book.winTip,过关获得属性点和特性。点头像查技能，混战要留到最后。,"Clear stages to earn points and traits. Tap a portrait to see skills. In a free-for-all, be the last boat afloat."
+book.title,课间规则,Recess rules
+book.back,‹　上一页,‹　Prev
+book.next,下一页　›,Next　›
+book.close,合上本子,Close
+pick.pilot,选择角色,Pick a pilot
+pick.hull,选择笔盒,Pick a case
+pick.ammo,选择橡皮,Pick ammo
+pick.auto,自动技能,Passive skill
+pick.stats,耐久 {hp} · 10 点体力转向 {turn} / 移动 {move},{hp} HP · 10 AP to turn {turn} or move {move}
+pick.cpuTitle,给电脑选角色和装备,Choose the CPU’s pilot and gear
+pick.cpuLabel,设置电脑搭配,Edit CPU loadout
+pick.previousPage,上一页,Previous page
+pick.nextPage,下一页,Next page
+pick.lastLoadout,使用这名玩家上次开战的搭配,Use this player’s last loadout
+pick.reuse,沿用上次,Reuse
+pick.replace,将替换当前对局,Replaces this match
+pick.original,原版涂装,Original
+pick.prevSkin,上一款涂装,Previous skin
+pick.skin,笔盒涂装,Case skin
+pick.nextSkin,下一款涂装,Next skin
+pick.reselect,重选{name},Change {name}
+pick.return,返回{title},Back to {title}
+pick.cpu,电脑,CPU
+pick.next,下一步,Next
+pick.save,保存配装,Save
+pick.ready,准备就绪,Ready
+pick.start,开始决斗,Duel!
+pick.done,完成,Done
+pick.second,轮到 2P,Next · 2P
+pick.map,选择场地,Pick a map
+pick.previous,上一步,Previous
+pick.back,返回,Back
+room.exit,退出房间,Leave room
+intro.bell,下课啦！,Recess!
+intro.rep,班长考核 · {name},Class Rep’s test · {name}
+intro.boss,首领战 · {name},Boss battle · {name}
+intro.free,各自为战,Free-for-all
+intro.duel,开始决斗,Let’s duel!
+intro.skip,点击跳过,Click to skip
+room.confirm,确定退出房间？,Leave this room?
+room.cancelGame,退出后，本次对局会取消。,Leaving cancels this match.
+room.rejoin,退出后需要重新加入房间。,You’ll need to join again if you leave.
+room.close,你是房主，退出后将解散房间。,You’re the host. Leaving closes the room.
+room.stay,留在房间,Stay
+room.leave,确认退出,Leave
+room.mismatch,对战数据不一致，请重新开房。,Match data is out of sync. Create a new room.
+room.retry,再试一次,Try again
+room.offline,连接已断开，请重新开房。,Connection lost. Create a new room.
+room.host,创建房间,Create room
+room.or,或,or
+room.code,六位房间号,6-digit code
+room.join,加入,Join
+room.rules,支持 2 至 {max} 人，房主点开始时确定人数。,2–{max} players. The host locks the roster at the start.
+room.privacy,房间号只分享给好友，房主要留到最后。,Share the code with friends only. The host must stay until the end.
+room.ready,准备就绪 {ready} / {total} 人,Ready · {ready} / {total}
+room.sideReady,{side}已准备,{side} is ready
+room.gear,等好友选好搭配…,Waiting for friends to pick gear…
+room.count,已到 {joined} / {total} 人 · {status},{joined} / {total} joined · {status}
+room.wait,等待好友加入,Waiting for friends
+room.full,房间已满,Room full
+room.invite,可继续邀请好友,Invite more friends
+room.minimum,至少 2 人开始,Need 2 players
+room.duel,开始游戏 · {count} 人对决,Start · {count}-player duel
+room.free,开始游戏 · {count} 人混战,Start · {count}-player free-for-all
+room.hostLeft,房主已离开房间。,The host left the room.
+room.left,好友已离开房间。,A friend left the room.
+room.closed,房间已满或已开始游戏。,This room is full or already playing.
+room.side,你是{side},You are {side}
+room.waitHost,等房主开始,Waiting for the host
+room.invalid,请填写六位数字房间号。,Enter a six-digit room code.
+room.joining,正在加入房间,Joining room
+room.creating,正在创建房间,Creating room
+room.connecting,正在连接…,Connecting…
+room.timeout,连接超时，请确认房间号，或换一个网络。,Connection timed out. Check the code or try another network.
+room.blueCode,蓝方房间号,Blue’s room code
+room.copy,复制房间号,Copy code
+room.copied,已复制,Copied
+room.manual,请选中数字复制,Select and copy the digits
+room.missing,没找到这个房间，请核对房间号并确认双方已刷新到同一版本。,Room not found. Check the code and make sure everyone has the same game version.
+room.taken,房间号已占用，请重新创建。,Code already in use. Create another room.
+room.service,联机服务暂时不可用，请检查网络。,Online play unavailable. Check your network.
+room.disconnected,联机服务已断开，请重新连接。,Disconnected from online play. Reconnect to try again.
+room.browser,当前浏览器不支持直连，请使用新版浏览器。,This browser can’t connect directly. Try a newer browser.
+menu.home,返回主菜单,Main menu
+hud.pilot,查看{side} · {pilot}的特性,See skills · {side} · {pilot}
+hud.pivot,支点垫高 {height} mm,Pivot raised {height} mm
+hud.tail,尺尾垫高 {height} mm,Tail raised {height} mm
+hud.defaultPivot,标准支点,Standard pivot
+hud.angleHint,{shim} · 出射约 {angle}°,{shim} · Launch angle ≈ {angle}°
+hud.lockedAmmo,{ammo} · 本局锁定,{ammo} · Locked for this match
+hud.windFront,↓　风吹向桌前,↓ Wind toward front
+hud.windBack,↑　风吹向桌后,↑ Wind toward back
+hud.test,测试 {stage},Test {stage}
+hud.charging,{side}蓄力,{side} charging
+hud.won,{side}获胜,{side} wins
+hud.firing,{side}开炮,{side} firing
+hud.single,单炮,1 gun
+hud.spring,弹簧 ×{count},Spring ×{count}
+hud.long,长尺,Long
+hud.short,短尺,Short
+hud.slideIn,收尺,Retract
+hud.slideOut,伸尺,Extend
+hud.slide,收或伸,Slide either way
+hud.sticky,黏住,Stuck
+hud.turning,转向中,Turning
+hud.moving,航行中,Moving
+hud.remote,好友回合,Friend’s turn
+hud.cpu,电脑回合,CPU turn
+hud.release,松开发射,Release
+hud.firingNow,发射中,Firing
+hud.leaveDock,先出港,Sail out
+hud.spectate,出局观战,Spectating
+hud.me,我方,You
+hud.twin,双子·单炮,Gemini · 1
+hud.shields,环绕盾 ×{count},Shields ×{count}
+hud.stuck,可塑球 · 体力 −{clayPenalty},Clay Ball · −{clayPenalty} AP
+hud.used,已使用,Used
+hud.shieldPreview,预览 · 盾 +{count},Preview · +{count} shields
+hud.repairPreview,预览 +{amount},Preview +{amount} HP
+hud.detonate,引爆 +{paintDamage},Burst +{paintDamage}
+hud.goo,黏附 −{clayPenalty},Stuck −{clayPenalty}
+hud.spareUsed,零件已用,Spare used
+hud.checkStopped,验算中断,Recheck stopped
+hud.detained,锁尺 · 留堂 −{clayPenalty},Locked · −{clayPenalty} AP
+hud.lock,锁尺,Locked
+hud.springBonus,弹簧 +{bonus}%,Spring +{bonus}%
+hud.health,{side}{boat} 耐久 {hp} / {max} {status},{side} {boat} · HP {hp} / {max} {status}
+hud.freeRange,按住空格蓄力，远距直击增伤,Hold Space to charge. Long direct hits deal extra damage.
+hud.far,远距 · 直击增伤，按住空格蓄力,Long · Direct hit bonus. Hold Space to charge.
+hud.mid,中距 · 均衡，按住空格蓄力,Medium · Balanced. Hold Space to charge.
+hud.near,近距 · 易命中，按住空格蓄力,Close · Easier to hit. Hold Space to charge.
+pop.memory,记住刻度 · 停一拍,Power memory · Hold
+pop.shield,环绕盾 +{count},Shields +{count}
+pop.paint,颜料引爆 +{damage},Paint burst +{damage}
+pop.first,第一跳,First hop
+pop.ink,颜料炸弹 · 已附着,Paint bomb attached
+pop.block,盾牌破碎 · 拦截成功,Shield broke · Blocked
+pop.broken,护盾破碎,Shield broke
+pop.sunk,击沉！,Sunk!
+pop.ko,一击击沉！,One-hit KO!
+pop.multi,同时命中 {count} 艘,{count} boats hit
+pop.total,共 −{damage},Total −{damage}
+pop.bonus,含颜料伤害 +{damage},Includes +{damage} paint
+pop.oneLeft,还剩一门炮,One gun left
+pop.in,内落 · 尺子跌入盒内,Ruler fell inside
+pop.out,击飞 · 尺子飞出船外,Ruler overboard
+pop.decisive,{result}，一击致胜！,{result} · One-hit win!
+pop.zero,{result}，{boat}耐久归零,{result} · {boat} at zero HP
+play.wait,等待房主结算…,Waiting for the host…
+play.punished,强制留堂 · 锁尺，本回合只有 {ap} 点体力,"Detention · Ruler locked, {ap} AP this turn"
+play.stuck,可塑球黏住了 · 本回合只有 {ap} 点体力,Stuck in clay · {ap} AP this turn
+play.locked,{side}本回合不能推拉尺子,{side} can’t slide the ruler this turn
+play.recheck,二次验算 · 增伤 {bonus}%,Recheck · +{bonus}% damage
+play.second,班长第二炮 · 精度提升，伤害 +{bonus}%,"Rep’s second shot · Better aim, +{bonus}% damage"
+play.again,第二把尺子就位，再来一炮！,Second ruler ready. Fire again!
+play.waitFriend,等待好友行动,Waiting for a friend
+play.yourTurn,轮到你了 · {side},Your turn · {side}
+play.switch,轮到{side}，请交换操作,Pass control to {side}
+play.pierce,全垒打 · 穿透开启,Home run · Piercing
+play.pierceOn,全垒打 · 穿透开启！,Home run · Piercing enabled!
+play.hop,小白兔 · 再跳一下！,Bunny · One more hop!
+play.skip,水漂高手 · 弹起！,Skipper · Bounce!
+play.bounce,水漂高手 · 再跳一下！,Skipper · One more hop!
+play.rebound,借力反弹！,Ricochet!
+play.collect,开炮生效,Fire to collect
+play.vip,限量护套 · 环绕盾 +{count},Limited case · +{count} shields
+play.stay,强制留堂 · 环绕盾 +{count},Detention · +{count} shields
+play.network,你是{side} · {map} · 蓝方先手,You are {side} · {map} · Blue starts
+play.survive,你是蓝方 · 各自为战，留到最后获胜,You are Blue · Last boat afloat wins
+play.tip,拖盒移动 · 推拉尺子 · 绕船拖动转向,"Drag the case to move, the ruler to slide or around the boat to turn"
+menu.winner,{side}获胜！,{side} wins!
+menu.session,本次搭配仅在当前窗口保留,Loadout saved in this window only
+menu.pause,暂停对战,Paused
+menu.online,联机 · 你是{side},Online · You are {side}
+menu.resume,继续对战　Esc,Resume　Esc
+menu.closeups,空中特写　{state},Close-ups　{state}
+menu.music,背景音乐　{state},Music　{state}
+menu.on,开,On
+menu.off,关,Off
+menu.fullscreen,切换全屏,Toggle full screen
+menu.restart,重新开始本局,Restart match
+menu.close,关闭,Close
+result.graduate,全班制霸！,Class champion!
+result.retry,再接再厉,Try again!
+result.cleared,第 {stage} 关胜利！,Stage {stage} clear!
+result.unlock,★ 属性点 +1　解锁「{trait}」,★ +1 stat point · Unlocked {trait}
+result.prize,新装备　{item},New gear · {item}
+result.temp,仅本次保留,This session only
+result.replay,再战本关,Retry stage
+result.back,返回整备,Back to prep
+result.gear,调整搭配,Change gear
+result.photo,查看通关纪念画,See class photo
+result.next,加点与下一关,Upgrade and continue
+result.club,返回挑战赛,Back to campaign
+result.room,返回联机大厅,Online lobby
+result.again,再来一局,Rematch
+result.pilot,重新选人,Pick new pilots
+dev.win,测试本关胜利,Test stage win
+dev.mock,模拟胜利 · 临时测试,Simulated win · Test
+dev.back,返回控制台,Back to console
+dev.pick,选择关卡直接整备。测试进度独立，返回主菜单后丢弃。,Choose a stage to prepare. Test progress is separate and discarded on return to the menu.
+dev.home,主菜单,Menu
+dev.out,试射 · 击飞,Overboard
+dev.in,试射 · 内落,Inside
+dev.twin,试射 · 断炮,Twin gun
+dev.pen,试射 · 铅笔,Pencil
+dev.gum,试射 · 橡皮,Eraser
+dev.photo,预览通关画,Class photo
+error.scene,无法启动 3D 场景,3D scene unavailable
+error.webgl,请使用支持 WebGL 2 的浏览器，并开启图形加速。,Use a browser with WebGL 2 and enable hardware acceleration.
+skill.when.match,每局一次,Once per match
+skill.review.name,错题本,Correction Log
+skill.review.desc,首次落空且没有盾牌时，获得两面环绕盾,Miss with no shields to gain two orbiting shields.
+skill.snack.name,课间加餐,Snack Break
+skill.snack.desc,首次降到半血且未沉没，回复 {snackHeal} 点,Recover {snackHeal} HP when first reduced to half HP or less. Cannot revive.
+skill.when.direct,直击触发,On direct hits
+skill.prank.name,恶作剧,Practical Joke
+skill.prank.desc,直接命中，把对手尺子推回盒内,A direct hit pushes the enemy ruler back into its case.
+skill.when.start,开场生效,At match start
+skill.vip.name,限量护套,Deluxe Case
+skill.vip.desc,开局自带{shields}面环绕盾，拦截撞上盾面的橡皮,Start with {shields} orbiting shields that block incoming shots on contact.
+skill.when.turn,每回合一次,Once per turn
+skill.sprint.name,接力冲刺,Relay Sprint
+skill.sprint.desc,每回合首次移动满 {sprintCm} 厘米退还消耗,Get your AP back on the first move of at least {sprintCm} cm each turn.
+skill.when.next,第二炮起,After shot one
+skill.memory.name,记住刻度,Mark the Scale
+skill.memory.desc,蓄力经过上次力度时停一拍,The gauge pauses at the power of your previous shot.
+skill.when.alternate,交替触发,Alternating hits
+skill.paint.name,颜料炸弹,Paint Bomb
+skill.paint.desc,命中涂色，下次命中引爆 {paintDamage} 点,Hits leave a paint mark. The next hit detonates it for {paintDamage} extra damage.
+skill.when.strong,强力发射,High power
+skill.pierce.name,全垒打,Home Run
+skill.pierce.desc,{piercePct}% 力度起，橡皮能穿过掩体,Shots at {piercePct}% power or higher pass through cover.
+skill.bookmark.name,救命书签,Lifesaving Bookmark
+skill.bookmark.desc,最后一把尺首次掉落时救回,Catch your last ruler the first time it falls.
+skill.when.desk,落桌触发,On landing
+skill.skip.name,水漂高手,Stone Skipper
+skill.skip.desc,打短了会在桌上再跳一下,Shots that fall short bounce off the desk once.
+skill.when.spring,收至 ⅓ 或伸至 ⅔,Retract to ⅓ or extend to ⅔
+skill.spring.name,弹簧实验,Spring Lab
+skill.spring.desc,长短尺交替开炮，每次增伤 {springPct}%，最多{springLimit}层,"Alternate short and long shots for +{springPct}% damage per stack, up to {springLimit}."
+skill.detention.name,没收直尺,Ruler Confiscation
+skill.detention.desc,直击后，封住对手下回合调尺,A direct hit locks the enemy ruler for their next turn.
+pilot.lin.name,林晓晴,Lin Xiaoqing
+pilot.lin.role,班长,Class Rep
+pilot.lin.loss,下次，我一定会算准的……,I’ll get my numbers right next time…
+pilot.wang.name,王小满,Wang Xiaoman
+pilot.wang.role,小胖墩,Snack Fan
+pilot.wang.loss,呜哇！我的大铁盒！,Oh no! My big tin case!
+pilot.pi.name,皮小川,Pi Xiaochuan
+pilot.pi.role,捣蛋鬼,Prankster
+pilot.pi.loss,这回不算，再来一局！,That one didn’t count. Rematch!
+pilot.gu.name,顾子豪,Gu Zihao
+pilot.gu.role,小少爷,Rich Kid
+pilot.gu.loss,这可是我最新的笔盒呀！,But I just got this case!
+pilot.zhao.name,赵飞燕,Zhao Feiyan
+pilot.zhao.role,体育委员,Sports Captain
+pilot.zhao.loss,就差那么一点点！,I was so close!
+pilot.qiu.name,邱小博,Qiu Xiaobo
+pilot.qiu.role,数学课代表,Math Rep
+pilot.qiu.loss,咦？我算错了哪一步？,"Wait, where did I go wrong?"
+pilot.shen.name,沈彩虹,Shen Caihong
+pilot.shen.role,美术委员,Art Rep
+pilot.shen.loss,我的小船沉啦……,My little ship sank…
+pilot.shi.name,石磊,Shi Lei
+pilot.shi.role,棒球小子,Baseball Ace
+pilot.shi.loss,下一发一定是全垒打！,My next shot is a home run!
+pilot.xu.name,许安安,Xu An’an
+pilot.xu.role,图书管理员,Librarian
+pilot.xu.loss,我明明把尺子摆稳了呀……,But my ruler was perfectly balanced…
+pilot.chen.name,陈豆豆,Chen Doudou
+pilot.chen.role,弹珠大王,Marbles Champ
+pilot.chen.loss,哇啊！不许笑我！,Hey! Don’t laugh!
+pilot.zhou.name,周老师,Ms. Zhou
+pilot.zhou.role,班主任,Teacher
+pilot.zhou.loss,看来还得再备备课。,Time to review my lesson plan.
+pilot.yan.name,严主任,Dean Yan
+pilot.yan.role,教导主任,Dean of Students
+pilot.yan.loss,下课时间到！都给我坐好！,Break’s over! Back to your seats!
+pilot.captain.name,小船长,Little Captain
+pilot.captain.role,挑战者,Challenger
+pilot.captain.loss,再试一次，我能行！,One more try. I can do this!
+ammo.cube.name,方块橡皮,Cube
+ammo.cube.desc,标准射程，威力均衡,Balanced range and damage.
+ammo.brick.name,大力砖,Brick
+ammo.brick.desc,近距离重击，射程短,Heavy damage at short range.
+ammo.clay.name,可塑球,Clay Ball
+ammo.clay.desc,黏住船身，下回合少 {clayPenalty} 点体力,Sticks to the hull. The target loses {clayPenalty} AP next turn.
+ammo.bunny.name,小白兔,Bunny
+ammo.bunny.desc,弹跳一次，两次落点各自结算伤害,Bounces once. Each impact deals damage separately.
+ammo.spread.name,三色散射,Tri-Shot
+ammo.spread.desc,一炮三颗，扇形散开，单颗较轻,Fires three light pellets in a fan.
+edition.lin.name,三道杠,Triple Stripe
+edition.wang.name,牛奶饼干,Milk Cookies
+edition.pi.name,霹雳仔,Thunder Kid
+edition.gu.name,金皇冠,Gold Crown
+edition.zhao.name,飞燕队,Swallows
+edition.qiu.name,几何迷,Geometry Fan
+edition.shen.name,七色画盘,Rainbow Palette
+edition.shi.name,全垒打,Home Run
+edition.xu.name,藏书票,Bookplate
+edition.chen.name,玻璃弹珠,Glass Marbles
+edition.zhou.name,实验仪器箱,Lab Kit
+edition.yan.name,教务公文箱,Dean’s Briefcase
+stage.dock.name,粉笔码头,Chalk Harbor
+stage.dock.hint,从码头的开口驶出，再试试蓄力,"Sail out through the gap, then charge a shot."
+stage.chase.name,弯道追逐,Chase the Bend
+stage.chase.hint,飞燕会绕行，绕自己的船拖动来转向,Feiyan circles you. Drag around your case to turn.
+stage.longShot.name,隔桌远射,Long Shot
+stage.longShot.hint,隔着桌缝，试着把尺子推回去,Try retracting the ruler for a long shot across the gap.
+stage.supply.hint,第 3 回合起，进补给圈再开炮领取,"From round 3, enter the supply circle and fire to collect."
+stage.lob.hint,把支点滑向高抛，越过正中的书堆,Slide the pivot to High Arc to clear the books.
+stage.twinPeaks.name,双峰书湾,Twin Peaks
+stage.twinPeaks.hint,两堆书一高一低，也能借纸坡越过,Clear the two stacks of books with help from the paper ramp.
+boss.doubleCheck.name,二次验算,Double Check
+boss.doubleCheck.desc,每回合第二炮更准，伤害提高 {bonusPct}%。打掉一门炮可打断。,A more accurate second shot deals {bonusPct}% extra damage. Disable either gun to stop it.
+boss.spare.name,备用零件,Spare Parts
+boss.spare.desc,首次降至半血且未沉没，回复 {spareHeal} 点并获得两面环绕盾,Regain {spareHeal} HP and two shields the first time HP drops to half or less without sinking.
+boss.stay.name,强制留堂,Detention
+boss.stay.desc,开场带{shields}面盾，直击让对手下回合体力减 {clayPenalty},Start with {shields} shields. Direct hits cost the target {clayPenalty} AP next turn.
+season.exam,班长考核,Class Rep Test
+season.boss,首领战,Boss Fight
+season.four,四方混战,Four-way Battle
+season.three,三方混战,Three-way Battle
+season.separator,、,", "
+season.invalid,无效进度,Invalid campaign progress
+trait.used,本局已用,Used this match
+trait.once,本局可用 1 次,Once per match
+trait.turnUsed,本回合已用,Used this turn
+trait.perTurn,每回合 1 次,Once per turn
+trait.started,开局已触发,Active at start
+trait.savedPower,已记住上次力度,Power saved
+trait.afterFirst,首炮后生效,After first shot
+trait.stacks,已叠 {count} 层,Stacks ×{count}
+trait.retract,下次收短,Retract next
+trait.extend,下次伸长,Extend next
+trait.noStacks,尚未叠加,No stacks
+trait.shields,环绕盾 ×{count} · 仅拦截撞上盾面的橡皮,Shields ×{count} · Block on contact
+trait.paint,颜料 · 下次受击 +{paintDamage},Paint · Next hit +{paintDamage}
+trait.clay,黏附 · 体力 −{clayPenalty},Sticky · −{clayPenalty} AP
+trait.punished,锁尺 · 体力 −{clayPenalty},Ruler locked · −{clayPenalty} AP
+trait.locked,禁止调尺,Ruler locked
+trait.gunLost,损失 1 门炮,One gun lost
+trait.close,关闭特性,Close skill card
+trait.empty,尚未装备特性,No skill equipped
+trait.earn,闯关获胜后，可以在整备页装备学到的特性。,Win a campaign stage to equip the skill you learned.
+trait.exclusive,专属技 · {name},Special · {name}
+trait.interrupted,已打断,Interrupted
+trait.second,第二炮触发,Second shot
+trait.boss,首领专属,Boss only
+trait.view,查看{name},View {name}
+stat.move,移动性能,Move
+stat.distance,每消耗 {ap} 点体力，能移动约 {value} 毫米。,Move about {value} mm per {ap} AP.
+stat.turn,转向性能,Turn
+stat.rotation,每消耗 {ap} 点体力，能转动约 {value}。,Turn about {value} per {ap} AP.
+stat.hp,耐久,HP
+stat.hit,直击,Damage
+stat.help,{name}说明,About {name}
+stat.speed,发射初速,Speed
+stat.pelletDamage,单颗威力,Per pellet
+stat.damage,直击威力,Damage
+stat.rounds,每炮弹数,Pellets
+stat.pellets,{count} 颗,×{count}
+stat.pelletMass,单颗重量,Each
+stat.mass,重量,Mass
+stat.rate,每回合,Per turn
+stat.shots,{count} 炮,×{count}
+club.none,无特性,No skill
+club.empty,保留空位,Leave empty
+club.unlock,击败对手解锁,Defeat a rival to unlock
+club.equip,装备特性,Equip a skill
+club.one,只能选 1 个,Choose one
+club.back,返回,Back
+club.won,全班制霸！,Class Champion!
+club.title,课间挑战赛,Recess Cup
+club.testing,开发测试 · 不存档,Test · No saves
+club.local,仅本次保留,Session only
+club.progress,已通关 {count} / {total},Cleared {count} / {total}
+club.stageName,第{number}关 {name},Stage {number} · {name}
+club.starter,初始装备,Starter kit
+club.points,可分配 {count} 点,Points left · {count}
+club.noPoints,初始属性 · 无加成,Base stats
+club.refund,收回{name},Refund {name}
+club.increase,增加{name},Increase {name}
+club.upgrade,每次升级{step},{step} per upgrade
+club.rep,班长 · {hp} 耐久,Class Rep · {hp} HP
+club.boss,首领 · {hp} 耐久,Boss · {hp} HP
+club.others,同场 · {names},Also playing · {names}
+club.stage,第 {number} 关,Stage {number}
+club.trait,特性 · {name},Skill · {name}
+club.survivor,各自为战，最后一艘船获胜,Every boat for itself. Last one afloat wins.
+club.prize,获胜解锁{name},Win to unlock {name}
+club.hull,更换笔盒,Change case
+club.gear,更改配装,Gear
+club.cancel,取消,Cancel
+club.console,控制台,Console
+club.home,主菜单,Main menu
+club.album,通关纪念画,Class photo
+club.erase,确认清空进度,Erase progress?
+club.restart,重新闯关,Restart
+club.replay,重温本关,Replay
+club.start,开始挑战,Start
+hull.star.name,飞星号,Shooting Star
+hull.star.type,标准型,Standard
+hull.star.desc,圆角铁盒，移动和转向都很灵活。,A rounded tin that moves and turns easily.
+hull.sun.name,烈日号,Blazing Sun
+hull.sun.type,重装型,Heavy
+hull.sun.desc,加厚护角和深盒腔，转身更费力。,A deep case with reinforced corners. Slow to turn.
+hull.fish.name,飞鱼号,Flying Fish
+hull.fish.type,轻巧型,Light
+hull.fish.desc,椭圆小盒，擅长贴近和侧移。,A small oval case for quick approaches and sidesteps.
+hull.twins.name,双子号,Gemini
+hull.twins.type,双炮型,Twin
+hull.twins.desc,每回合两炮。掉一把尺，另一门还能用。,Two shots per turn. Keep firing after losing a ruler.
+map.playground.name,课间操场,Playground
+map.playground.hint,开阔课桌，先试试手感,Try your aim on an open desk.
+map.strait.name,同桌海峡,Deskmate Strait
+map.strait.hint,桌缝不能穿过，留足远射距离,You can’t cross the gap. Prepare for long shots.
+map.books.name,课本防线,Textbook Wall
+map.books.hint,抬高支点，越过书堆,Raise the pivot to clear the books.
+map.stationery.name,铅笔弹场,Pencil Range
+map.stationery.hint,打飞带星标的文具，借力撞船,Launch starred supplies into enemy hulls.
+map.paper.name,美术课纸浪,Paper Waves
+map.paper.hint,沿拱形画纸上坡，借仰角远射,Climb the paper to shoot farther.
+map.bridge.name,直尺浮桥,Ruler Bridge
+map.bridge.hint,从宽尺桥过桌缝，桥外不能通行,Only the ruler bridge lets you cross the gap.
+map.goal.name,球门争夺战,Goal Rush
+map.goal.hint,贴地穿过尺门，或上坡越过横梁,Shoot under the bar or climb to clear it.
+map.wind.name,风车走廊,Wind Alley
+map.wind.hint,每回合换风向，低射或靠近以减小风偏,Wind reverses each round. Move closer or shoot low.
+map.preview,{name}场地图,{name} map
+seat.blue,蓝方,Blue
+seat.red,红方,Red
+seat.green,绿方,Green
+seat.purple,紫方,Purple
+seat.orange,橙方,Orange
+seat.teal,青方,Teal
+supply.repair,修补,Repair
+supply.shield,护盾,Shield
+supply.shieldPickup,环绕盾 ×{count} · 撞盾才拦截,Orbiting shields ×{count} · Block on contact
+supply.repairPickup,胶带修补　+{amount},Tape repair +{amount} HP
+effect.rescued,尺子已救回,Ruler saved
+effect.spring,增伤 {percent}%,Damage +{percent}%
+effect.clay,可塑球黏住了 · 下回合体力 −{clayPenalty},Clay stuck · −{clayPenalty} AP next turn
+effect.prank,对手已收尺,Enemy rulers retracted
+effect.stay,留堂 · 禁调尺，体力 −{clayPenalty},Detention · Rulers locked · −{clayPenalty} AP
+effect.detained,下回合不能调尺,Rulers locked next turn
+effect.paint,下次命中 +{paintDamage},Next hit +{paintDamage}
+effect.detonate,引爆！,Detonated!
+effect.review,环绕盾 +{count},Shields +{count}
+effect.spare,备用零件 · 耐久 +{amount},Spare parts · +{amount} HP
+effect.spareShield,备用零件 · 耐久 +{amount}，环绕盾 +{count},Spare parts · +{amount} HP · Shields +{count}
+effect.snack,耐久 +{amount},+{amount} HP
+move.wait,暂时不能操作,Wait for your turn
+move.detained,本回合禁止调尺,Rulers locked this turn
+move.disabled,炮台已损毁,Launcher destroyed
+move.fired,这把尺子已发射,Ruler already fired
+move.follow,第二炮只能调尺,Only rulers can move on shot two
+move.stamina,体力不足,Not enough AP
+move.edge,已到课桌边缘,Desk edge reached
+move.gap,不能跨过桌缝,Can’t cross the gap
+move.bridge,请从尺桥上通过,Use the ruler bridge
+move.board,碰到黑板,Blocked by the blackboard
+move.fan,碰到风车,Blocked by the windmill
+move.tower,碰到笔筒,Blocked by the pencil cup
+move.books,碰到书堆,Blocked by books
+move.dock,碰到码头,Blocked by the dock
+move.goal,碰到球门,Blocked by the goal
+move.prop,先打飞星标文具,Knock the starred item away first
+move.boat,两船靠得太近,Boats too close
+range.near,近距,Close
+range.mid,中距,Medium
+range.far,远距,Long
+hit.miss,落空,Miss
+hit.gap,掉进桌缝,Lost in the gap
+hit.cover,掩体挡住了,Blocked by cover
+hit.ruler,命中尺子,Ruler hit
+hit.launcher,命中炮台,Launcher hit
+hit.hull,命中船身,Hull hit
+hit.graze,擦边,Graze
+hit.detonate,颜料引爆！,Paint burst!
+hit.blocked,盾牌拦截！,Shield block!
+hit.bunny,兔兔二连！,Bunny double!
+hit.two,双船连击！,Two boats hit!
+hit.bounce,弹跳命中！,Bounce hit!
+hit.bounceMiss,第二跳落空,Second bounce missed
+hit.spread,散射命中 ×{count},Spread hits ×{count}
+prop.pencil,铅笔,Pencil
+prop.gum,橡皮,Eraser
+hit.relay,{item}连击！,{item} combo!
+hit.deflected,{item}弹开了,{item} deflected
+hit.right,右炮损毁,Right gun lost
+hit.left,左炮损毁,Left gun lost
+hit.bookmark,救命书签！,Bookmark save!
+hit.out,尺子飞出船外,Ruler overboard
+hit.in,尺子跌入盒内,Ruler fell inside
+hit.rim,尺子卡在盒沿,Ruler caught on the rim
+dev.squads,3V3 试赛,3v3 trial
+play.teams,你是蓝方 1 号 · 与两名电脑队友一起击沉红方,You are Blue 1 · Defeat Red with two CPU teammates
+hud.member,{team} {number},{team} {number}

@@ -129,6 +129,11 @@
   padding-bottom: 1.2em;
   border-bottom: 2px dashed #cca66c;
 }
+.route:has(button:nth-child(13)) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3em, 1fr));
+  row-gap: 1em;
+}
 .route button {
   position: relative;
   flex: 1;
@@ -701,13 +706,14 @@ svg.miniMap {
 }
 .labActions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.72em;
 }
 #panel .labActions button {
-  font-size: 1em;
-  flex: 1;
+  font-size: 0.94em;
+  flex: 1 1 5.2em;
   height: 2.9em;
   margin: 0;
   padding: 0 0.44em 0.22em;
@@ -1557,7 +1563,7 @@ svg.miniMap {
   background: #aff59c;
 }
 #power.memory:after {
-  content: '记住刻度';
+  content: attr(data-memory);
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
@@ -1610,6 +1616,19 @@ svg.miniMap {
   column-gap: 6px;
   font-size: clamp(12px, 1.3vw, 16px);
 }
+#game .squads .label {
+  width: clamp(132px, 14vw, 166px);
+  grid-template-columns: clamp(28px, 3vw, 38px) minmax(0, 1fr);
+}
+#game .squads .nameplate { font-size: 14px; }
+#game .squads .nameplate small { display: none; }
+#game .label:is(.west, .east):after {
+  top: calc(50% - 7px);
+  left: auto;
+  border: 7px solid transparent;
+}
+#game .label.west:after { right: -17px; border-left: 9px solid var(--ink); }
+#game .label.east:after { left: -17px; border-right: 9px solid var(--ink); }
 #game .melee .label.mine {
   outline: 3px solid #ffe465;
 }

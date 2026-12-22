@@ -1,3 +1,4 @@
+import messages from './localization.mjs'
 import { writeFileSync } from 'node:fs'
 import { rate, score } from '../src/music.js'
 import { startCue } from '../src/start-cue.js'
@@ -17,4 +18,4 @@ file.writeUInt16LE(16, 34)
 file.write('data', 36)
 file.writeUInt32LE(file.length - 44, 40)
 samples.forEach((v, i) => file.writeInt16LE(Math.round(32767 * v), 44 + i * 2))
-writeFileSync(new URL(cue ? '../assets/audio/开场音效.wav' : '../assets/audio/课间小调.wav', import.meta.url), file)
+writeFileSync(new URL('../assets/audio/' + messages[cue ? 'audio.cue' : 'audio.music'].zh + '.wav', import.meta.url), file)

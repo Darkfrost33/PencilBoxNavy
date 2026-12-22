@@ -1,3 +1,9 @@
+import recipes from '../data/maps.json' with { type: 'json' }
+import { checkIds } from './catalog.js'
+import { deskScale, seatColors } from './formations.js'
+import { t } from './i18n.js'
+
+export { deskScale }
 // Width is world X, depth is Z. Measurements are in 5 cm desk units.
 const books = (x, z, h, w, d) => ({ x, z, w, d, h, kind: 'books' })
 // A curled drawing sheet, sampled in local X and -Z for Cannon's heightfield.
@@ -21,56 +27,6 @@ export function wind(g) {
 }
 const gum = (x, z) => ({ x, z, w: 1.24, d: 1.52, h: 0.96, kind: 'gum' })
 const pencil = (x, z) => ({ x, z, w: 0.68, d: 3.42, h: 0.68, kind: 'pencil' })
-export const MAPS = [
-  { name: '课间操场', hint: '开阔课桌，先试试手感', blocks: [] },
-  { name: '同桌海峡', hint: '桌缝不能穿过，留足远射距离', gap: 3.6, blocks: [] },
-  { name: '课本防线', hint: '抬高支点，越过书堆', blocks: [books(0, 0, 3.86, 2.8, 5.1)] },
-  {
-    name: '铅笔弹场',
-    hint: '打飞带星标的文具，借力撞船',
-    blocks: [{ kind: 'tower', x: -0.68, z: -2.72, w: 2.06, d: 2.06, h: 5.2 }],
-    props: [pencil(2.5, -1.1), gum(3.0, 2.54), gum(-2.97, 0.58), pencil(-2.52, 3.58)],
-  },
-  {
-    name: '美术课纸浪',
-    hint: '沿拱形画纸上坡，借仰角远射',
-    hills: [
-      pad(-4.4, -1.65, 8.8, 9.5, 1.58),
-      pad(4.44, 2.24, 8.65, 8.83, 1.12, 1),
-      pad(3.28, -4.41, 6.1, 4.41, 0.6, 2),
-    ],
-    blocks: [],
-    props: [gum(2.76, -1.22), gum(-2.76, 1.22)],
-  },
-  {
-    name: '直尺浮桥',
-    hint: '从宽尺桥过桌缝，桥外不能通行',
-    gap: 5.6,
-    bridge: { half: 3.65, length: 10.8, h: 0.28 },
-    blocks: [],
-    props: [pencil(1.82, -1.62), gum(-2.04, 2.4)],
-  },
-  {
-    name: '球门争夺战',
-    hint: '贴地穿过尺门，或上坡越过横梁',
-    blocks: [
-      ...[-1, 1].map((k) => ({ kind: 'post', x: 0, z: k * 4.02, w: 1.22, d: 1.17, h: 4.86 })),
-      { kind: 'beam', x: 0, z: 0, w: 0.92, d: 6.9, base: 3.51, h: 1.1 },
-    ],
-    hills: [pad(-5.76, -2.36, 8, 9.44, 1.27, 2), pad(5.76, 2.36, 8, 9.44, 1.27, 0)],
-    props: [gum(3.18, -2.04), gum(-3.18, 2.04), pencil(1.78, 5.74), pencil(-1.78, -5.74)],
-  },
-  {
-    name: '风车走廊',
-    hint: '每回合换风向，低射或靠近以减小风偏',
-    wind: 2.7,
-    blocks: [
-      { kind: 'board', x: -0.85, z: -4.12, w: 4.45, d: 1.12, h: 3.54 },
-      { kind: 'fan', x: 0.5, z: 4.5, w: 1.58, d: 1.62, h: 3.62 },
-    ],
-    props: [pencil(-2.36, 2.5), gum(2.57, -2.06)],
-  },
-]
 // Level recipes extend a base board. Every object is expressed in desk units
 // and enters the same model, minimap, collision and path checks.
 const sceneryParts = {
@@ -83,8 +39,15 @@ const sceneryParts = {
   gum,
   pad,
 }
+export const MAPS = checkIds(recipes, 'map').map(({ id, ...recipe }) =>
+  buildMap({ id, name: t(`map.${id}.name`), hint: t(`map.${id}.hint`), blocks: [] }, recipe),
+)
+
 export function layout(id, recipe = {}) {
-  const base = MAPS[id]
+  return buildMap(MAPS[id], recipe)
+}
+
+function buildMap(base, recipe) {
   const { place = [], ...options } = recipe
   const map = {
     ...base,
@@ -92,12 +55,19 @@ export function layout(id, recipe = {}) {
     blocks: [...(options.blocks ?? base.blocks)],
     props: [...(options.props ?? base.props ?? [])],
   }
+  if (!Number.isFinite(map.scale ?? 1) || (map.scale ?? 1) <= 0)
+    throw new Error('Invalid desk scale for ' + map.id)
   for (const [kind, ...args] of place) {
+    if (!Object.hasOwn(sceneryParts, kind)) throw new Error(`Unknown scenery part ${kind} on ${base.id}`)
     const part = sceneryParts[kind](...args)
     if (kind === 'supply') map.drops = { ...map.drops, [part.side]: part }
     else if (kind === 'pad') map.hills = [...(map.hills || []), part]
     else if (kind === 'pencil' || kind === 'gum') map.props.push(part)
     else map.blocks.push(part)
+  }
+  for (const { x, z, w, d, h } of [...map.blocks, ...map.props, ...(map.hills || [])]) {
+    if (![x, z].every(Number.isFinite) || ![w, d, h].every((n) => Number.isFinite(n) && n > 0))
+      throw new Error('Invalid scenery dimensions for ' + map.id)
   }
   return map
 }
@@ -152,9 +122,9 @@ export function seatBoat(b, map) {
   b.y = y
   return b
 }
-export const deskScale = (count) => (count === 3 ? 1.22 : 1)
 export function setupGround(g) {
-  if (g.boats.length === 3) g.ground = { ...mapFor(g), scale: deskScale(g.boats.length) }
+  const scale = deskScale(g.boats.length)
+  if (scale > (mapFor(g).scale || 1)) g.ground = { ...mapFor(g), scale }
   const map = mapFor(g)
   for (const b of g.boats) seatBoat(b, map)
   g.props = (map.props || []).map((o, id) => ({
@@ -198,7 +168,7 @@ export function mapSketch(id, boats, ground = MAPS[id]) {
     '" ' +
     extra +
     '/>'
-  const scale = ground.scale || deskScale(boats.length)
+  const scale = Math.max(ground.scale || 1, deskScale(boats.length))
   let art = ''
   for (let j = -75 * scale; j < 92 * scale; j += 36)
     art += '<path d="M' + -145 * scale + ' ' + j + 'h' + 290 * scale + '" stroke="#a76834" opacity=".55"/>'
@@ -249,8 +219,8 @@ export function mapSketch(id, boats, ground = MAPS[id]) {
   boats.forEach((b, i) => {
     art += mark(
       { ...b, w: 4.5, d: 2.17 },
-      'fleet' + 'ABCD'[i],
-      ['#1475c6', '#dc4229', '#098159', '#8948b5'][i],
+      'fleet' + String.fromCharCode(65 + i),
+      seatColors[b.teamSlot ?? i],
       7,
       'stroke="white" stroke-width="3.5"',
     )
@@ -265,8 +235,8 @@ export function mapSketch(id, boats, ground = MAPS[id]) {
   })
   return (
     '<svg class="miniMap" role="img" aria-label="' +
-    ground.name +
-    '场地图" viewBox="' +
+    t('map.preview', { name: ground.name }) +
+    '" viewBox="' +
     [-145, -92, 290, 184].map((n) => n * scale).join(' ') +
     '" stroke="#553c2b" stroke-width="1.6">' +
     art +

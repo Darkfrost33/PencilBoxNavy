@@ -1,0 +1,229 @@
+{
+  "id": "recess",
+  "division": "primary",
+  "starter": { "hull": "star", "ammo": "cube" },
+  "upgrades": {
+    "limit": 5,
+    "hp": 6,
+    "hit": 0.05,
+    "move": 0.08,
+    "turn": 0.1
+  },
+  "stages": [
+    {
+      "id": "dock",
+      "pilot": "chen",
+      "hull": "fish",
+      "ammo": "cube",
+      "map": "playground",
+      "aimError": 1.55,
+      "extraHp": 0,
+      "duel": { "span": 8.65, "left": 3.43, "right": 0, "bearing": 0, "enemy": 180 },
+      "rivalHealth": 0.5,
+      "ground": {
+        "noSupplies": true,
+        "exit": 0.72,
+        "place": [
+          ["dock", -3.35, 4.15, 1.2, 5.1],
+          ["dock", -8.15, 6.85, 10.8, 1.07],
+          ["dock", -12.95, 4.15, 1.2, 5.1]
+        ],
+        "nameKey": "stage.dock.name",
+        "hintKey": "stage.dock.hint"
+      }
+    },
+    {
+      "id": "chase",
+      "pilot": "zhao",
+      "hull": "star",
+      "ammo": "clay",
+      "map": "playground",
+      "aimError": 1.463,
+      "extraHp": 0,
+      "duel": { "span": 6.72, "left": 0, "right": -2.16, "bearing": -21, "enemy": 188 },
+      "rivalHealth": 0.6666666666666666,
+      "ground": {
+        "noSupplies": true,
+        "orbit": true,
+        "place": [
+          ["tower", 0, -5.68],
+          ["books", 0.3, 5.92, 1.76, 3, 2.82]
+        ],
+        "nameKey": "stage.chase.name",
+        "hintKey": "stage.chase.hint"
+      }
+    },
+    {
+      "id": "longShot",
+      "pilot": "qiu",
+      "hull": "fish",
+      "ammo": "clay",
+      "map": "strait",
+      "aimError": 1.376,
+      "extraHp": 0,
+      "duel": { "span": 10.25, "left": 0, "right": 0, "bearing": 0, "enemy": 180 },
+      "ground": {
+        "long": true,
+        "place": [
+          ["pencil", -4.5, 5.54],
+          ["gum", 4.72, -5.1]
+        ],
+        "nameKey": "stage.longShot.name",
+        "hintKey": "stage.longShot.hint"
+      }
+    },
+    {
+      "id": "supply",
+      "pilot": "wang",
+      "hull": "sun",
+      "ammo": "cube",
+      "map": "strait",
+      "aimError": 1.289,
+      "extraHp": 5,
+      "duel": { "span": 7.65, "left": 0.22, "right": -1.42, "bearing": 14, "enemy": 175 },
+      "ground": {
+        "supplyLesson": true,
+        "hintKey": "stage.supply.hint"
+      }
+    },
+    {
+      "id": "lob",
+      "pilot": "shen",
+      "hull": "star",
+      "ammo": "spread",
+      "map": "books",
+      "aimError": 1.202,
+      "extraHp": 5,
+      "duel": { "span": 8.38, "left": 2.73, "right": -2.37, "bearing": 22, "enemy": 204 },
+      "ground": {
+        "arcLesson": true,
+        "hintKey": "stage.lob.hint"
+      }
+    },
+    {
+      "id": "twinPeaks",
+      "pilot": "xu",
+      "hull": "star",
+      "ammo": "cube",
+      "map": "books",
+      "aimError": 1.115,
+      "extraHp": 5,
+      "duel": { "span": 7.36, "left": 2.11, "right": -0.57, "bearing": 15, "enemy": 182 },
+      "challengers": [
+        { "pilot": "zhao", "hull": "fish", "ammo": "cube" }
+      ],
+      "ground": {
+        "blocks": [],
+        "place": [
+          ["books", -1.55, -3.9, 4.34, 3.34, 4.48],
+          ["books", 1.82, 3.12, 2.08, 4.08, 3.34],
+          ["pad", -5.44, 3.8, 6.1, 6.85, 1.03, 1],
+          ["supply", -7.7, 2.35, 0],
+          ["supply", 8.1, -2.6, 1],
+          ["supply", 7.48, 3.6, 2],
+          ["gum", -1.6, 0.43],
+          ["pencil", 4.81, -1.97]
+        ],
+        "nameKey": "stage.twinPeaks.name",
+        "hintKey": "stage.twinPeaks.hint"
+      }
+    },
+    {
+      "id": "relay",
+      "pilot": "pi",
+      "hull": "fish",
+      "ammo": "bunny",
+      "map": "stationery",
+      "aimError": 1.028,
+      "extraHp": 10,
+      "duel": { "span": 8.45, "left": 0.89, "right": -3.66, "bearing": 2, "enemy": 198 },
+      "challengers": [
+        { "pilot": "chen", "hull": "star", "ammo": "spread" }
+      ],
+      "ground": {
+        "place": [
+          ["supply", -7.42, -2.3, 0],
+          ["supply", 8.1, -2.6, 1],
+          ["supply", 7.29, 4.15, 2],
+          ["pad", -5.24, -4.43, 6.1, 5.8, 1.32, 2],
+          ["books", 3.25, 6.08, 2.45, 3.45, 2.75]
+        ]
+      }
+    },
+    {
+      "id": "gust",
+      "pilot": "shi",
+      "hull": "sun",
+      "ammo": "brick",
+      "map": "wind",
+      "aimError": 0.941,
+      "extraHp": 10,
+      "duel": { "span": 7.24, "left": 3.42, "right": -1.75, "bearing": 26, "enemy": 210 }
+    },
+    {
+      "id": "waves",
+      "pilot": "gu",
+      "hull": "sun",
+      "ammo": "brick",
+      "map": "paper",
+      "aimError": 0.854,
+      "extraHp": 10,
+      "duel": { "span": 9.29, "left": 1.36, "right": -1.67, "bearing": 21, "enemy": 186 },
+      "challengers": [
+        { "pilot": "shen", "hull": "star", "ammo": "spread" },
+        { "pilot": "pi", "hull": "fish", "ammo": "bunny" }
+      ],
+      "ground": {
+        "place": [
+          ["pencil", 0.6, -4.94],
+          ["pencil", -0.7, 4.96]
+        ]
+      }
+    },
+    {
+      "id": "exam",
+      "pilot": "lin",
+      "hull": "twins",
+      "ammo": "bunny",
+      "map": "paper",
+      "aimError": 0.767,
+      "extraHp": 15,
+      "duel": { "span": 8.26, "left": 3.43, "right": -3.82, "bearing": 24, "enemy": 212 },
+      "boss": {
+        "id": "doubleCheck",
+        "bonus": 25,
+        "secondShot": 1.25,
+        "aimError": 0.5
+      }
+    },
+    {
+      "id": "lab",
+      "pilot": "zhou",
+      "hull": "star",
+      "ammo": "clay",
+      "map": "bridge",
+      "aimError": 0.68,
+      "extraHp": 15,
+      "duel": { "span": 9.51, "left": 3.21, "right": -1.63, "bearing": 5, "enemy": 204 },
+      "boss": {
+        "id": "spare",
+        "bonus": 35
+      }
+    },
+    {
+      "id": "detention",
+      "pilot": "yan",
+      "hull": "twins",
+      "ammo": "cube",
+      "map": "goal",
+      "aimError": 0.593,
+      "extraHp": 15,
+      "duel": { "span": 8.46, "left": 2.31, "right": -3.53, "bearing": 12, "enemy": 202 },
+      "boss": {
+        "id": "stay",
+        "bonus": 50,
+        "shields": 2
+      }
+    }
+  ]
+}

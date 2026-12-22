@@ -1,6 +1,8 @@
 import { inkLayer } from './ink.js'
+import palettes from '../data/palettes.json' with { type: 'json' }
 import { editions, fittings } from './editions.js'
 import { effectsForBoat, bagClearance } from './status.js'
+import { caseShape, trayLoop, clayLayer } from './case-shape.js'
 import { mapFor, seatBoat } from './grounds.js'
 import { scenery } from './scenery.js'
 import { imagination, comic } from './fantasy.js'
@@ -52,13 +54,7 @@ function flat(p, w, d, m, x, y, z, r = 0) {
   if (!shapes.has(key)) {
     let geo
     if (r) {
-      const s = new T.Shape()
-      const a = w / 2 - r,
-        b = d / 2 - r
-      s.absarc(a, b, r, 0, Math.PI * 0.5)
-      s.absarc(-a, b, r, Math.PI * 0.5, Math.PI)
-      s.absarc(-a, -b, r, Math.PI, Math.PI * 1.5)
-      s.absarc(a, -b, r, Math.PI * 1.5, Math.PI * 2)
+      const s = trayLoop(new T.Shape(), w, d, r)
       geo = new T.ShapeGeometry(s, 6)
       const { position, uv } = geo.attributes
       for (let i = 0; i < position.count; i++)
@@ -93,28 +89,34 @@ const silver = mat('steel', 0xc4c1a9, { metalness: 0.34, roughness: 0.31 }),
   cream = 0xfff1ca
 function rubber(p, index, pellet = null) {
   const g = group(p)
-  const [w, h, d] = AMMO[index].size
+  const { size: [w, h, d], model, colors } = AMMO[index]
   const oval = (x, y, z, sx, sy, sz, color) => {
     if (!shapes.has('oval')) shapes.set('oval', new T.SphereGeometry(1, 24, 16))
     const obj = mesh(g, shapes.get('oval'), color, x, y, z)
     obj.scale.set(sx, sy, sz)
     return obj
   }
-  if (AMMO[index].spread) {
-    const colors = AMMO[index].colors
+  if (model === 'spread') {
+    // Pack the loaded pellets in centered rows, keeping their firing order.
+    const columns = Math.ceil(Math.sqrt(colors.length))
+    const rows = Math.ceil(colors.length / columns)
+    const first = colors.length - columns * (rows - 1)
     colors.forEach((color, i) => {
       if (pellet !== null && i !== pellet) return
       const piece = group(g)
       if (pellet === null) {
-        piece.position.set([0, -0.241, 0.241][i], 0, [0.23, -0.19, -0.19][i])
-        piece.rotation.y = (i === 1 ? 1 : i === 2 ? -1 : 0) * 0.06
+        const row = Math.ceil((i + 1 - first) / columns)
+        const x = row ? ((i - first) % columns) - (columns - 1) / 2 : i - (first - 1) / 2
+        piece.position.set(x * w * 1.05, 0, ((rows - 1) / 2 - row) * d * 0.9 + 0.02)
+        piece.rotation.y = -x * 0.12
       }
       box(piece, w, h, d, color, 0, 0, 0, 0.08)
       box(piece, w + 0.01, h + 0.01, 0.117, cream, 0, 0, 0, 0.035)
       rod(piece, 0.057, 0.057, 0.009, color, 0, h / 2 + 0.006, 0, 8)
     })
-  } else if (index === 2) {
-    if (!shapes.has('putty')) {
+  } else if (model === 'clay') {
+    const key = 'putty/' + w
+    if (!shapes.has(key)) {
       const geo = new T.SphereGeometry(w / 2, 44, 32)
       const v = geo.getAttribute('position')
       for (let i = 0; i < v.count; i++) {
@@ -128,10 +130,10 @@ function rubber(p, index, pellet = null) {
         v.setXYZ(i, x * k, y * k * 0.97, z * k)
       }
       geo.computeVertexNormals()
-      shapes.set('putty', geo)
+      shapes.set(key, geo)
     }
-    mesh(g, shapes.get('putty'), mat('mint', 0x59c4ab, { roughness: 0.86 }), 0, 0, 0)
-  } else if (index === 3) {
+    mesh(g, shapes.get(key), mat('mint', 0x59c4ab, { roughness: 0.86 }), 0, 0, 0)
+  } else if (model === 'bunny') {
     oval(0, 0, 0.14, 0.39, 0.225, 0.337, 0xfff6ea)
     for (const k of [-1, 1]) {
       oval(0.153 * k, 0, -0.219, 0.118, 0.16, 0.27, 0xfff5ec).rotation.y = -k * 0.24
@@ -141,9 +143,10 @@ function rubber(p, index, pellet = null) {
     }
     oval(0, 0.219, 0.23, 0.043, 0.018, 0.03, 0xe13552)
   } else {
-    box(g, w - 0.01, h - 0.01, d, index ? 0xffdf79 : 0xfff7e8, 0, 0, 0, 0.07)
-    box(g, w, h, 0.61 * d, index ? 0xda3829 : 0x174892, 0, 0, 0.134 * d, 0.044)
-    if (!index) flat(g, w - 0.015, 0.59 * d, tex('rubber', art.eraserArt), 0, h / 2 + 0.003, 0.134 * d)
+    const brick = model === 'brick'
+    box(g, w - 0.01, h - 0.01, d, brick ? 0xffdf79 : 0xfff7e8, 0, 0, 0, 0.07)
+    box(g, w, h, 0.61 * d, brick ? 0xda3829 : 0x174892, 0, 0, 0.134 * d, 0.044)
+    if (!brick) flat(g, w - 0.015, 0.59 * d, tex('rubber', art.eraserArt), 0, h / 2 + 0.003, 0.134 * d)
     else {
       for (let k of [-1, 1])
         box(g, w + 0.003, h + 0.006, 0.048, 0xffba20, 0, 0, d * (0.134 + k * 0.235), 0.022)
@@ -206,18 +209,8 @@ function makeRuler(parent, b, x, j) {
 function shell(p, w, d, r, thickness, y, height, m) {
   const key = ['shell', w, d, r, thickness, height].join('/')
   if (!shapes.has(key)) {
-    function loop(path, inset) {
-      const x = w / 2 - r,
-        z = d / 2 - r,
-        a = r - inset
-      path.absarc(x, z, a, 0, Math.PI * 0.5)
-      path.absarc(-x, z, a, Math.PI * 0.5, Math.PI)
-      path.absarc(-x, -z, a, Math.PI, Math.PI * 1.5)
-      path.absarc(x, -z, a, Math.PI * 1.5, Math.PI * 2)
-      return path
-    }
-    const form = loop(new T.Shape(), 0)
-    if (thickness) form.holes.push(loop(new T.Path(), thickness))
+    const form = trayLoop(new T.Shape(), w, d, r)
+    if (thickness) form.holes.push(trayLoop(new T.Path(), w, d, r, thickness))
     const geo = new T.ExtrudeGeometry(form, {
       depth: height,
       curveSegments: 5,
@@ -336,34 +329,26 @@ function boat(parent, b) {
     g = group(mount)
   const { h, side, art: style } = b
   const theme = editions[b.skin]
-  const heavy = style === 1,
-    light = style === 2,
-    twin = style === 3
-  const radius = !theme
-    ? b.radius
-    : heavy
-      ? 0.15
-      : light
-        ? Math.min(0.77, theme.radius + 0.31)
-        : Math.min(theme.radius, twin ? 0.38 : 0.68)
-  const w = twin ? b.w : b.d,
-    d = twin ? b.d : b.w
+  const heavy = style === 1, light = style === 2
+  const { w, d, radius, trayWidth, outerWidth, twin } = caseShape(b, theme)
   if (!twin) g.rotation.y = (lidSide(b) * Math.PI) / 2
-  const team = [0x1352ae, 0xc62820, 0x098050, 0x7931ad][side]
+  const slot = b.teamSlot ?? side
+  const palette = palettes[slot] ?? palettes[0]
+  const team = palette.base
   const color = theme?.base ?? (heavy ? 0xef8523 : light ? 0x148f77 : twin ? 0x784591 : team)
   const dark =
     theme?.shade ??
-    (heavy ? 0x603127 : light ? 0x095959 : twin ? 0x482159 : [0x0a346f, 0x811f25, 0x064731, 0x45165e][side])
+    (heavy ? 0x603127 : light ? 0x095959 : twin ? 0x482159 : palette.shade)
   const bright =
     theme?.trim ??
-    (heavy ? 0xffc434 : light ? 0x61cdbc : twin ? 0xad73c5 : [0x4c9ef6, 0xff6949, 0x47d793, 0xc779ee][side])
+    (heavy ? 0xffc434 : light ? 0x61cdbc : twin ? 0xad73c5 : palette.trim)
   const enamel = mat('enamel' + color, color, { roughness: 0.32, metalness: 0.09 })
   const lining =
     theme?.inside ??
-    (heavy ? 0xffdf93 : light ? 0xa6ead2 : twin ? 0xd1bce6 : [0xb6dcf5, 0xffce9b, 0xc9efd6, 0xe5d0f2][side])
+    (heavy ? 0xffdf93 : light ? 0xa6ead2 : twin ? 0xd1bce6 : palette.inside)
   const artMat = theme
     ? tex('edition' + b.skin + '/' + twin, () => art.editionPrint(b.skin, theme, twin), { roughness: 0.64 })
-    : tex('lid' + style + side, () => art.lid(style, side), { roughness: 0.76 })
+    : tex('lid' + style + '/' + slot, () => art.lid(style, slot, palette), { roughness: 0.76 })
   function hardware(p, x, y, z, angle = 0) {
     const latch = group(p, x, y, z)
     latch.rotation.y = angle
@@ -381,7 +366,7 @@ function boat(parent, b) {
     shell(p, width + 0.015, d + 0.015, r + 0.008, 0.048, h * 0.39, 0.055, team)
     shell(p, width + 0.012, d + 0.012, r + 0.006, 0.053, 0.105, 0.056, dark)
     shell(p, width - 0.212, d - 0.212, Math.max(0.055, r - 0.104), 0.037, 0.19, h - 0.225, bright)
-    if (heavy && b.skin !== 10) {
+    if (heavy && theme?.art !== 10) {
       // Fold-out raised pencil rack runs down the side, clear of the ruler.
       box(p, width - 0.86, 0.23, 0.74, 0x813b24, 0, 0.32, 0.713, 0.095)
       box(p, width - 0.84, 0.07, 0.745, 0xffd94c, 0, 0.46, 0.713, 0.032)
@@ -413,12 +398,11 @@ function boat(parent, b) {
   }
   if (twin) {
     for (let k of [-1, 1]) {
-      const p = group(g, (k * w) / 4, 0, 0),
-        width = w / 2 - 0.13
-      tray(p, width, radius, k)
-      flat(p, width - 0.35, d - 0.35, artMat, 0, 0.184, 0, 0.13)
-      if (b.skin !== 10 && b.skin !== 11) stubs(p, 0.7 * k, 1, 3.54)
-      hardware(p, (k * width) / 2, h * 0.55, 0, (k * Math.PI) / 2)
+      const p = group(g, (k * w) / 4, 0, 0)
+      tray(p, trayWidth, radius, k)
+      flat(p, trayWidth - 0.35, d - 0.35, artMat, 0, 0.184, 0, 0.13)
+      if (theme?.art !== 10 && theme?.art !== 11) stubs(p, 0.7 * k, 1, 3.54)
+      hardware(p, (k * trayWidth) / 2, h * 0.55, 0, (k * Math.PI) / 2)
       rod(g, 0.114, 0.114, 0.7, silver, 0, h - 0.05, k * 0.88).rotation.x = Math.PI / 2
     }
     rod(g, 0.09, 0.09, 1.31, 0xecac47, 0, h - 0.04, 0).rotation.x = Math.PI / 2
@@ -445,14 +429,15 @@ function boat(parent, b) {
       rack.position.y = 0.335
       rack.position.z = 0.714
     }
-    if (b.skin !== 10) stubs(rack, 0, heavy ? 2 : 1, w * 0.69)
+    if (theme?.art !== 10) stubs(rack, 0, heavy ? 2 : 1, w * 0.69)
   }
   contact(g, 0, 0.03, w, d)
   const rulers = b.guns.map((x, j) => {
     box(mount, RW + 0.118, 0.09, 0.19, 0xeab557, x, h + 0.024, lever(b).lip, 0.04)
     return makeRuler(mount, b, x, j)
   })
-  return { base, g: mount, hull: g, rulers }
+  const clay = clayLayer(mount, outerWidth, b.d, radius)
+  return { base, g: mount, hull: g, rulers, clay }
 }
 function pencil(p, x, z, a, color, len = 4.3) {
   const g = group(p, x, 0.107, z)
@@ -925,7 +910,7 @@ export class Board {
     } else {
       const model = rubber(scene, ammo)
       model.rotation.y = -0.41
-      model.scale.setScalar(ammo === 1 ? 3.46 : 4.15)
+      model.scale.setScalar(AMMO[ammo].model === 'brick' ? 3.46 : 4.15)
       camera.position.set(2, 18, 9)
       camera.lookAt(0, 0, 0)
     }
@@ -945,7 +930,7 @@ export class Board {
     const high = this.high,
       elev = 0.808 + high * 0.69,
       portrait = w / h < 1.18
-    const yaw = (this.yaw = portrait && !this.home ? -1.115 : g.map === 6 ? 0.38 : 0),
+    const yaw = (this.yaw = portrait && !this.home ? -1.115 : (mapFor(g).cameraYaw ?? 0)),
       dist = 40
     if (this.voyage) {
       const { age, duration, side, from, pose } = this.voyage
@@ -1013,7 +998,7 @@ export class Board {
     if (this.frameDrop && g.boats.length > 2) {
       const s = this.frameDrop
       const v = new T.Vector3(s.x, s.y, s.z).applyMatrix4(cam.matrixWorldInverse)
-      const space = Math.max(h * 0.2, h * 0.5 - (phone ? 147 : flat ? 85 : 123))
+      const space = Math.max(h * 0.2, h * 0.5 - (phone ? 147 : h < 520 ? 85 : 123))
       visibleH = Math.max(
         visibleH,
         (dist / -v.z) * h * Math.max(((Math.abs(v.x) + 1.35) * 2.1) / w, (-v.y + 1.1) / space),
@@ -1078,7 +1063,6 @@ export class Board {
       this.status[i](
         preview ? previewPose : b,
         preview,
-        time,
         r,
         effectAge,
         this.reduced,
@@ -1089,6 +1073,7 @@ export class Board {
       m.ink.update(b.ink, dt, this.reduced, time)
 
       m.base.visible = !this.imagine(b, this.voyage, flight, time, this.reduced) && shown(i)
+      m.clay(b, this.voyage, time, this.reduced)
       m.ghost(this.ghost)
       m.base.position.set(b.x, b.y, b.z)
       m.base.rotation.set(b.grade, b.angle - Math.PI * 0.5, b.bank, 'YXZ')
@@ -1189,6 +1174,8 @@ export class Board {
       const ps = points.map((p) => this.screen(p))
       return {
         x: this.screen(mid[i]).x,
+        leftEdge: Math.min(...ps.map((p) => p.x)),
+        rightEdge: Math.max(...ps.map((p) => p.x)),
         y: Math.min(...ps.map((p) => p.y)),
         bottom: Math.max(...ps.map((p) => p.y)),
       }

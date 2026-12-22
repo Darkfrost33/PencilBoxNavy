@@ -1,7 +1,9 @@
 node_modules/
 build/
 dist/
-tests/
+tests/*
+!tests/*.test.js
+!tests/*.browser.mjs
 qa/
 coverage/
 test-results/

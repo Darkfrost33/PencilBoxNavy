@@ -6,6 +6,8 @@
 
 安装 Git LFS 后克隆项目。运行 `npm ci` 和 `npm run build`，用 Chrome 或 Edge 打开 `build/web/课桌海战.html`，即可离线玩。`npm start` 会在 http://127.0.0.1:5173/ 启动带控制台的调试版。[已发布的 Windows 版本](https://github.com/Darkfrost33/PencilBoxNavy/releases) 单独保留。
 
+**切换语言**　离线版默认简体中文。在主菜单点击 English 或简体中文，游戏会重新载入并记住选择。语言和挑战存档分开保存，使用同一版游戏的好友可以各自选语言。
+
 ![十二款角色笔盒](docs/editions.jpg)
 
 **换涂装**　选笔盒时，点名称右边的箭头轮换，或点款式名称直接选。四种船型都能使用原版和十二套角色涂装。涂装会改变印花、内衬、五金和航行时的船色。操控和伤害仍由船型、角色技能和橡皮决定。
@@ -61,6 +63,8 @@
 ## 开发者控制台
 
 运行 `npm run build:dev`，打开 `build/debug/课桌海战.html`，在主菜单点「开发者控制台」即可跳关。`npm run build` 单独生成正式版，已移除控制台入口和试射代码。直接点任意关卡，以这一关开始前的属性点和特性进入测试。暂停菜单的「测试本关胜利」可以模拟结算，也能从暂停菜单返回控制台。每次选关会新建临时进度，保留正式存档中的笔盒和橡皮选择。测试时的加点、换装、通关都不会写入正式进度。
+
+「3V3 试赛」使用放大至 1.4 倍的场地。你操控蓝方 1 号，两名队友和三名对手由电脑操控。两队交替行动，友船会挡住移动，炮弹可穿过友船。自己的笔盒出局后可继续观战。试赛仅在调试版开放，好友房仍支持 2 至 4 人。
 
 「试射 · 击飞」「试射 · 内落」会用预设的方向和力度实际发射，演示两种击沉。「试射 · 断炮」会打掉双子号的左炮，随后可直接用右炮操作。试射铅笔和橡皮可以看文具二次撞击。点击「预览通关画」直接查看结局。
 
@@ -186,20 +190,30 @@
 
 游戏网页由 [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) 从 `gh-pages` 分支的根目录发布。主分支保留源码。更新网页时重新构建，把 `build/web/课桌海战.html` 作为 `gh-pages` 的 `index.html` 提交，保留 `.nojekyll`。
 
-在 `src/season.js` 的 `chapters` 中按关卡指定摆件。比如 `place: [['tower', 0, -5], ['gum', 4, 2], ['books', 0, 5, 1.8, 3, 2]]` 会在基础地图上放笔筒、可击飞橡皮和矮书堆。横向 X 和纵向 Z 各 1 单位等于 5 厘米，书堆坐标后依次是高、宽、深。还支持 `dock`、`pad`、`board` 和 `pencil`。用 `blocks: []` 清掉基础掩体，再用 `place` 重排。`['supply', -7.7, 2.35, 0]` 指定蓝方开局补给，最后一项为从 0 开始的船位。若当前配装无法抵达，自动选择可达点。预览图、移动判断、三维场景和弹道读取同一布置。
+[架构评审与扩展指南](docs/architecture-review.md) 说明数据入口、存档兼容及国际赛和组队联机的后续工作。
 
-新增装备时在 `FLEET` 或 `AMMO` 末尾追加数据，保留旧编号以兼容存档。卡片、名称、属性和每六件一页的翻页控件由列表生成。特殊造型和碰撞行为分别放在 `scene.js` 和 `physics.js`。
+在 `data/campaign.json` 的 `stages[].ground` 中按关卡指定摆件。比如 `"place": [["tower", 0, -5], ["gum", 4, 2], ["books", 0, 5, 1.8, 3, 2]]` 会在基础地图上放笔筒、可击飞橡皮和矮书堆。横向 X 和纵向 Z 各 1 单位等于 5 厘米，书堆坐标后依次是高、宽、深。还支持 `dock`、`pad`、`board` 和 `pencil`。用 `"blocks": []` 清掉基础掩体，再用 `place` 重排。`["supply", -7.7, 2.35, 0]` 指定蓝方开局补给，最后一项为从 0 开始的船位。若当前配装无法抵达，自动选择可达点。预览图、移动判断、三维场景和弹道读取同一布置。
+
+新增装备时在 `data/fleet.json` 或 `data/roster.json` 的 `ammo` 列表末尾追加记录，在 [localization.csv](data/localization.csv) 补齐中英文。保留已有 ID 和顺序，兼容只存数字编号的旧存档。卡片、名称、属性和每六件一页的翻页控件由列表生成。特殊造型和碰撞行为分别放在 `scene.js` 和 `physics.js`。
 
 使用 Node.js 24 和 Git LFS。已有克隆可运行 `git lfs install` 和 `git lfs pull`。美术、试听音频和插图由 LFS 管理，生成的网页和桌面包位于本地 `build/` 目录。目录中的试听版音频导出到 `assets/audio/`。如需自行打包 Windows 版，安装 PowerShell 7、.NET 10 SDK 和 WebView2 后运行 `npm run desktop`。
 
+执行 `npm test` 检查战斗、配置、存档及文案。安装 Chrome 后可用 `npm run test:browser` 构建两种网页并检查语言切换、选装、战斗、试赛和挑战结算。改动表格后需重新构建。
+
 | 文件 | 可调整内容 |
 | --- | --- |
-| [src/game.js](src/game.js) | 船型、尺子支点、行动力、伤害倍率、初速和电脑策略 |
-| [src/roster.js](src/roster.js)、[src/menus.js](src/menus.js) | 12 个角色、橡皮、选人和开场 |
+| [data/localization.csv](data/localization.csv)、[src/i18n.js](src/i18n.js) | 双语文案、替换参数和语言选择 |
+| [data/fleet.json](data/fleet.json)、[data/combat.json](data/combat.json) | 船型、炮位和通用技能数值 |
+| [data/roster.json](data/roster.json)、[src/impact-skills.js](src/impact-skills.js) | 角色、技能、弹药、涂装和命中处理 |
+| [data/campaign.json](data/campaign.json)、[data/maps.json](data/maps.json) | 关卡、成长、首领、地图和场景布局 |
+| [data/formations.json](data/formations.json)、[data/palettes.json](data/palettes.json) | 队伍、出生位置、场地缩放和配色 |
+| [data/matches.json](data/matches.json)、[data/practice.json](data/practice.json)、[src/matches.js](src/matches.js) | 默认对局、调试预设和创建对局 |
+| [src/game.js](src/game.js)、[src/fleet.js](src/fleet.js) | 尺子支点、行动力、初速、回合和队伍胜负 |
+| [src/roster.js](src/roster.js)、[src/menus.js](src/menus.js) | 角色与装备解析、选人和开场 |
 | [src/club.js](src/club.js)、[src/season.js](src/season.js) | 关卡、成长、特性和挑战存档 |
 | [src/grounds.js](src/grounds.js)、[src/scenery.js](src/scenery.js)、[src/tactics.js](src/tactics.js) | 高地、桥面、掩体、文具与电脑走位 |
 | [src/training.js](src/training.js) | 前五关的操作提示和落点反馈 |
-| [src/network.js](src/network.js) | 房间、联机消息、操作复现与结算同步 |
+| [src/network.js](src/network.js)、[src/match-sync.js](src/match-sync.js) | 房间、联机消息、操作复现与结算同步 |
 | [src/notebook.js](src/notebook.js) | 双页规则本的插画和翻页 |
 | [src/loadouts.js](src/loadouts.js) | 本地保存和搭配校验 |
 | [src/sketch.js](src/sketch.js) | 深度描边、排线和纸纹 |
@@ -210,13 +224,13 @@
 | [src/controls.js](src/controls.js) | 绕船画弧转向、拖动铅笔盒与尺子、虚影确认、右键取消与撤销 |
 | [src/editions.js](src/editions.js) | 笔盒外观、配色和立体配件 |
 | [src/guard.js](src/guard.js) | 盾牌轮廓、运动周期和碰撞姿态 |
-| [src/traits.js](src/traits.js)、[src/status.js](src/status.js)、[src/ink.js](src/ink.js) | 角色特性卡、护盾、颜料标记和黏附效果 |
+| [src/traits.js](src/traits.js)、[src/status.js](src/status.js)、[src/ink.js](src/ink.js)、[src/case-shape.js](src/case-shape.js) | 角色特性卡、护盾、颜料标记和黏附效果 |
 | [src/physics.js](src/physics.js) | cannon-es 刚体、碰撞、阻尼、尺子落位和伤害 |
 | [src/scene.js](src/scene.js)、[src/art.js](src/art.js) | Three.js 模型、重击镜头、粒子、印刷图案和木桌 |
-| [src/main.js](src/main.js)、[src/sound.js](src/sound.js) | 回合、血条、命中反馈、菜单和合成声音 |
+| [src/main.js](src/main.js)、[src/hud.js](src/hud.js)、[src/sound.js](src/sound.js) | 回合、血条、命中反馈、菜单和合成声音 |
 | [desktop/Program.cs](desktop/Program.cs) | 桌面窗口、全屏和运行时检测 |
 
-橡皮以 1/180 秒固定步长模拟，碰撞后限制反弹速度并提高阻尼。盒底、盒壁、翻开的盖子和尺子分别参与碰撞。盒体外轮廓以矩形近似，星标文具用长方体近似。画纸表面的网格与 Cannon 高度场共用采样点。船体根据底面高度贴合坡道，不会自动下滑。发射由尺子倾角差旋转初速度向量，随后由 cannon-es 模拟三维运动。尺子以可释放的支点近似手压杠杆，松脱后约 0.82 秒按重心落位判定。可塑球使用球形碰撞体，造型固定。小白兔使用包围盒，耳朵不单独判伤。音效和配乐在本地合成。
+橡皮以 1/180 秒固定步长模拟，碰撞后限制反弹速度并提高阻尼。盒底、盒壁、翻开的盖子和尺子分别参与碰撞。盒体外轮廓以矩形近似，星标文具用长方体近似。画纸表面的网格与 Cannon 高度场共用采样点。船体根据底面高度贴合坡道，不会自动下滑。发射由尺子倾角差旋转初速度向量，随后由 cannon-es 模拟三维运动。尺子以可释放的支点近似手压杠杆，松脱后约 0.82 秒按重心落位判定。可塑球飞行时使用球形碰撞体，命中后沿铅笔盒外缘黏成一圈，随笔盒一起转向和倾斜。变船航行时隐藏，恢复笔盒后按黏附状态显示。小白兔使用包围盒，耳朵不单独判伤。音效和配乐在本地合成。
 
 [角色原图](assets/class.png) 和[战败表情与主角](assets/reactions.png) 使用内置 image_gen 生成，[原始提示词](assets/portraits-prompt.md) 随项目保存。[通关画](assets/ending.png) 由同一工具参考人物生成，附[通关画提示词](assets/ending-prompt.md)。构建时由 sharp 压缩为 WebP，嵌入离线包。
 

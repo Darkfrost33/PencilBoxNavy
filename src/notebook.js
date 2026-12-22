@@ -1,3 +1,5 @@
+import { AP, AP_UNIT, FLEET, combat, mobility } from './game.js'
+import { t } from './i18n.js'
 import * as audio from './sound.js'
 
 const blue = '#2468b7',
@@ -74,8 +76,8 @@ const boom = (x, y, s = 1) =>
   )
 const pages = [
   [
-    '拖动笔盒',
-    '拖盒盖或盒边。绿影松手移动，红影取消。拖动时按右键也能取消。',
+    t('book.move'),
+    t('book.moveTip'),
     tin(77, 135, -11, 0.85) +
       path('M93 110Q119 43 183 55', 'none', green, 4, '6 8') +
       tin(229, 65, -11, 0.82, green) +
@@ -83,8 +85,8 @@ const pages = [
       click(90, 125),
   ],
   [
-    '转向瞄准',
-    '绕船拖动，绿色虚影显示新朝向。离船远方便微调。松手确认，右键取消。',
+    t('book.aim'),
+    t('book.aimTip'),
     tin(130, 103, 0) +
       at(
         130,
@@ -106,44 +108,44 @@ const pages = [
       click(267, 112),
   ],
   [
-    '算算体力',
-    '移动、转向和调尺共用 60 点。每格 10 点，刚好够尺子从头滑到尾。',
+    t('book.ap'),
+    t('book.apTip', { ap: AP, unit: AP_UNIT }),
     rect(31, 23, 248, 53, paper, 13) +
       Array.from({ length: 6 }, (_, i) => rect(44 + 38 * i, 32, 30, 34, gold)).join('') +
       path('M44 149H267M44 142v14m223 -14v14', 'none', blue) +
       tin(85, 121, 0, 0.47) +
       tin(221, 121, 0, 0.47, green) +
       arrow(155, 116, 0, 0.6) +
-      text(155, 179, '飞星号 · 10 点走 46 mm', blue),
+      text(155, 179, t('book.speed', { hull: FLEET[0].name, ap: AP_UNIT, move: mobility(FLEET[0]).move }), blue),
   ],
   [
-    '伸缩尺子',
-    '拖尺子往里收，飞得远。往外伸，打得近、落得重。',
+    t('book.ruler'),
+    t('book.rulerTip'),
     tin(87, 65, 0, 0.68, blue, false) +
       at(66, 68, 0, 0.69, ruler) +
       arrow(167, 67, 180, 0.66) +
-      text(252, 73, '收 · 远', green, 21) +
+      text(252, 73, t('book.long'), green, 21) +
       tin(87, 154, 0, 0.68, blue, false) +
       at(108, 156, 0, 0.69, ruler) +
       arrow(166, 131, 0, 0.65, red) +
-      text(252, 158, '伸 · 重', red, 21),
+      text(252, 158, t('book.hard'), red, 21),
   ],
   [
-    '改变弧线',
-    '滑块往左垫尺尾，压低弧线。往右垫支点，越过掩体。',
+    t('book.arc'),
+    t('book.arcTip'),
     rect(134, 105, 45, 66, blue) +
       rect(124, 93, 64, 19, gold) +
       path('M36 139Q144 -126 277 146', 'none', green, 4, '7 7') +
       path('M36 139Q93 84 133 117', 'none', red, 4, '6 6') +
       rubber(33, 140) +
       rubber(168, 27, 30, 0.8) +
-      text(69, 55, '高抛', green) +
-      text(79, 164, '低射', red) +
+      text(69, 55, t('hud.high'), green) +
+      text(79, 164, t('hud.low'), red) +
       boom(125, 116, 0.51),
   ],
   [
-    '蓄力开炮',
-    '按住红钮或空格，看刻度上下跑。松手的一刻决定力度。',
+    t('book.fire'),
+    t('book.fireTip'),
     rect(52, 14, 43, 162, paper, 12) +
       rect(59, 58, 29, 111, gold) +
       path('M55 43h14m-14 25h14m-14 25h14m-14 25h14m-14 25h14', 'none', ink, 3) +
@@ -151,12 +153,12 @@ const pages = [
       arrow(119, 134, 90, 0.58) +
       rect(159, 64, 118, 59, '#96312d', 15) +
       rect(159, 58, 118, 57, red, 15) +
-      text(218, 94, '按住蓄力', paper, 21) +
+      text(218, 94, t('book.hold'), paper, 21) +
       click(248, 127),
   ],
   [
-    '瞄准支点',
-    '擦边也掉耐久。越靠近尺子的支点，直击越疼。',
+    t('book.pivot'),
+    t('book.pivotTip'),
     tin(130, 116, -6, 1.42, red) +
       ring(205, 111, 25, paper) +
       ring(205, 111, 17, red) +
@@ -166,8 +168,8 @@ const pages = [
       star(49, 44),
   ],
   [
-    '一击击沉',
-    '耐久归零，或最后一把尺掉进盒内、飞出盒外，都会沉没。',
+    t('book.sink'),
+    t('book.sinkTip'),
     tin(117, 137, 12, 1.02, red, false) +
       boom(163, 98, 0.82) +
       at(196, 48, -28, 0.96, ruler) +
@@ -176,8 +178,8 @@ const pages = [
       star(279, 83, 0.65),
   ],
   [
-    '进圈领补给',
-    '闯关前两关无补给。其余对局第 3 回合起，进圈开炮领两面盾或修补最多 20 点。盾最多四面。',
+    t('book.supply'),
+    t('book.supplyTip', combat),
     [blue, red]
       .map((c, i) =>
         at(
@@ -198,8 +200,8 @@ const pages = [
       .join(''),
   ],
   [
-    '借文具撞船',
-    '打飞带星标的文具。撞上对方，照样能造成伤害。',
+    t('book.props'),
+    t('book.propsTip'),
     rubber(37, 132) +
       arrow(86, 110, -18, 0.62) +
       at(
@@ -214,8 +216,8 @@ const pages = [
       boom(224, 69, 0.51),
   ],
   [
-    '选好橡皮',
-    '三色散射一次飞出三颗。小白兔会乱跳一次，可塑球能黏住对手。',
+    t('book.ammo'),
+    t('book.ammoTip'),
     tin(64, 119, 0, 0.72) +
       [red, blue, green]
         .map(
@@ -226,8 +228,8 @@ const pages = [
         .join(''),
   ],
   [
-    '赢下课间赛',
-    '过关获得属性点和特性。点头像查技能，混战要留到最后。',
+    t('book.win'),
+    t('book.winTip'),
     at(
       148,
       96,
@@ -245,7 +247,7 @@ const pages = [
 export function notebook(panel, exit) {
   panel.className = 'notebook'
   panel.innerHTML =
-    '<div class="spread" aria-live="polite"></div><nav><button id="prevLeaf">‹　上一页</button><span id="panelTitle">课间规则</span><button id="nextLeaf">下一页　›</button></nav>'
+    '<div class="spread" aria-live="polite"></div><nav><button id="prevLeaf">' + t('book.back') + '</button><span id="panelTitle">' + t('book.title') + '</span><button id="nextLeaf">' + t('book.next') + '</button></nav>'
   const spread = panel.querySelector('.spread'),
     back = panel.querySelector('#prevLeaf'),
     next = panel.querySelector('#nextLeaf')
@@ -264,7 +266,7 @@ export function notebook(panel, exit) {
       )
       .join('')
     back.disabled = !page
-    next.textContent = page === pages.length - 2 ? '合上本子' : '下一页　›'
+    next.textContent = page === pages.length - 2 ? t('book.close') : t('book.next')
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const leaf = spread.children[forward ? 0 : 1]
       leaf.animate(

@@ -1,23 +1,15 @@
-// Portrait order matches the class album. Each edition fits all four trays.
-export const editions = [
-  ['三道杠', '#204780', '#142950', '#f55740', '#c5e0ec', 0.2],
-  ['牛奶饼干', '#df4a29', '#71262a', '#ffbd36', '#ffe1a8', 0.43],
-  ['霹雳仔', '#283957', '#142037', '#f6c11a', '#ffc947', 0.17],
-  ['金皇冠', '#12645c', '#13383d', '#ffca56', '#fff1b2', 0.17],
-  ['飞燕队', '#1a79ae', '#173979', '#ff663c', '#b8ebff', 0.6],
-  ['几何迷', '#38679e', '#19366c', '#5ad8d7', '#d0f1dc', 0.23],
-  ['七色画盘', '#c34b77', '#803866', '#66e0cf', '#ffdaae', 0.52],
-  ['全垒打', '#225897', '#142957', '#ed332e', '#fff4d1', 0.32],
-  ['藏书票', '#965737', '#4d2634', '#ffb447', '#ebd1a1', 0.16],
-  ['玻璃弹珠', '#158f88', '#004e68', '#c5ee43', '#c8f4de', 0.7],
-  ['实验仪器箱', '#17625d', '#0c3439', '#eeb35c', '#cee1c1', 0.15],
-  ['教务公文箱', '#852a36', '#381725', '#e7b659', '#ecd5a0', 0.14],
-].map(([name, base, shade, trim, inside, radius]) => ({ name, base, shade, trim, inside, radius }))
+import roster from '../data/roster.json' with { type: 'json' }
+import { t } from './i18n.js'
+
+export const editions = roster.editions.map((skin) => ({
+  ...skin,
+  name: t('edition.' + skin.id + '.name'),
+}))
 
 // Raised fittings sit outside the ruler's travel. Hinges, corner protectors,
 // clasps and pencil clips use the same dimensions in the album and on deck.
-export function fittings(p, id, b, w, d, side, { box, rod, group }) {
-  const { shade, trim } = editions[id]
+export function fittings(p, slot, b, w, d, side, { box, rod, group }) {
+  const { shade, trim, art: id } = editions[slot]
   const { h } = b
   const brass = 0xf8c75f,
     ink = 0x152c46

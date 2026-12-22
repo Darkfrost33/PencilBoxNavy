@@ -1,34 +1,39 @@
+import { t } from './i18n.js'
 import { editions } from './editions.js'
 import { MAPS, mapSketch } from './grounds.js'
 import { attributes } from './charts.js'
 import { copyRoster } from './loadouts.js'
 import { sides, createMatch, FLEET, mobility } from './game.js'
-import { AMMO, CLASS, portrait, outfit } from './roster.js'
+import { AMMO, CLASS, portrait, outfit, defaultSkin as pilotSkin } from './roster.js'
 import { icon } from './icons.js'
 import * as audio from './sound.js'
 
 const cache = new Map()
 export function preview(board, ammo, side = 0, type = null, skin = -1) {
   const key = [type, side, ammo, skin].join('/')
-  if (!cache.has(key)) cache.set(key, board.preview(FLEET[type], side, ammo, skin))
-  return cache.get(key)
+  // Bound the number of full-size data URLs when browsing large collections.
+  if (cache.has(key)) return cache.get(key)
+  const image = board.preview(FLEET[type], side, ammo, skin)
+  if (cache.size >= 64) cache.delete(cache.keys().next().value)
+  cache.set(key, image)
+  return image
 }
 const steps = [
-  { title: '选择角色', key: 'pilots', icon: 'student', list: CLASS },
-  { title: '选择笔盒', key: 'types', icon: 'tin', list: FLEET },
-  { title: '选择橡皮', key: 'ammo', icon: 'gum', list: AMMO },
+  { title: t('pick.pilot'), key: 'pilots', icon: 'student', list: CLASS },
+  { title: t('pick.hull'), key: 'types', icon: 'tin', list: FLEET },
+  { title: t('pick.ammo'), key: 'ammo', icon: 'gum', list: AMMO },
 ]
 function info(pending, side, stage, index) {
   const hero = steps[stage].list[index]
   if (stage === 0)
-    return { name: hero.name, tag: hero.role, detail: '自动技能', tip: hero.trait + ' · ' + hero.desc }
+    return { name: hero.name, tag: hero.role, detail: t('pick.auto'), tip: hero.trait + ' · ' + hero.desc }
   if (stage === 1) {
     const hull = pending.ship?.(index) || outfit(hero, side, pending.pilots[side])
     return {
       name: hull.name,
       tag: hull.type,
       detail: hull.desc,
-      tip: `耐久 ${hull.hp} · 10 点体力转向 ${mobility(hull).turn} / 移动 ${mobility(hull).move}`,
+      tip: t('pick.stats', { hp: hull.hp, ...mobility(hull) }),
     }
   }
   return { name: hero.name, tag: '', detail: hero.desc, tip: hero.desc }
@@ -44,24 +49,24 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
   panel.innerHTML = `<div class="pageHead">
    <span id="playerFlag"></span>
    <div class="stepTrack"></div>
-   <button id="editCPU" title="给电脑选角色和装备" aria-label="设置电脑搭配"></button>
+   <button id="editCPU" title="${t('pick.cpuTitle')}" aria-label="${t('pick.cpuLabel')}"></button>
  </div>
  <div class="album">
-   <div class="shelf"><div class="options" role="group" aria-labelledby="panelTitle"></div><div class="shelfPager" hidden><button aria-label="上一页">‹</button><b></b><button aria-label="下一页">›</button></div></div>
+   <div class="shelf"><div class="options" role="group" aria-labelledby="panelTitle"></div><div class="shelfPager" hidden><button aria-label="${t('pick.previousPage')}">‹</button><b></b><button aria-label="${t('pick.nextPage')}">›</button></div></div>
    <div class="feature" aria-live="polite"></div>
  </div>
  <div class="pageFoot">
    <button class="paper" id="previousStep">${icon('arrow')}<span></span></button>
-   <button id="reuse" title="使用这名玩家上次开战的搭配">${icon('undo')}沿用上次</button>
+   <button id="reuse" title="${t('pick.lastLoadout')}">${icon('undo')}${t('pick.reuse')}</button>
    <button class="paper" id="mapPicker"></button>
-   <small id="replaceNote" hidden>将替换当前对局</small>
+   <small id="replaceNote" hidden>${t('pick.replace')}</small>
    <button class="primary" id="nextStep"><span></span>${icon('arrow')}</button>
  </div>`
   const el = (s) => panel.querySelector(s)
   const opts = el('.options'),
     feature = el('.feature')
   const finishes = [-1, ...(pending.availableSkins ?? editions.map((_, i) => i))]
-  const defaultSkin = () => pending.skin ?? pending.pilots[side]
+  const defaultSkin = () => pending.skin ?? pilotSkin(pending.pilots[side])
   const chosenSkin = () => pending.skins[side] ?? defaultSkin()
   function finishPicker() {
     const options = finishes.map(
@@ -71,13 +76,13 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
         '" ' +
         (id === chosenSkin() ? 'selected' : '') +
         '>' +
-        (editions[id]?.name || '原版涂装') +
+        (editions[id]?.name || t('pick.original')) +
         '</option>',
     )
     return (
-      '<span class="finishes"><button aria-label="上一款涂装">‹</button><select aria-label="笔盒涂装">' +
+      '<span class="finishes"><button aria-label="' + t('pick.prevSkin') + '">‹</button><select aria-label="' + t('pick.skin') + '">' +
       options.join('') +
-      '</select><button aria-label="下一款涂装">›</button></span>'
+      '</select><button aria-label="' + t('pick.nextSkin') + '">›</button></span>'
     )
   }
   function changeSkin(id) {
@@ -128,7 +133,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
         if (i < step) {
           const chosen = pending[key][side]
           const thumb = i === 0 ? portrait(chosen) : `<img alt="" src="${casePreview(chosen)}">`
-          return `<button class="step done" title="重选${list[chosen].name}" aria-label="返回${title}">${thumb}</button>`
+          return `<button class="step done" title="${t('pick.reselect', { name: list[chosen].name })}" aria-label="${t('pick.return', { title })}">${thumb}</button>`
         }
         return `<div class="step ${i === step ? 'current' : ''}" aria-label="${title}">${icon(symbol)}${i === step ? `<h2 id="panelTitle">${title}</h2>` : ''}</div>`
       })
@@ -144,7 +149,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
           }),
       )
     el('#editCPU').hidden = !!first || !pending.cpu || !!side
-    el('#editCPU').innerHTML = portrait(pending.pilots[1]) + '电脑' + icon('pencil')
+    el('#editCPU').innerHTML = portrait(pending.pilots[1]) + t('pick.cpu') + icon('pencil')
     const capacity = step ? 6 : 12
     const choices = pending.allowed?.[stage.key] || stage.list.map((_, i) => i)
     const total = Math.ceil(choices.length / capacity)
@@ -163,7 +168,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
         .slice(offset, offset + capacity)
         .map((i) => {
           const { name, tag, tip } = info(pending, side, step, i)
-          return `<button class="pick" data-option="${i}" aria-label="${name}${tag ? '，' + tag : ''}" title="${name} · ${tip}">
+          return `<button class="pick" data-option="${i}" aria-label="${name}${tag ? ' · ' + tag : ''}" title="${name} · ${tip}">
        ${image(i)}${step ? `<small>${name}</small>` : ''}<i class="tick">${icon('tick')}</i></button>`
         })
         .join('')
@@ -180,23 +185,23 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
     const final = step === 2 && (seat !== null || (pending.cpu ? !side : side))
     el('#nextStep span').textContent =
       step < last
-        ? '下一步'
+        ? t('pick.next')
         : first
-          ? '保存配装'
+          ? t('pick.save')
           : seat !== null
-            ? '准备就绪'
+            ? t('pick.ready')
             : final
-              ? '开始决斗'
+              ? t('pick.start')
               : pending.cpu
-                ? '完成'
-                : '轮到 2P'
+                ? t('pick.done')
+                : t('pick.second')
     const mapBtn = el('#mapPicker')
     mapBtn.hidden = !final || !!first || seat > 0
     if (!mapBtn.hidden) {
       const boats = createMatch(pending.types).boats
       const id = pending.map || 0
       mapBtn.innerHTML = mapSketch(id, boats) + '<span>' + MAPS[id].name + ' ›</span>'
-      mapBtn.title = '选择场地 · ' + MAPS[id].hint
+      mapBtn.title = t('pick.map') + ' · ' + MAPS[id].hint
       mapBtn.onclick = () => {
         audio.play('key')
         panel.querySelector('.album').hidden = true
@@ -205,7 +210,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
         const view = document.createElement('div')
         view.className = 'atlases'
         view.innerHTML =
-          '<h2>选择场地</h2><div class="atlas">' +
+          '<h2>' + t('pick.map') + '</h2><div class="atlas">' +
           MAPS.map(
             (m, i) =>
               '<button data-map-id="' +
@@ -220,7 +225,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
               m.hint +
               '</small></button>',
           ).join('') +
-          '</div><button class="paper clubBack">返回</button>'
+          '</div><button class="paper clubBack">' + t('pick.back') + '</button>'
         function close() {
           view.remove()
           el('.album').hidden = el('.pageHead').hidden = el('.pageFoot').hidden = false
@@ -240,7 +245,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
       }
     }
     el('#previousStep span').textContent =
-      step > first || (seat === null && side && !pending.cpu) ? '上一步' : seat !== null ? '退出房间' : '返回'
+      step > first || (seat === null && side && !pending.cpu) ? t('pick.previous') : seat !== null ? t('room.exit') : t('pick.back')
     el('#reuse').hidden = !saved || step !== 0 || warn
     if (saved) el('#reuse').title = steps.map(({ key, list }) => list[saved[key][side]].name).join(' · ')
     el('#replaceNote').hidden = !warn || !final
@@ -306,5 +311,9 @@ export function opening(g) {
   const cards = g.boats.map(
     (b) => `<div>${portrait(b.pilot)}<strong>${b.perk.name}</strong><small>${b.name}</small></div>`,
   )
-  return `<span class="ringing">下课啦！</span><div class="versus">${cards.join('<b>VS</b>')}</div><span class="duel">${g.boats[1].boss ? (g.boats[1].boss.id === 'doubleCheck' ? '班长考核 · ' : '首领战 · ') + g.boats[1].boss.name : g.boats.length > 2 ? '各自为战' : '开始决斗'}</span><small>点击跳过</small>`
+  const boss = g.boats[1].boss
+  const mode = boss
+    ? t(boss.id === 'doubleCheck' ? 'intro.rep' : 'intro.boss', { name: boss.name })
+    : g.boats.length > 2 ? t('intro.free') : t('intro.duel')
+  return `<span class="ringing">${t('intro.bell')}</span><div class="versus">${cards.join('<b>VS</b>')}</div><span class="duel">${mode}</span><small>${t('intro.skip')}</small>`
 }

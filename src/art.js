@@ -1,3 +1,4 @@
+import { t } from './i18n.js'
 import * as T from 'three'
 export function random(seed = 1) {
   return () => {
@@ -146,7 +147,7 @@ export function wood() {
     }
   })
 }
-export function lid(art, team) {
+export function lid(art, team, palette) {
   return paint(1024, 480, (c, w, h) => {
     const f = random(34),
       cream = '#fff2c5',
@@ -160,7 +161,7 @@ export function lid(art, team) {
             ? '#078d70'
             : art === 3
               ? '#804d97'
-              : ['#1153aa', '#be291c', '#0d8050', '#8139ba'][team],
+              : palette.lid,
       shade =
         art === 1
           ? '#8c3518'
@@ -168,7 +169,7 @@ export function lid(art, team) {
             ? '#034e54'
             : art === 3
               ? '#412861'
-              : ['#0a3274', '#831827', '#075537', '#572576'][team],
+              : palette.lidShade,
       light =
         art === 1
           ? '#ffba17'
@@ -176,7 +177,7 @@ export function lid(art, team) {
             ? '#7bdc95'
             : art === 3
               ? '#ee85b3'
-              : ['#3fa9e5', '#f76729', '#4fc382', '#c97aeb'][team]
+              : palette.lidLight
     const grad = c.createLinearGradient(160, 0, 700, 500)
     grad.addColorStop(0, light)
     grad.addColorStop(0.56, base)
@@ -332,13 +333,14 @@ export function lid(art, team) {
       c.fillRect(5, 9, 477, 323)
       c.fillStyle = '#fff1c7'
       c.fillRect(0, 0, 477, 323)
-      c.fillStyle = ['#1661b2', '#bf3520', '#0d8050', '#8139ba'][team]
+      c.fillStyle = palette.badge
       c.fillRect(0, 0, 477, 59)
       c.fillStyle = cream
       c.font = 'bold 37px Microsoft YaHei, sans-serif'
       c.textAlign = 'center'
-      c.fillText('课   程   表', 232, 43)
+      c.fillText(t('art.schedule'), 232, 43)
       c.font = 'bold 27px Microsoft YaHei, sans-serif'
+      const entries = [t('art.week'), t('art.class1'), t('art.class2'), t('art.class3'), t('art.class4')]
       for (let col = 0; col < 5; col++)
         for (let row = 0; row < 5; row++) {
           const x = 18 + 89 * col,
@@ -346,7 +348,6 @@ export function lid(art, team) {
           c.fillStyle = !row ? '#ffcd60' : (row + col) % 2 ? '#ffe7a7' : '#fffad6'
           c.fillRect(x, y, 85, 44)
           c.fillStyle = navy
-          const entries = ['一二三四五', '语数语数语', '数语数语数', '体音美体音', '美体自音体']
           c.fillText(entries[row][col], x + 42, y + 33)
         }
       star(c, 437, 25, 19, yellow, 5)
@@ -430,16 +431,16 @@ export function notebook(kind) {
       c.textAlign = 'center'
       c.fillStyle = ink
       c.font = 'bold 106px KaiTi,serif'
-      c.fillText(kind ? '算 术' : '语 文', 360, 255)
+      c.fillText(kind ? t('art.math') : t('art.reading'), 360, 255)
       c.font = 'bold 61px SimSun,serif'
-      c.fillText('练 习 簿', 360, 390)
+      c.fillText(t('art.workbook'), 360, 390)
       for (let i = 0; i < 3; i++) {
         c.font = '35px SimSun'
-        c.fillText(['学校', '班级', '姓名'][i], 168, 648 + 75 * i)
+        c.fillText([t('art.school'), t('art.class'), t('art.name')][i], 168, 648 + 75 * i)
         line(c, [231, 650 + 75 * i, 564, 650 + 75 * i], ink, 2)
       }
       c.font = '42px KaiTi'
-      c.fillText('三 年 二 班', 381, 717)
+      c.fillText(t('art.grade'), 381, 717)
     }
     c.fillStyle = '#20242942'
     c.fillRect(6, 0, 13, h)
@@ -543,7 +544,7 @@ export function sketches() {
       draw(1780, 510, 0.3, () => {
         c.font = 'bold 92px KaiTi'
         c.fillStyle = '#582f1780'
-        c.fillText('早', 0, 0)
+        c.fillText(t('art.morning'), 0, 0)
       })
     },
     true,
@@ -598,7 +599,8 @@ export function sunlight() {
 }
 
 // Screen-printed tins. Turn the strip a quarter turn for the two narrow wells.
-export function editionPrint(id, theme, twin) {
+export function editionPrint(slot, theme, twin) {
+  const id = theme.art ?? slot
   const { base, shade, trim } = theme
   return paint(twin ? 384 : 832, twin ? 832 : 384, (c) => {
     if (twin) c.transform(0, 1, -1, 0, 384, 0)
@@ -744,7 +746,7 @@ export function editionPrint(id, theme, twin) {
     }
     c.restore()
     const words = [
-      '三道杠',
+      t('art.leader'),
       'MILK',
       'ZAP!',
       'ROYAL',
@@ -752,10 +754,10 @@ export function editionPrint(id, theme, twin) {
       'X + Y',
       'COLOR',
       'ACE',
-      '藏书票',
+      t('art.books'),
       'POP!',
-      '实验室',
-      '教务处',
+      t('art.lab'),
+      t('art.dean'),
     ]
     const formal = id === 11 || id === 10 || id === 8 || id === 0
     if (formal) {

@@ -5,44 +5,24 @@ import {
   ROUTE,
   balance,
   unlocked,
+  unlockedSkins,
+  upgrades,
   schoolMatch,
   saveSeason,
   rookie,
 } from './season.js'
-import { AMMO, CLASS, HERO, portrait, expression } from './roster.js'
-import { FLEET, mobility } from './game.js'
+import { AMMO, CLASS, HERO, captain, portrait, defeatedFace, expression, defaultSkin } from './roster.js'
+import { t } from './i18n.js'
+import { AP, FLEET, mobility } from './game.js'
 import { mapFor, mapSketch } from './grounds.js'
 import { STATS, statLabel } from './charts.js'
 import { choose, preview } from './menus.js'
 import * as audio from './sound.js'
 
 const pad = (n) => String(n).padStart(2, '0')
-const lines = [
-  '下次，我一定会算准的……',
-  '呜哇！我的大铁盒！',
-  '这回不算，再来一局！',
-  '这可是我最新的笔盒呀！',
-  '就差那么一点点！',
-  '咦？我算错了哪一步？',
-  '我的小船沉啦……',
-  '下一发一定是全垒打！',
-  '我明明把尺子摆稳了呀……',
-  '哇啊！不许笑我！',
-  '看来还得再备备课。',
-  '下课时间到！都给我坐好！',
-  '再试一次，我能行！',
-]
 export function defeat(loser) {
-  const id = loser.pilot
-  return (
-    '<div class="defeat"><div class="still">' +
-    expression(id === HERO ? 13 : id) +
-    '</div><div><strong>' +
-    loser.perk.name +
-    '</strong><p>' +
-    lines[id] +
-    '</p></div></div>'
-  )
+  return `<div class="defeat"><div class="still">${defeatedFace(loser.pilot)}</div>
+    <div><strong>${loser.perk.name}</strong><p>${loser.perk.loss}</p></div></div>`
 }
 export function clubhouse(panel, board, s, start, exit, testing, ending) {
   let level = Math.min(s.cleared, ROUTE.length - 1)
@@ -82,15 +62,15 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
       return (
         (p ? portrait(id) : expression(15)) +
         '<span><b>' +
-        (p ? p.trait : '无特性') +
+        (p ? p.trait : t('club.none')) +
         '</b><small>' +
-        (p ? p.desc : s.cleared ? '保留空位' : '击败对手解锁') +
+        (p ? p.desc : s.cleared ? t('club.empty') : t('club.unlock')) +
         '</small></span>'
       )
     }
     if (library) {
       panel.innerHTML =
-        '<div class="clubHeading"><h2 id="panelTitle">装备特性</h2><span>只能选 1 个</span></div><section class="collection">' +
+        `<div class="clubHeading"><h2 id="panelTitle">${t('club.equip')}</h2><span>${t('club.one')}</span></div><section class="collection">` +
         [-1, ...unlocked(s)]
           .map(
             (id) =>
@@ -103,7 +83,7 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
               '</button>',
           )
           .join('') +
-        '</section><button class="paper clubBack">返回</button>'
+        `</section><button class="paper clubBack">${t('club.back')}</button>`
       panel.querySelectorAll('[data-trait]').forEach(
         (btn) =>
           (btn.onclick = () => {
@@ -123,53 +103,59 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
     }
     const allowed = testing ? null : availableGear(s.cleared)
     const starter = !testing && !s.cleared
+    const progress = __DEV__ && testing
+      ? t('club.testing')
+      : local ? t('club.local') : t('club.progress', { count: s.cleared, total: ROUTE.length })
+    const rivalInfo = boss
+      ? t(boss.id === 'doubleCheck' ? 'club.rep' : 'club.boss', { hp: lineup.boats[1].hp })
+      : lineup.boats.length > 2
+        ? t('club.others', { names: lineup.boats.slice(2).map((b) => b.perk.name).join(t('season.separator')) })
+        : FLEET[opponent.hull].name + ' · ' + AMMO[opponent.ammo].name
+    const tactics = boss
+      ? `<strong class="trick">${t('trait.exclusive', { name: boss.name })}</strong>${boss.desc}`
+      : mode ? t('club.survivor') : map.hint
     panel.className = 'club'
-    panel.innerHTML = `<div class="clubHeading"><h2 id="panelTitle">${done ? '全班制霸！' : '课间挑战赛'}</h2><span>${__DEV__ && testing ? '开发测试 · 不存档' : local ? '仅本次保留' : '已通关 ' + s.cleared + ' / 12'}</span></div>
-  <nav class="route">${ROUTE.map(({ pilot }, n) => `<button data-stage="${n}" aria-label="第${n + 1}关 ${CLASS[pilot].name}" title="${CLASS[pilot].name}" ${n > s.cleared ? 'disabled' : ''} aria-pressed="${level === n}">${portrait(pilot)}<small>${n < s.cleared ? '✓' : pad(n + 1)}</small></button>`).join('')}</nav>
+    panel.innerHTML = `<div class="clubHeading"><h2 id="panelTitle">${done ? t('club.won') : t('club.title')}</h2><span>${progress}</span></div>
+  <nav class="route">${ROUTE.map(({ pilot }, n) => `<button data-stage="${n}" aria-label="${t('club.stageName', { number: n + 1, name: CLASS[pilot].name })}" title="${CLASS[pilot].name}" ${n > s.cleared ? 'disabled' : ''} aria-pressed="${level === n}">${portrait(pilot)}<small>${n < s.cleared ? '✓' : pad(n + 1)}</small></button>`).join('')}</nav>
   <div class="clubGrid">
    ${
      starter
        ? `<section class="starter">
-      <div class="clubPerson">${portrait(HERO)}<div><b>小船长</b><small>初始装备</small></div></div>
-      <div class="starterKit"><figure><img alt="" src="${preview(board, 0, 0, 0)}"><figcaption>飞星号</figcaption></figure><span>＋</span><figure><img alt="" src="${preview(board, 0)}"><figcaption>方块橡皮</figcaption></figure></div>
+      <div class="clubPerson">${portrait(HERO)}<div><b>${captain.name}</b><small>${t('club.starter')}</small></div></div>
+      <div class="starterKit"><figure><img alt="" src="${preview(board, s.ammo, 0, s.hull)}"><figcaption>${FLEET[s.hull].name}</figcaption></figure><span>＋</span><figure><img alt="" src="${preview(board, s.ammo)}"><figcaption>${AMMO[s.ammo].name}</figcaption></figure></div>
    </section>`
        : `<section class="logbook">
-    <div class="clubPerson">${done ? expression(14) : portrait(HERO)}<div><b>小船长</b><small>${s.cleared ? '可分配 ' + pts + ' 点' : '初始属性 · 无加成'}</small></div></div>
-    <small class="apNote">移动、转向、调尺共用 60 点体力</small>
+    <div class="clubPerson">${done ? expression(14) : portrait(HERO)}<div><b>${captain.name}</b><small>${s.cleared ? t('club.points', { count: pts }) : t('club.noPoints')}</small></div></div>
+    <small class="apNote">${t('hud.apHint', { ap: AP })}</small>
     <div class="points">${STATS.map((stat, i) => {
       const { name, step } = stat
       const marks = Array.from(
-        { length: 5 },
+        { length: upgrades.limit },
         (_, j) => '<i class="' + (j < s.levels[i] ? 'on' : '') + '"></i>',
       )
       return `<div>
         ${statLabel(stat, actual[i])}<strong>${actual[i]}</strong>
-        <button data-minus="${i}" aria-label="收回${name}" ${s.levels[i] ? '' : 'disabled'}>−</button>
+        <button data-minus="${i}" aria-label="${t('club.refund', { name })}" ${s.levels[i] ? '' : 'disabled'}>−</button>
         <div class="rank">${marks.join('')}</div>
-        <button data-plus="${i}" aria-label="增加${name}" title="每次升级${step}" ${pts && s.levels[i] < 5 ? '' : 'disabled'}>+</button>
+        <button data-plus="${i}" aria-label="${t('club.increase', { name })}" title="${t('club.upgrade', { step })}" ${pts && s.levels[i] < upgrades.limit ? '' : 'disabled'}>+</button>
       </div>`
     }).join('')}</div>
     <button id="slot" ${s.cleared ? '' : 'disabled'}>${traitCard(s.trait)}${s.cleared ? '›' : ''}</button>
    </section>`
    }
    <section class="matchCard">
-    <div class="clubPerson">${portrait(opponent.pilot)}<div><b>${rival.name}</b><small>${
-      boss
-        ? (boss.id === 'doubleCheck' ? '班长 · ' : '首领 · ') + lineup.boats[1].hp + ' 耐久'
-        : lineup.boats.length > 2
-          ? '同场 · ' +
-            lineup.boats
-              .slice(2)
-              .map((b) => b.perk.name)
-              .join('、')
-          : FLEET[opponent.hull].name + ' · ' + AMMO[opponent.ammo].name
-    }</small></div><em>第 ${pad(level + 1)} 关</em></div>
-    <div class="rivalTrait"><b>特性 · ${rival.trait}</b><span>${rival.desc}</span></div>
-    <div class="tactic">${mapSketch(opponent.map, lineup.boats, map)}<div><b>${mode ? mode + ' · ' : ''}${map.name}</b><small>${boss ? '<strong class="trick">专属技 · ' + boss.name + '</strong>' + boss.desc : mode ? '各自为战，最后一艘船获胜' : map.hint}</small></div></div>
-    ${starter ? `<div class="firstPrize">★　获胜解锁${prizeAt(1)}</div>` : `<button id="editGear"><span>${FLEET[s.hull].name} · ${AMMO[s.ammo].name}</span><b>${allowed?.ammo.length === 1 ? '更换笔盒' : '更改配装'}　›</b></button>`}
+    <div class="clubPerson">${portrait(opponent.pilot)}<div><b>${rival.name}</b><small>${rivalInfo}</small></div><em>${t('club.stage', { number: pad(level + 1) })}</em></div>
+    <div class="rivalTrait"><b>${t('club.trait', { name: rival.trait })}</b><span>${rival.desc}</span></div>
+    <div class="tactic">${mapSketch(opponent.map, lineup.boats, map)}<div><b>${mode ? mode + ' · ' : ''}${map.name}</b><small>${tactics}</small></div></div>
+    ${starter ? `<div class="firstPrize">★　${t('club.prize', { name: prizeAt(1) })}</div>` : `<button id="editGear"><span>${FLEET[s.hull].name} · ${AMMO[s.ammo].name}</span><b>${allowed?.ammo.length === 1 ? t('club.hull') : t('club.gear')}　›</b></button>`}
    </section>
   </div>
-  <div class="clubFoot"><button class="paper clubBack">${confirm ? '取消' : __DEV__ && testing ? '控制台' : '主菜单'}</button>${done ? '<button id="albumEnd">★ 通关纪念画</button>' : ''}${s.cleared && !testing ? '<button id="restartRun">' + (confirm ? '确认清空进度' : '重新闯关') + '</button>' : ''}<button id="launchStage" class="primary">${level < s.cleared ? '重温本关' : '开始挑战'}　›</button></div>`
+  <div class="clubFoot">
+    <button class="paper clubBack">${confirm ? t('club.cancel') : __DEV__ && testing ? t('club.console') : t('club.home')}</button>
+    ${done ? `<button id="albumEnd">★ ${t('club.album')}</button>` : ''}
+    ${s.cleared && !testing ? `<button id="restartRun">${confirm ? t('club.erase') : t('club.restart')}</button>` : ''}
+    <button id="launchStage" class="primary">${level < s.cleared ? t('club.replay') : t('club.start')}　›</button>
+  </div>`
     panel.querySelectorAll('[data-stage]').forEach(
       (b) =>
         (b.onclick = () => {
@@ -191,9 +177,9 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
         allowed,
         cpu: true,
         pilots: [HERO, opponent.pilot],
-        skin: s.trait,
+        skin: defaultSkin(s.trait),
         skins: [s.skin ?? null, null],
-        availableSkins: testing ? undefined : unlocked(s),
+        availableSkins: testing ? undefined : unlockedSkins(s),
         types: [s.hull, opponent.hull],
         ammo: [s.ammo, opponent.ammo],
         ship: (hull) => schoolMatch({ ...s, hull }, level).boats[0],

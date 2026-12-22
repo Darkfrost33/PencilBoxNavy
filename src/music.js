@@ -1,4 +1,4 @@
-// 课间小调 · an original 16-bar tune, lightly swung at 96 bpm.
+// Recess Tune · an original 16-bar tune, lightly swung at 96 bpm.
 // Render once in memory. Wrap the note tails so the repeat has no seam.
 export const rate = 22050
 export async function score(yieldFrame) {

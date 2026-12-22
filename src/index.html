@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1c3452">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2213%22%20fill%3D%22%23173651%22%2F%3E%3Cpath%20fill%3D%22%23fff1b3%22%20d%3D%22M8%2030l21%208%202-30%2020%2024-17%205%2023-8-11%2020H18z%22%2F%3E%3Cpath%20d%3D%22M14%2053q7-5%2013%200t13%200%2012%200%22%20fill%3D%22none%22%20stroke%3D%22%236dd6ed%22%20stroke-width%3D%224%22%2F%3E%3Cpath%20fill%3D%22%23ff5142%22%20d%3D%22M31%206v11l17-6z%22%2F%3E%3C%2Fsvg%3E">
-<title>课桌海战 · Pencil Box Navy</title>
+<title>Pencil Box Navy</title>
 <style>/*CSS*/</style>
 </head>
 <body>
 <main id="game">
-  <canvas id="sea" aria-label="拖盒移动，拖尺调支点，按住空白桌面绕自己的船拖动转向"></canvas>
+  <canvas id="sea" aria-label="{{hud.controls}}"></canvas>
   <div id="film"></div>
   <header>
     <div class="logo">
@@ -25,78 +25,79 @@
           <path d="M5 69Q15 76 25 68Q37 77 47 68Q57 76 68 68Q79 77 88 68L87 75Q77 82 68 76Q57 84 47 76Q36 84 25 76Q16 82 6 77Z" fill="#439cda"/>
         </g>
       </svg>
-      <div><h1 data-t="课桌海战">课桌海战</h1><div class="english">PENCIL BOX NAVY</div></div>
+      <div><h1 data-t="{{app.name}}">{{app.name}}</h1><div class="english">{{app.subtitle}}</div></div>
     </div>
     <div class="turn">
-      <div class="number"><span>★</span>第 <b id="round">01</b> 回合<span>★</span></div>
-      <strong id="turnText">蓝方行动</strong><small id="wind" hidden></small>
+      <div class="number"><span>★</span><b id="round"></b><span>★</span></div>
+      <strong id="turnText"></strong><small id="wind" hidden></small>
     </div>
     <nav>
-      <button id="sound" class="square" aria-label="关闭声音" title="声音"></button>
-      <button id="help" class="square" aria-label="游戏规则" title="游戏规则" data-icon="help"></button>
-      <button id="pause" class="square" aria-label="暂停" title="暂停 · Esc" data-icon="pause"></button>
+      <button id="sound" class="square" aria-label="{{home.mute}}" title="{{home.sound}}"></button>
+      <button id="help" class="square" aria-label="{{home.rules}}" title="{{home.rules}}" data-icon="help"></button>
+      <button id="pause" class="square" aria-label="{{hud.pause}}" title="{{hud.pauseKey}}" data-icon="pause"></button>
     </nav>
   </header>
   <svg id="guide" aria-hidden="true"><defs><marker id="head" orient="auto" markerWidth="6" markerHeight="6" refX="5.5" refY="3"><polygon points="0,0 6,3 0,6 1.4,3" fill="#fff"/></marker></defs><path stroke="white" stroke-width="3.3" stroke-dasharray="7 6" stroke-linecap="round" marker-end="url(#head)" /></svg>
   <span id="objectHint" hidden></span>
-  <div id="gestureHint" hidden><div id="dragCost" hidden></div><aside id="cancelTip" hidden><i aria-hidden="true"></i>右键取消</aside></div>
+  <div id="gestureHint" hidden><div id="dragCost" hidden></div><aside id="cancelTip" hidden><i aria-hidden="true"></i>{{hud.cancel}}</aside></div>
   <div id="hitLight"></div>
   <div id="supply" hidden><b></b></div>
   <div id="labels"></div>
   <dialog id="traits" aria-labelledby="traitName"></dialog>
   <div id="koLines" hidden></div>
   <div id="burst" hidden></div>
-  <div id="harbor" hidden>出港</div>
+  <div id="harbor" hidden>{{hud.depart}}</div>
   <div id="coachPoint" hidden></div>
   <div id="coach" role="status" hidden><b id="lessonTitle"></b><span id="lessonText"></span></div>
   <div id="notice" role="status"></div>
   <div id="controls">
     <div class="dock">
 
-      <div class="energy" title="移动、转向、调尺共用 60 点体力" aria-label="体力">
-        <div><i data-icon="bolt"></i> <b><span id="ap">60</span><em>/60</em></b></div>
+      <div class="energy" title="{{hud.apHint}}" aria-label="{{hud.ap}}">
+        <div><i data-icon="bolt"></i> <b><span id="ap"></span><em id="maxAp"></em></b></div>
         <div id="bars"></div>
       </div>
       <div class="divider"></div>
-      <button class="tool" id="undo" title="撤销上一步" aria-label="撤销上一步"><i data-icon="undo"></i></button>
+      <button class="tool" id="undo" title="{{hud.undo}}" aria-label="{{hud.undo}}"><i data-icon="undo"></i></button>
       <div id="ammo"><img alt=""></div>
-      <label id="rig" title="左移垫高尺尾，右移垫高支点">
-        <span><b>低射</b><b>标准</b><b>高抛</b></span>
-        <input id="arc" type="range" min="-100" max="100" value="0" step="1" aria-label="调节尺子垫高">
+      <label id="rig" title="{{hud.rig}}">
+        <span><b>{{hud.low}}</b><b>{{hud.standard}}</b><b>{{hud.high}}</b></span>
+        <input id="arc" type="range" min="-100" max="100" value="0" step="1" aria-label="{{hud.arc}}">
       </label>
       <div class="trigger">
 
-        <aside id="power" hidden>
+        <aside id="power" data-memory="{{hud.memory}}" hidden>
           <div class="meter"><div id="fill"></div><div class="ticks"></div><div id="tip"></div></div>
 
         </aside>
-        <button id="fire" aria-label="按住空格蓄力，松开发射">
-          <i data-icon="blast"></i><strong>按住蓄力</strong><kbd>空格</kbd>
+        <button id="fire" aria-label="{{hud.fireKey}}">
+          <i data-icon="blast"></i><strong>{{hud.charge}}</strong><kbd>{{hud.space}}</kbd>
         </button>
       </div>
     </div>
-    <button id="view" class="sideBtn" title="切换视角"><i data-icon="camera"></i><span>俯视</span></button>
+    <button id="view" class="sideBtn" title="{{hud.camera}}"><i data-icon="camera"></i><span>{{hud.top}}</span></button>
   </div>
 </main>
-<section id="home" hidden aria-label="开始菜单">
-  <button id="developer">⚙　开发者控制台</button>
-  <button id="homeSound" class="square" aria-label="关闭声音" data-icon="sound"></button>
+<section id="home" hidden aria-label="{{home.menu}}">
+  <button id="developer">⚙　{{home.developer}}</button>
+  <button id="language" class="paper" title="{{app.switch}}"></button>
+  <button id="homeSound" class="square" aria-label="{{home.mute}}" data-icon="sound"></button>
   <div class="homeContent">
     <div class="mast">
-      <div class="ribbon">★　四年二班　·　课间十分钟　★</div>
+      <div class="ribbon">★　{{home.ribbon}}　★</div>
       <div id="homeLogo"></div>
     </div>
     <div class="startList">
-      <button class="primary" id="arcade"><i data-icon="student"></i>单人闯关 <small>★</small></button>
-      <button class="primary" id="solo"><i data-icon="play"></i>人机对战 <small>1P</small></button>
-      <button class="primary" id="duo"><i data-icon="play"></i>同屏双人 <small>2P</small></button>
-      <div class="homeLinks"><button class="paper" id="online">好友联机</button><button id="rules" class="paper">游戏规则</button></div>
+      <button class="primary" id="arcade"><i data-icon="student"></i>{{home.arcade}} <small>★</small></button>
+      <button class="primary" id="solo"><i data-icon="play"></i>{{home.solo}} <small>1P</small></button>
+      <button class="primary" id="duo"><i data-icon="play"></i>{{home.duo}} <small>2P</small></button>
+      <div class="homeLinks"><button class="paper" id="online">{{home.online}}</button><button id="rules" class="paper">{{home.rules}}</button></div>
     </div>
   </div>
 </section>
-<button id="intro" hidden aria-label="跳过开场"></button>
+<button id="intro" hidden aria-label="{{home.skip}}"></button>
 <div id="overlay" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle"></section></div>
-<template id="graduation"><img alt="放学后的教室里，全班为捧起纸船的小船长鼓掌" src="__ENDING__"></template>
+<template id="graduation"><img alt="{{home.graduation}}" src="__ENDING__"></template>
 <script>/*JS*/</script>
 </body>
 </html>
