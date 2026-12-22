@@ -26,6 +26,7 @@ const paths = {
     '<g transform="rotate(-34 12 12)" stroke-width="1.6"><rect x="6" y="7" width="17" height="10" rx="2.2" fill="#fff6d9"/><path d="M12 7v10m5-10v10" stroke="#df4329"/><path d="M4 9H2m1 3h-5m6 3H0"/></g>',
   cross: '<path d="m6 6 12 12M6 18 18 6" stroke-width="3"/>',
   arrow: '<path d="m9 5 7 7-7 7" stroke-width="3.3"/>',
+  lock: '<rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/>',
   anchor: '<circle cx="12" cy="5" r="3"/><path d="M12 8v13m-4-10h8M3 14q2 7 9 7t9-7m-18 0 3 2m15-2-3 2"/>',
   play: '<path d="m6 4 14 8-14 8z" fill="currentColor"/>',
 }

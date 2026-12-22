@@ -29,11 +29,13 @@ try {
   }
   await page.goto(html('web'))
   assert.equal(await page.locator('#developer').count(), 0)
+  assert.ok(await page.isDisabled('#worldCup'))
   await click('#arcade')
   assert.ok(await page.isDisabled('#switchChapter'))
   assert.equal(await page.locator('[data-stage]').count(), ROUTE.length)
   await setSave(legacy)
-  await click('#arcade')
+  assert.ok(await page.isEnabled('#worldCup'))
+  await click('#worldCup')
   assert.equal(await page.locator('[data-stage]').count(), INTERNATIONAL.length)
   assert.equal(await page.locator('[data-stage]:enabled').count(), 1)
   assert.ok(await page.locator('.rivalKit').evaluate(async (image) => {
@@ -60,11 +62,11 @@ try {
   assert.ok((await page.innerText('.summary')).includes(translate('zh', 'international.stage', { number: 1 })))
   const finished = { ...legacy, international: INTERNATIONAL.length }
   await setSave(finished)
-  await click('#arcade')
+  await click('#worldCup')
   await click('#slot')
   await click('[data-trait="' + INTERNATIONAL.at(-1).pilot + '"]')
   await page.reload()
-  await click('#arcade')
+  await click('#worldCup')
   assert.equal((await read()).ids.trait, 'hank')
   assert.equal(await page.locator('[data-stage]:enabled').count(), INTERNATIONAL.length)
   await snap('complete')

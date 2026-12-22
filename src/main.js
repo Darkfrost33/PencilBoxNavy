@@ -133,6 +133,12 @@ function reset(next = request) {
   g = startMatch(request, run)
   stage = g.stage ?? null
   if (home) {
+    const locked = campaign.cleared < ROUTE.length
+    ids.worldCup.disabled = locked
+    ids.worldCup.title = locked ? t('international.locked') : t('international.title')
+    ids.worldCup.querySelector('small').innerHTML = locked
+      ? icon('lock') + campaign.cleared + '/' + ROUTE.length
+      : t('local.preset.3v3')
     board.top = false
     board.high = 0
     ids.view.querySelector('span').textContent = t('hud.top')
@@ -1159,7 +1165,10 @@ function consolePanel() {
 if (__DEV__) ids.developer.onclick = openConsole
 ids.homeLogo.append($('.logo').cloneNode(true))
 ids.intro.onclick = resume
-ids.arcade.onclick = () => show(chapter(campaign.cleared), 'home')
+ids.arcade.onclick = () => show('club', 'home')
+ids.worldCup.onclick = () => {
+  if (campaign.cleared === ROUTE.length) show('international', 'home')
+}
 ids.custom.onclick = () => show('local', 'home')
 ids.solo.onclick = () => show('setup', 'home', true)
 ids.duo.onclick = () => show('setup', 'home', false)

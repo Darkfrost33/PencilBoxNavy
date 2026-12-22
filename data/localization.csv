@@ -595,16 +595,16 @@ club.erase,确认清空进度,Erase progress?
 club.restart,重新闯关,Restart
 club.replay,重温本关,Replay
 club.start,开始挑战,Start
-international.title,国际赛,International Cup
+international.title,世界赛,World Cup
 international.inspect,查看对手的三维装备,Inspect rival equipment in 3D
 international.drag,拖动旋转 · 上下改变视角,Drag to rotate and tilt
 international.rotate,旋转 45°,Rotate 45°
 international.reset,复位,Reset
 international.close,关闭装备,Close equipment
-international.unlock,国际赛已解锁,International Cup unlocked
-international.locked,打通课间挑战赛后解锁国际赛,Win the Recess Cup to unlock the International Cup
-international.stage,国际赛 · 第 {number} 关,Cup · Stage {number}
-international.won,国际赛冠军！,International champion!
+international.unlock,世界赛已解锁,World Cup unlocked
+international.locked,通关第一章后解锁世界赛,Complete Chapter 1 to unlock the World Cup
+international.stage,世界赛 · 第 {number} 场,World Cup · Match {number}
+international.won,世界赛冠军！,World Cup champions!
 international.album,冠军纪念册,Victory album
 international.finale,七位对手在凛的练习纸上签了名。汉克递来一支笔。「还差一个，冠军！」,"All seven rivals signed Rin’s calligraphy sheet. Hank hands you a pen. “One more to go, champ!”"
 international.erase,确认清空两章进度,Erase both chapters?
@@ -776,3 +776,31 @@ local.teamSize,{team} · {count} 人,{team} · {count}
 local.empty,从上方选一种分队方式，或添加队伍,Choose a preset or add a team
 local.editBack,返回自由对战,Back to setup
 local.orderLabel,第 {number} 位行动,Turn {number}
+arena.shoals.name,世界赛 · 珊瑚浅滩,World Cup · Coral Shoals
+arena.shoals.hint,交错礁群 · 从开阔水道穿行,Staggered reefs · Navigate the channels
+arena.beacons.name,世界赛 · 双塔海峡,World Cup · Beacon Strait
+arena.beacons.hint,红白灯塔 · 留意两翼的涡流,Striped beacons · Watch for whirlpools
+move.reef,前方有岛礁或灯塔,Blocked by land or a beacon
+move.whirlpool,避开海面漩涡,Steer clear of the whirlpool
+naval.role.main,主炮舰,Gunnery
+naval.role.scout,侦察舰,Recon
+naval.role.support,辅助舰,Support
+naval.dreadnought.name,无畏级战列舰,Dreadnought
+naval.dreadnought.desc,单门重炮威力大，移动和转向每回合只能选一种。,One heavy gun. Choose between moving and turning each turn.
+naval.broadside.name,双联装战列巡洋舰,Twin-gun battlecruiser
+naval.broadside.desc,双炮连续射击，第二发沿用航向。移动与转向互斥。,Fires twice on one heading. Choose between moving and turning.
+naval.swift.name,飞燕级快艇,Swift patrol boat
+naval.swift.desc,高速前出，散弹分头探路。单次齐射最多削减目标 {capPct}% 的总耐久。,Fastest scout. Each pellet reveals its path. A volley deals up to {capPct}% of maximum HP.
+naval.pathfinder.name,探路者级侦察巡洋舰,Pathfinder scout cruiser
+naval.pathfinder.desc,侦察弹视野最广。每发最多削减目标 {capPct}% 的总耐久。,The widest shell vision. Each hit deals up to {capPct}% of maximum HP.
+naval.escort.name,哨兵级护卫舰,Sentinel frigate
+naval.escort.desc,为 {interceptRadius} 格内的友舰抵消命中，每场共 {intercepts} 次。,Blocks {intercepts} hits per battle for allies within {interceptRadius} squares.
+naval.decoy.name,海市蜃楼级诱饵船,Mirage decoy ship
+naval.decoy.desc,制造虚假目标，诱导敌舰把炮火浪费在空处。,Projects a false contact to draw enemy fire.
+naval.bulwark.name,堡垒级装甲舰,Bulwark ironclad
+naval.bulwark.desc,装甲减伤 {armorPct}%，加固炮座不会被击落。,Armor reduces damage by {armorPct}%. Reinforced guns cannot be knocked loose.
+naval.jammer.name,夜幕级电子战舰,Nightfall electronic warfare ship
+naval.jammer.desc,干扰敌方侦察。侦测本舰和 {jamRadius} 格内友舰的距离缩短 {jamPct}%。,Reduces enemy detection range by {jamPct}% for itself and allies within {jamRadius} squares.
+naval.intercept,护卫舰拦截,Frigate interception
+naval.moveLock,主炮舰本回合已转向，无法移动,Already turned this turn. Main guns cannot move now.
+naval.turnLock,主炮舰本回合已移动，无法转向,Already moved this turn. Main guns cannot turn now.

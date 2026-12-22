@@ -44,6 +44,14 @@
   text-shadow: none;
   box-shadow: 0 2px var(--ink);
 }
+#home #worldCup { background: #ac3524; }
+#home #worldCup:hover:enabled { background: #ca482d; }
+#home #worldCup:disabled { background: #465060; color: #fff0cd; }
+#worldCup small { display: flex; gap: .3em; align-items: center; }
+#home .startList button.primary { height: 2.55em; }
+@media (max-height: 510px) {
+  #home .startList button.primary { height: 2.1em; }
+}
 #home .homeLinks { margin-top: .05em; }
 #home :is(.paper,#language), #panel .paper { background: #fff2d4; }
 #panel.club, #panel.assembly, #panel.setup {
