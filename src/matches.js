@@ -1,5 +1,5 @@
 import presets from '../data/matches.json' with { type: 'json' }
-import { createMatchFromSpec, createMatchFromSeats } from './game.js'
+import { createLocalMatch, createMatchFromSpec, createMatchFromSeats } from './game.js'
 import { schoolMatch } from './season.js'
 
 // Only the setup UI and lobby need parallel choice arrays. Battle state always
@@ -13,6 +13,8 @@ export function startMatch(request, run) {
     }
     case 'campaign':
       return schoolMatch(run, request.stage)
+    case 'local':
+      return createLocalMatch(request.spec)
     case 'lineup': {
       const { types, pilots, skins, ammo, cpu, map, arena } = request.lineup
       const seats = types.map((hull, i) => ({ hull, pilot: pilots[i], ammo: ammo[i] }))

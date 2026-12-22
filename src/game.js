@@ -3,9 +3,10 @@ import { applyImpactSkills } from './impact-skills.js'
 import { MAPS, arenaById, mapFor, setupGround, seatBoat, surface, wind } from './grounds.js'
 import { descendingArc, gravity } from './ballistics.js'
 import { AMMO, CLASS, HERO, captain, outfit, loadAt, slideAt, shieldGain } from './roster.js'
-import { indexById } from './catalog.js'
+import { indexById, savedSlot } from './catalog.js'
+import { editions } from './editions.js'
 import { FLEET, RW, rulerGeometry, workingGuns } from './fleet.js'
-import { formation, seatNames } from './formations.js'
+import { formation, localFormation, seatNames } from './formations.js'
 import { t as tr } from './i18n.js'
 
 export { seatNames, seatColors } from './formations.js'
@@ -26,7 +27,9 @@ const otherBoats = (g) => g.boats.filter((b) => b.hp > 0 && b.side !== g.turn)
 const enemy = (g, b) => b.team !== active(g).team
 export const rivals = (g) => otherBoats(g).filter((b) => enemy(g, b))
 export const target = (g) => (g.boats.length === 2 ? g.boats[1 - g.turn] : g.boats[g.foe])
-export const isCPU = (g) => g.turn !== 0 && g.cpu
+export const isLocalPlayer = (g, boat = active(g)) =>
+  g.local ? boat.controller === 'local' : !g.cpu || boat.side === 0
+export const isCPU = (g) => !isLocalPlayer(g)
 const liveTeams = (g) => new Set(g.boats.filter((b) => b.hp > 0).map((b) => b.team))
 export function winningTeam(g) {
   const teams = liveTeams(g)
@@ -36,7 +39,7 @@ export function winningTeam(g) {
 // CPU rivals survive. A team in solo play keeps fighting for its fallen player.
 export function ended(g) {
   const teams = liveTeams(g)
-  return teams.size <= 1 || (g.cpu && !teams.has(g.boats[0].team))
+  return teams.size <= 1 || (!g.local && g.cpu && !teams.has(g.boats[0].team))
 }
 // This is the CPU's intended opponent, never a lock on the projectile.
 function pickRival(g) {
@@ -71,6 +74,26 @@ export function createMatchFromSeats({ seats, cpu = true, map = 0, arena }) {
   const event = arena == null ? null : arenaById(arena)
   const teams = seats.some((s) => s.team !== undefined) ? seats.map((s) => s.team) : undefined
   const stations = formation(seats.length, teams, event?.ground)
+  return initializeMatch({ seats, stations, cpu, map, event })
+}
+
+export function createLocalMatch({ seats, map = MAPS[0].id, arena }) {
+  const event = arena == null ? null : arenaById(arena)
+  const slot = indexById(MAPS, map)
+  if (event && slot !== event.base) throw new Error('Local arena does not match its base map')
+  const { stations, scale } = localFormation(seats, event?.ground)
+  const resolved = seats.map((seat, i) => {
+    if (!['local', 'cpu'].includes(seat.controller)) throw new Error('Invalid local controller')
+    if (seat.pilot === captain.id) throw new Error('The captain is only playable in a campaign')
+    stations[i].controller = seat.controller
+    if (seat.skin != null) stations[i].skin = savedSlot(editions, seat.skin)
+    return resolveSeat(seat)
+  })
+  const cpu = seats.some((s) => s.controller === 'cpu')
+  return initializeMatch({ seats: resolved, stations, cpu, map: slot, event, local: true, scale })
+}
+
+function initializeMatch({ seats, stations, cpu, map, event, local, scale }) {
   const boats = seats.map(({ hull, pilot, ammo }, i) => ({
     ...outfit(FLEET[hull], i, pilot, ammo),
     ...stations[i],
@@ -81,7 +104,18 @@ export function createMatchFromSeats({ seats, cpu = true, map = 0, arena }) {
     state.ground = { ...event.ground }
     for (const boat of boats) boat.speed *= state.ground.mobility
   }
-  return prepareTurn(setupGround(state))
+  if (local) {
+    state.local = true
+    if (scale > (mapFor(state).scale ?? 1)) state.ground = { ...mapFor(state), scale }
+  }
+  setupGround(state)
+  if (local) {
+    for (const boat of boats) {
+      const issue = legal(boat, boats.filter((b) => b !== boat), mapFor(state), state.props)
+      if (issue) throw new Error('Invalid local spawn for seat ' + boat.side + ': ' + issue)
+    }
+  }
+  return prepareTurn(state)
 }
 export function orbitMove(g) {
   const b = active(g),
