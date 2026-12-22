@@ -7,13 +7,13 @@ const inBounds = (g, p) => Math.abs(p.x) <= g.ground.scale * 14.5 && Math.abs(p.
 
 function chart(g, team) {
   return {
-    team, scale: g.ground.scale, circles: [], explored: [], flares: [], memory: [], waves: [],
-    seen: new Map(), visible: new Set(), swept: new Set(), echoes: new Map(),
+    team, step: 0, scale: g.ground.scale, circles: [], explored: [], flares: [], memory: [], waves: [],
+    seen: new Map(), visible: new Set(), echoes: new Map(),
   }
 }
 
 export function startRecon(g, seed = 0) {
-  g.recon = { seed, step: 0, round: g.round, charts: g.boats.slice(0, 2).map((b) => chart(g, b.team)) }
+  g.recon = { seed, step: 0, charts: g.boats.slice(0, 2).map((b) => chart(g, b.team)) }
   observeFleet(g)
   return g
 }
@@ -24,21 +24,66 @@ export const inView = (g, point) => !g.recon || inside(homeChart(g).circles, poi
 export const impactVisible = (g, result) =>
   !g.recon || !result || g.boats[g.turn].teamSlot === 0 || !!result.damage || inView(g, result.hit)
 
-// Waves are observations of a patch of water, not tracks attached to the
-// model. Hold a noisy, quantized fix for a round so animation cannot reveal it.
-function echo(g, view, b, decoy = false) {
-  const key = b.side * 2 + Number(decoy)
-  if (view.echoes.has(key)) return view.echoes.get(key)
-  const phase = g.recon.seed * 13 + b.side * 17 + g.round * 2.4 + (decoy ? 2 : 0)
-  const radius = NAVAL_CELL * (decoy ? 1.9 : .57 / concealment(g, b))
-  const step = NAVAL_CELL * .6
-  const quantize = (v, bound) => Math.max(-bound, Math.min(bound, Math.round(v / step) * step))
-  const position = {
-    x: quantize(b.x + Math.cos(phase) * radius, 14 * g.ground.scale),
-    z: quantize(b.z + Math.sin(phase) * radius, 9 * g.ground.scale),
+// Only a real impact can generate a reflection. Keep its location and
+// facing fixed until another splash, even when the unseen hull maneuvers.
+export const WAKE_LIFETIME = 8
+const bounded = (v, limit) => Math.max(-limit, Math.min(limit, v))
+
+function reflection(g, source, point, phase, reach) {
+  const range = distance(source, point)
+  if (!range || range > reach) return
+  const nx = (source.x - point.x) / range, nz = (source.z - point.z) / range
+  // Coarse bearing and lateral scatter avoid a line back to the hull centre.
+  const offset = NAVAL_CELL * .72 * Math.sin(phase)
+  const depth = NAVAL_CELL * .31 * Math.cos(phase)
+  const snap = (v, limit) => bounded(Math.round(v / 4) * 4, limit * g.ground.scale)
+  const x = snap(point.x + nz * offset + nx * depth, 14)
+  const z = snap(point.z - nx * offset + nz * depth, 9)
+  const sector = Math.PI / 8
+  const yaw = Math.round(Math.atan2(source.x - x, source.z - z) / sector) * sector
+  return { x, z, yaw, until: g.recon.step + WAKE_LIFETIME }
+}
+
+function reflectSalvo(g, view, sources) {
+  if (!sources.length) return
+  for (const b of g.boats) {
+    if (!b.hp || view.team === b.team) continue
+    const factor = concealment(g, b)
+    const phase = g.recon.seed * 13 + b.side * 17 + g.recon.step * 2.4
+    const reflect = (point, decoy = false) => {
+      // A spread produces a single return from the closest impact, never
+      // multiple arcs that would triangulate the same hidden target.
+      const source = sources.reduce((a, c) => distance(a, point) <= distance(c, point) ? a : c)
+      const reach = (source.r + 2.8 * NAVAL_CELL) * factor
+      const wave = reflection(g, source, point, phase + (decoy ? -b.side - 1 : b.side), reach)
+      if (!wave) return
+      // Freeze the conditions at impact. A jammer moving later cannot alter
+      // the footprint of an existing reflection.
+      const key = decoy ? 'decoy-' + b.side : b.side
+      view.echoes.set(key, { side: b.side, decoy, factor, wave })
+    }
+    if (!view.visible.has(b.side)) reflect(b)
+    if (b.ship.decoy) {
+      const a = g.recon.seed * 11 + g.round * 2.4 + b.side
+      const fake = { x: b.x + Math.cos(a) * 19, z: b.z + Math.sin(a) * 19 }
+      if (inBounds(g, fake) && !inside(view.circles, fake)) reflect(fake, true)
+    }
   }
-  view.echoes.set(key, position)
-  return position
+  updateWaves(g, view)
+}
+
+function updateWaves(g, view) {
+  view.step = g.recon.step
+  view.waves = []
+  for (const [key, { side, decoy, factor, wave }] of view.echoes) {
+    if (wave.until <= view.step || !g.boats[side].hp || (!decoy && view.visible.has(side)) ||
+        inside(view.circles, wave, factor)) {
+      view.echoes.delete(key)
+      continue
+    }
+    // Nearby returns blend together instead of revealing a count of ships.
+    if (!view.waves.some((other) => distance(other, wave) < NAVAL_CELL)) view.waves.push(wave)
+  }
 }
 
 // Coalesce overlapping samples of the same trail. The ink layer records
@@ -56,7 +101,6 @@ function updateChart(g, view, shells) {
   for (const c of view.circles) if (inBounds(g, c)) rememberArea(view, c)
   const prior = view.visible
   view.visible = new Set()
-  view.waves = []
   for (const b of g.boats) {
     const i = b.side
     const factor = concealment(g, b)
@@ -67,15 +111,10 @@ function updateChart(g, view, shells) {
       const old = view.seen.get(i)
       // A sweep of an empty last-known position clears the stale report.
       if (old && inside(view.circles, old, factor)) view.seen.delete(i)
-      view.waves.push(echo(g, view, b))
     } else if (prior.has(i)) view.visible.add(i)
     if (!b.hp) view.seen.delete(i)
-    if (b.hp && !friendly(b) && b.ship.decoy) {
-      const fake = echo(g, view, b, true)
-      if (inside(view.circles, fake)) view.swept.add(i)
-      if (!view.swept.has(i)) view.waves.push(fake)
-    }
   }
+  updateWaves(g, view)
   view.memory = [...view.seen].filter(([i]) => !view.visible.has(i)).map(([, point]) => point)
 }
 
@@ -116,26 +155,22 @@ export function recordSalvo(g, result) {
   if (!g.recon) return
   const b = g.boats[g.turn]
   const view = g.recon.charts[b.teamSlot]
+  const sources = []
   const until = g.recon.step + b.ship.flareShots
   for (const contact of result.landings ?? [result, ...(result.others ?? [])]) {
     for (const { hit } of contact.pellets?.length ? contact.pellets : [contact]) {
-      if (hit && inBounds(g, hit)) view.flares.push({ ...circle(hit, b.ship.shellSight), until })
+      if (hit && inBounds(g, hit)) sources.push({ ...circle(hit, b.ship.shellSight), until })
     }
   }
+  view.flares.push(...sources)
   observeFleet(g)
+  reflectSalvo(g, view, sources)
 }
 
 export function advanceRecon(g) {
   if (!g.recon) return
   g.recon.step++
   g.recon.order = null
-  if (g.recon.round !== g.round) {
-    g.recon.round = g.round
-    for (const view of g.recon.charts) {
-      view.swept.clear()
-      view.echoes.clear()
-    }
-  }
   observeFleet(g)
 }
 
@@ -145,7 +180,7 @@ export function fireContact(g, random = Math.random, angleTo) {
   const actor = g.boats[g.turn]
   const view = g.recon.charts[actor.teamSlot]
   const live = g.boats.filter((b) => b.hp && b.team !== actor.team && view.visible.has(b.side))
-  const clues = [...view.memory, ...view.waves].map((point) => ({ ...point, y: 0, h: 1.2 }))
+  const clues = [...view.memory, ...view.waves].map(({ x, z }) => ({ x, z, y: 0, h: 1.2 }))
   if (g.followUp && angleTo) {
     // The second barrel is locked to the current heading. Favor a sighted
     // hull within a few degrees, otherwise probe a wake along that heading.

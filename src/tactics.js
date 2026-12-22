@@ -48,7 +48,13 @@ function navalPlan(g, random) {
     shims[g.gun] = arcSetting(map, pose, point, d)
     return arenaAim({ ...pose, extensions, shims }, point, g.gun, wind(g)).angle
   }
-  const pin = fireContact(g, random, angleTo) ?? { x: -b.x, z: 0, h: 1, y: 0 }
+  // With no reports, sweep the opposing half in lanes. The search uses
+  // board size and turn order only, independent of hidden spawn jitter.
+  const pin = fireContact(g, random, angleTo) ?? {
+    x: (b.teamSlot ? -1 : 1) * map.scale * (7 + random() * 2),
+    z: map.scale * (4 * ((g.round + Math.floor(b.side / 2)) % 3 - 1) + 2 * random() - 1),
+    h: 1.2, y: 0,
+  }
   g.recon.order = { x: pin.x, y: pin.y, z: pin.z, h: pin.h, evaded: pin.evaded }
   const error = (random() - .5) * .075 * (b.teamSlot ? g.aimError : 1)
   let move = propose(g, 'move', {})

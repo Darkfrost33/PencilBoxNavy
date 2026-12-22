@@ -9,9 +9,10 @@ import { wind } from '../src/grounds.js'
 import { makeRoom, matchSpec } from '../src/local-room.js'
 import { launch } from '../src/physics.js'
 import {
-  advanceRecon, detected, fireContact, homeChart, impactVisible, inView, observeFleet, recordSalvo, startRecon,
+  WAKE_LIFETIME, advanceRecon, detected, fireContact, homeChart, impactVisible, inView, observeFleet, recordSalvo, startRecon,
 } from '../src/recon.js'
 import { Board } from '../src/scene.js'
+import { wakePose } from '../src/sea-mist.js'
 import { sightRange } from '../src/scope.js'
 import { INTERNATIONAL, STAGES, cupLoadout, previewSeason, rookie, schoolMatch } from '../src/season.js'
 import { cpuArc, cpuPlan, cpuRuler } from '../src/tactics.js'
@@ -27,23 +28,19 @@ function cup(id = 'sumi', kit = {}, random) {
   return g
 }
 
-test('each fleet starts with only its own positions and anonymous wakes on every international chart', () => {
+test('each fleet starts with only its own positions and no passive enemy markers', () => {
   for (const stage of INTERNATIONAL) {
     for (const random of [undefined, () => 0.85]) {
       const g = cup(stage.id, {}, random)
       assert.equal(homeChart(g), g.recon.charts[0])
       for (const chart of g.recon.charts) {
         const friends = g.boats.filter((b) => b.team === chart.team)
-        const enemies = g.boats.filter((b) => b.team !== chart.team)
         assert.deepEqual(chart.visible, new Set(friends.map((b) => b.side)))
         assert.deepEqual(chart.circles, friends.map((b) => ({ ...point(b), r: b.ship.sight })))
         assert.equal(chart.seen.size, 0)
         assert.equal(chart.memory.length, 0)
-        assert.ok(chart.waves.length >= enemies.length)
-        for (const wake of chart.waves) {
-          assert.deepEqual(Object.keys(wake).sort(), ['x', 'z'])
-          assert.ok(enemies.every((b) => distance(b, wake) > 0))
-        }
+        assert.deepEqual(chart.waves, [])
+        assert.equal(chart.echoes.size, 0)
       }
       const before = structuredClone(g.recon)
       observeFleet(g)
@@ -242,23 +239,70 @@ test('a jammer hides a ship inside a lighted patch until the jammer leaves or th
   assert.ok(detected(g, enemy))
 })
 
-test('sweeping a decoy removes that false wake until the next round, without exposing its owner', () => {
+test('a real splash produces a broad, source-facing reflection which never tracks a hidden ship', () => {
+  for (const sign of [-1, 1]) {
+    const g = cup(), chart = homeChart(g)
+    const ship = g.boats[1]
+    g.boats[3].hp = g.boats[5].hp = 0
+    recordSalvo(g, { hit: { x: -30, z: 0 } })
+    assert.deepEqual(chart.waves, [])
+    const hit = { x: ship.x + 21 * sign, z: ship.z }
+    recordSalvo(g, { landings: [{ hit }, { hit: { x: ship.x, z: 25 } }] })
+    assert.equal(chart.waves.length, 1)
+    assert.deepEqual(g.recon.charts[1].waves, [])
+    const [wave] = chart.waves
+    assert.deepEqual(Object.keys(wave).sort(), ['until', 'x', 'yaw', 'z'])
+    assert.ok(distance(wave, ship) > 0)
+    const initial = wakePose(wave, chart.step, 0)
+    assert.ok(initial.width > 2 * Math.hypot(ship.w, ship.d))
+    const nx = Math.sin(wave.yaw), nz = Math.cos(wave.yaw)
+    assert.ok(nx * sign > .7)
+    for (const age of [0, .1, 1, 8]) {
+      const pose = wakePose(wave, 0, age)
+      // The whole strip is on one side of the estimate. No closed contour.
+      assert.ok((pose.x - wave.x) * nx + (pose.z - wave.z) * nz > pose.depth / 2)
+      assert.ok((pose.x - ship.x) * sign > 0)
+    }
+    assert.ok(wakePose(wave, 3, 1).opacity < initial.opacity)
+    const snapshot = structuredClone(chart.waves)
+    ship.z += 15
+    observeFleet(g)
+    assert.deepEqual(chart.waves, snapshot)
+    for (let i = 0; i < WAKE_LIFETIME; i++) advanceRecon(g)
+    assert.deepEqual(chart.waves, [])
+    assert.equal(wakePose(wave, chart.step, 1).opacity, 0)
+  }
+})
+
+test('a decoy also needs a nearby impact and can be swept without exposing its owner', () => {
   const g = cup('samba')
   const chart = homeChart(g), owner = g.boats.find((b) => b.ship.decoy)
+  assert.equal(chart.waves.length, 0)
+  recordSalvo(g, { hit: { x: 24, z: -5 } })
   assert.equal(chart.waves.length, 4)
   const fake = chart.waves.at(-1)
   assert.ok(distance(fake, owner) > active(g).ship.shellSight)
   recordSalvo(g, { hit: fake })
-  assert.ok(chart.swept.has(owner.side) && !detected(g, owner))
-  for (let i = 0; i < 3; i++) advanceRecon(g)
+  assert.ok(!detected(g, owner))
   assert.equal(chart.waves.length, 3)
+  assert.ok(chart.waves.every((wave) => distance(wave, fake) > active(g).ship.shellSight))
+  for (let i = 0; i < WAKE_LIFETIME; i++) advanceRecon(g)
   g.round++
-  advanceRecon(g)
-  assert.equal(chart.waves.length, 4)
-  assert.ok(!chart.swept.has(owner.side))
-  owner.hp = 0
   observeFleet(g)
-  assert.equal(chart.waves.length, 2)
+  assert.deepEqual(chart.waves, [])
+})
+
+test('a blind opening shot searches the board without accessing hidden hull positions', () => {
+  const g = cup()
+  finishShot(g)
+  assert.equal(fireContact(g), null)
+  const plan = cpuPlan(g, middle)
+  const order = structuredClone(g.recon.order)
+  for (const b of g.boats.filter((b) => b.team !== active(g).team)) b.z += 5
+  const next = cpuPlan(g, middle)
+  assert.deepEqual(g.recon.order, order)
+  assert.equal(next.angle, plan.angle)
+  assert.equal(homeChart(g).waves.length, 0)
 })
 
 test('both CPU barrels aim and charge from anonymous chart data, even when a decoy attracts fire', () => {
@@ -266,19 +310,22 @@ test('both CPU barrels aim and charge from anonymous chart data, even when a dec
   finishShot(g)
   const shooter = active(g), chart = g.recon.charts[1]
   assert.equal(shooter.guns.length, 2)
+  recordSalvo(g, { hit: { x: -20, z: 6 } })
   assert.equal(chart.waves.length, 4)
   for (const gun of shooter.guns.keys()) {
     assert.equal(g.gun, gun)
-    const choose = gun === 0 ? 0.99 : 0.01
-    // The follow-up cannot turn to the first wake, even if a fresh random
-    // draw would pick it. The decoy is still on the firing line.
-    const clue = fireContact(g, () => .99)
-    assert.deepEqual(point(clue), chart.waves[3])
+    // The first barrel picks a false wake. The second chooses a return
+    // on the locked heading rather than drawing a new random bearing.
+    const draws = gun ? [] : [.99]
+    const plan = cpuPlan(g, () => draws.shift() ?? middle())
+    const clue = g.recon.order
+    if (!gun) assert.deepEqual(point(clue), point(chart.waves[3]))
+    else {
+      assert.ok(chart.waves.some((wave) => distance(wave, clue) === 0))
+      assert.ok(Math.abs(plan.angle) < .06)
+    }
     assert.equal(clue.side, undefined)
     assert.notDeepEqual(point(clue), point(target(g)))
-    const draws = gun ? [] : [choose]
-    const plan = cpuPlan(g, () => draws.shift() ?? middle())
-    assert.deepEqual(point(g.recon.order), point(clue))
     shooter.shims[gun] = cpuArc(g)
     assert.ok(accept(g, propose(g, 'ruler', { value: cpuRuler(g, middle) })))
     const aim = arenaAim(shooter, clue, gun, wind(g))
