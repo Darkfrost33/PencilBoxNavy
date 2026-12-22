@@ -6,9 +6,10 @@ import { caseShape, trayLoop, clayLayer } from './case-shape.js'
 import { worldCases } from './world-cases.js'
 import { arenaRadius, mapFor, seatBoat } from './grounds.js'
 import { scenery } from './scenery.js'
+import { rimWidth } from './tournament.js'
 import { seaMist } from './sea-mist.js'
 import { detected, homeChart, impactVisible, inView, moveSurvey } from './recon.js'
-import { lightTable, sightCamera } from './arena-camera.js'
+import { arenaFrame, lightTable, sightCamera } from './arena-camera.js'
 import { imagination, comic } from './fantasy.js'
 import { Sketch } from './sketch.js'
 import { boatVisible, closeup, rulerPose } from './effects.js'
@@ -1018,41 +1019,36 @@ export class Board {
     if (!this.locked) this.high += ((this.top ? 1 : 0) - this.high) * (1 - Math.exp(-dt * 9))
     const map = mapFor(g), arena = !!map.arena, scoped = arena && this.scope && !flight
     const high = this.high, portrait = w / h < 1.18
-    const pitch = arena ? (portrait ? 1.14 : .635) : .808
+    const pitch = !arena ? .808 : portrait ? 1.14 : h <= 560 && w / h > 1.9 ? .51 : .635
     const elev = pitch + high * (1.498 - pitch)
-    const radius = arena ? arenaRadius(map.scale) + 5.8 : 0
+    const radius = arena ? arenaRadius(map.scale) : 0
     const yaw = (this.yaw = portrait && !this.home ? (arena ? -Math.PI / 2 : -1.115) : (map.cameraYaw ?? 0)),
       dist = (arena ? 50 : 40) * this.arenaScale
     const mid = g.boats.map(silhouette)
     const chartView = homeChart(g)
     this.mist(chartView, time, this.reduced)
     const shown = (i) => detected(g, g.boats[i]) && boatVisible(g.boats[i], flight)
-    const live = mid.filter((_, i) => shown(i))
-    const xs = live.map((o) => o.x),
-      zs = live.map((o) => o.z)
-    const focus = new T.Vector3(
-      (Math.max(...xs) + Math.min(...xs)) / 2,
-      0.35,
-      (Math.max(...zs) + Math.min(...zs)) / 2 + 0.22,
-    )
-    if (arena) {
-      // Centre the projected ellipse, independently of any hidden positions.
-      const c = Math.cos(elev)
-      const offset = 2 * c * radius ** 2 / (dist + Math.hypot(dist, 2 * c * radius))
-      focus.set(Math.sin(yaw) * offset, 0, Math.cos(yaw) * offset)
+    const phone = portrait && w <= 690
+    const focus = new T.Vector3()
+    let breadth
+    const frame = arena && arenaFrame(radius + rimWidth, dist, elev, w / h, portrait)
+    if (frame) {
+      focus.set(Math.sin(yaw) * frame.offset, 0, Math.cos(yaw) * frame.offset)
+    } else {
+      const live = mid.filter((_, i) => shown(i))
+      const xs = live.map((o) => o.x),
+        zs = live.map((o) => o.z)
+      breadth = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs))
+      focus.set(
+        (Math.max(...xs) + Math.min(...xs)) / 2,
+        0.35,
+        (Math.max(...zs) + Math.min(...zs)) / 2 + 0.22,
+      )
     }
     const axis = new T.Vector3(Math.sin(yaw) * Math.cos(elev), Math.sin(elev), Math.cos(yaw) * Math.cos(elev))
     cam.position.copy(focus).addScaledVector(axis, dist)
     cam.lookAt(focus)
     cam.updateMatrixWorld()
-    const breadth = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs))
-    let visibleH = Math.max(
-      11 + high * 1.55,
-      Math.min(14.6, breadth) + high * 2.4,
-      ((portrait ? 12.8 : Math.min(25.9, breadth + 6.96)) * h) / w,
-    )
-    const phone = portrait && w <= 690
-    const verticalPadding = phone ? h / Math.max(h * 0.205, h * 0.5 - 186) : 0
     const bounds = g.boats.map((b, i) => {
       const points = []
       for (const k of [-1, 1])
@@ -1063,35 +1059,43 @@ export class Board {
         }
       return points
     })
-    for (const p of bounds.filter((_, i) => shown(i)).flat()) {
-      const v = new T.Vector3(p.x, p.y, p.z).applyMatrix4(cam.matrixWorldInverse)
+    let visibleH
+    if (frame) {
+      visibleH = frame.height
+    } else {
       visibleH = Math.max(
-        visibleH,
-        (dist / -v.z) *
-          Math.max(
-            (Math.abs(v.x) * 2.19 * h) / w,
-            Math.abs(v.y) * Math.max(verticalPadding, v.y > 0 ? 2.81 : 2.98),
-          ),
+        11 + high * 1.55,
+        Math.min(14.6, breadth) + high * 2.4,
+        ((portrait ? 12.8 : Math.min(25.9, breadth + 6.96)) * h) / w,
       )
-    }
-    // Reserve space above the control strip for the whole buoy. Keep the
-    // framing through the shot, even after commitPosition consumes the drop.
-    if (this.turnStart !== g.start) {
-      this.turnStart = g.start
-      this.frameDrop = g.supply
-    }
-    if (this.frameDrop && g.boats.length > 2) {
-      const s = this.frameDrop
-      const v = new T.Vector3(s.x, s.y, s.z).applyMatrix4(cam.matrixWorldInverse)
-      const space = Math.max(h * 0.2, h * 0.5 - (phone ? 147 : h < 520 ? 85 : 123))
-      visibleH = Math.max(
-        visibleH,
-        (dist / -v.z) * h * Math.max(((Math.abs(v.x) + 1.35) * 2.1) / w, (-v.y + 1.1) / space),
-      )
-    }
-    if (g.ground?.exit !== undefined) visibleH *= 1.19
-    if (arena) {
-      visibleH = 2 * radius * Math.max(Math.sin(elev) / .74, h / w / (portrait ? .99 : .91))
+      const verticalPadding = phone ? h / Math.max(h * 0.205, h * 0.5 - 186) : 0
+      for (const p of bounds.filter((_, i) => shown(i)).flat()) {
+        const v = new T.Vector3(p.x, p.y, p.z).applyMatrix4(cam.matrixWorldInverse)
+        visibleH = Math.max(
+          visibleH,
+          (dist / -v.z) *
+            Math.max(
+              (Math.abs(v.x) * 2.19 * h) / w,
+              Math.abs(v.y) * Math.max(verticalPadding, v.y > 0 ? 2.81 : 2.98),
+            ),
+        )
+      }
+      // Reserve space above the control strip for the whole buoy. Keep the
+      // framing through the shot, even after commitPosition consumes the drop.
+      if (this.turnStart !== g.start) {
+        this.turnStart = g.start
+        this.frameDrop = g.supply
+      }
+      if (this.frameDrop && g.boats.length > 2) {
+        const s = this.frameDrop
+        const v = new T.Vector3(s.x, s.y, s.z).applyMatrix4(cam.matrixWorldInverse)
+        const space = Math.max(h * 0.2, h * 0.5 - (phone ? 147 : h < 520 ? 85 : 123))
+        visibleH = Math.max(
+          visibleH,
+          (dist / -v.z) * h * Math.max(((Math.abs(v.x) + 1.35) * 2.1) / w, (-v.y + 1.1) / space),
+        )
+      }
+      if (g.ground?.exit !== undefined) visibleH *= 1.19
     }
     if (!portrait && h <= 560) visibleH *= 1.065
     if (this.home) {
@@ -1248,7 +1252,7 @@ export class Board {
       }),
     )
     this.satchel(g, this.reduced ? 0 : time, this.pickup, !!this.voyage)
-    if (this.animateScenery(flight, g, this.reduced ? 0 : time, this.reduced)) {
+    if (this.animateScenery(flight, g, this.reduced ? 0 : time, this.reduced, yaw)) {
       this.moving = true
       this.shadows()
     }
@@ -1278,7 +1282,7 @@ export class Board {
       const to = this.screen({ ...a.pose, y: a.pose.y + 1.15 })
       guide.querySelector('path').setAttribute('d', 'M' + from.x + ',' + from.y + ' L' + to.x + ',' + to.y)
     }
-    this.sketch.render(this.scene, cam, arena ? (scoped ? 100 : dist) : 0, !arena && !map.gap)
+    this.sketch.render(this.scene, cam, arena ? (scoped ? 100 : dist) : 0, !arena && !map.gap, radius)
     return bounds.map((points, i) => {
       const ps = points.map((p) => this.screen(p))
       // Keep labels clear of the playable end of each ruler and aim arrows.

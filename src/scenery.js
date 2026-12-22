@@ -1,7 +1,9 @@
 // The two halves of each printed surface share their parent's UV scale.
 // Keep the dark gap open all the way down to the classroom floor.
-import { wind } from './grounds.js'
+import { arenaRadius, wind } from './grounds.js'
 import { atlasTable, whirlpoolFace } from './arena-art.js'
+import { grandstand } from './grandstand.js'
+import { championshipRim } from './tournament.js'
 import * as T from 'three'
 export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
   const stage = group(scene)
@@ -425,10 +427,17 @@ export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
     const scale = map.scale || 1
     const atlas = !!map.arena
     desk.visible = !atlas
+    let honours
     if (atlas) {
       const key = 'atlas/' + scale
-      if (!cache.has(key)) cache.set(key, atlasTable(scale))
-      stage.add(cache.get(key))
+      if (!cache.has(key)) {
+        const radius = arenaRadius(scale), table = atlasTable(scale)
+        table.add(championshipRim(radius), grandstand(radius))
+        cache.set(key, table)
+      }
+      const table = cache.get(key)
+      honours = table.getObjectByName('honours')
+      stage.add(table)
     }
     for (const { o, x, z } of margin) o.position.set(x * scale, o.position.y, z * scale)
     for (const half of halves.values()) half.visible = false
@@ -456,7 +465,8 @@ export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
       else goal(parent, b)
     }
     const pieces = props.map((o) => o.kind === 'whirlpool' ? whirlpool(o) : loose(o))
-    return (f, g, time, reduced) => {
+    return (f, g, time, reduced, yaw = 0) => {
+      if (honours) honours.rotation.y = yaw
       spin?.(g, time)
       pieces.forEach((p, i) => {
         if (props[i].fixed) {

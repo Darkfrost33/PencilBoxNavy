@@ -1,9 +1,40 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Vector3 } from 'three'
-import { sightCamera } from '../src/arena-camera.js'
+import { arenaFrame, sightCamera } from '../src/arena-camera.js'
+import { arenaRadius } from '../src/grounds.js'
+import { rimWidth } from '../src/tournament.js'
+import { delegationCodes } from '../src/delegations.js'
+import { captain, CLASS } from '../src/roster.js'
+import { INTERNATIONAL } from '../src/season.js'
 import { createMatchFromSpec, muzzle } from '../src/game.js'
 import practice from '../data/practice.json' with { type: 'json' }
+
+test('the arena includes a flag for every delegation in the current Cup', () => {
+  const countries = [captain.country, ...INTERNATIONAL.map(({ pilot }) => CLASS[pilot].country)]
+  assert.deepEqual(delegationCodes, [...new Set(countries)])
+})
+
+test('both camera angles keep the whole circular rim inside the screen and centred', () => {
+  const radius = arenaRadius(5) + rimWidth, distance = 250
+  for (const [w, h, pitch] of [[1360, 820, .635], [390, 844, 1.14], [844, 390, .51]]) {
+    for (const elevation of [pitch, 1.498]) {
+      const { height, offset } = arenaFrame(radius, distance, elevation, w / h, w < h)
+      const camera = new PerspectiveCamera(Math.atan(height / (2 * distance)) * 360 / Math.PI, w / h, 2.5, 400)
+      camera.position.set(0, distance * Math.sin(elevation), offset + distance * Math.cos(elevation))
+      camera.lookAt(0, 0, offset)
+      camera.updateMatrixWorld()
+      const ys = []
+      for (let i = 0; i < 96; i++) {
+        const a = i * Math.PI / 48
+        const p = new Vector3(radius * Math.sin(a), 0, radius * Math.cos(a)).project(camera)
+        assert.ok(Math.abs(p.x) < 1 && Math.abs(p.y) < .75 && Math.abs(p.z) < 1)
+        ys.push(p.y)
+      }
+      assert.ok(Math.abs(Math.min(...ys) + Math.max(...ys)) < 1e-6)
+    }
+  }
+})
 
 test('the reticle aligns with each physical ruler, independently of targets and screen aspect', () => {
   const g = createMatchFromSpec(practice.worldSquads)

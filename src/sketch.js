@@ -23,7 +23,7 @@ const fragmentShader = `
 uniform sampler2D paint,depthMap,paper;
 uniform vec2 pixel;
 uniform float widthScale;
-uniform float chartDepthScale;
+uniform float chartDepthScale, chartRadius;
 uniform vec2 clipPlane;
 uniform bool ortho;
 varying vec2 pos;
@@ -57,7 +57,8 @@ void main(){
   float edges=abs(distanceAt(p-x)+distanceAt(p+x)-2.*z)
              +abs(distanceAt(p-y)+distanceAt(p+y)-2.*z);
   float outline=smoothstep(.044,.39,edges);
-  vec3 dx=pigment(p+x)-pigment(p-x),dy=pigment(p+y)-pigment(p-y);
+  vec3 e=pigment(p+x),w=pigment(p-x),n=pigment(p+y),s=pigment(p-y);
+  vec3 dx=e-w,dy=n-s;
   float trace=smoothstep(.26,.73,tone(abs(dx)+abs(dy)));
   vec3 c=pigment(pos);
   float val=tone(c);
@@ -83,6 +84,15 @@ void main(){
     vec4 world=inverseVP*vec4(pos*2.-1.,texture2D(depthMap,pos).r*2.-1.,1.);
     wood=1.-smoothstep(.06,.20,abs(world.y/world.w));
     trace*=1.-.9*wood;
+    // Lower the contrast of distant spectators without blurring the flags,
+    // the playing surface, or anything in front of the sights.
+    float stands=smoothstep(12.,16.,length(world.xz/world.w)-chartRadius);
+    vec3 soft=mix(c,.25*(e+w+n+s),.56);
+    c=mix(c,mix(soft,vec3(.054,.128,.25),.29),stands);
+    outline*=1.-.87*stands;
+    trace*=1.-.78*stands;
+    val=tone(c);
+    wood=max(wood,stands);
   }
   float band=val*6.;
   float ramp=floor(band)+smoothstep(.36,.64,fract(band));
@@ -112,6 +122,7 @@ export class Sketch {
       pixel: { value: new T.Vector2() },
       widthScale: { value: 1 },
       chartDepthScale: { value: 0 },
+      chartRadius: { value: 0 },
       clipPlane: { value: new T.Vector2() },
       ortho: { value: false },
       inverseVP: { value: new T.Matrix4() },
@@ -129,7 +140,7 @@ export class Sketch {
     this.quad.frustumCulled = false
     this.camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   }
-  render(scene, camera, chartDistance = 0, deskJoin = false) {
+  render(scene, camera, chartDistance = 0, deskJoin = false, chartRadius = 0) {
     const r = this.renderer
     const { x: w, y: h } = r.getDrawingBufferSize(this.size)
     this.target.setSize(w, h)
@@ -137,6 +148,7 @@ export class Sketch {
     this.uniforms.widthScale.value = r.getPixelRatio()
     // Express chart edges relative to their depth at the viewing distance.
     this.uniforms.chartDepthScale.value = chartDistance ** 2 / (2 * camera.near)
+    this.uniforms.chartRadius.value = chartRadius
     this.uniforms.ortho.value = !!camera.isOrthographicCamera
     this.uniforms.clipPlane.value.set(camera.near, camera.far)
     this.uniforms.deskJoin.value = deskJoin

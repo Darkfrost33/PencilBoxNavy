@@ -1,5 +1,14 @@
 import { muzzle } from './game.js'
 
+// Centre both ends of the projected ellipse. Perspective would otherwise
+// give the near edge more screen space than the far edge. No fleet input.
+export function arenaFrame(radius, distance, elevation, aspect, portrait) {
+  const c = Math.cos(elevation)
+  const offset = 2 * c * radius ** 2 / (distance + Math.hypot(distance, 2 * c * radius))
+  const height = 2 * radius * Math.max(Math.sin(elevation) / .74, 1 / (aspect * (portrait ? .99 : .91)))
+  return { offset, height }
+}
+
 // Keep the directional light at the same angle when the table grows. Its
 // shadow camera is orthographic and does not follow the player's camera.
 export function lightTable(sun, scale) {
