@@ -1,8 +1,8 @@
 import campaign from '../data/campaign.json' with { type: 'json' }
 import practice from '../data/practice.json' with { type: 'json' }
 import { checkIds } from '../src/catalog.js'
-import { AP, FLEET, combat, legal } from '../src/game.js'
-import { mapFor } from '../src/grounds.js'
+import { AP, FLEET, combat, createMatchFromSeats, legal } from '../src/game.js'
+import { ARENAS, mapFor } from '../src/grounds.js'
 import { hasImpactEffect } from '../src/impact-skills.js'
 import { roster } from '../src/loadouts.js'
 import { startMatch } from '../src/matches.js'
@@ -58,6 +58,16 @@ export function checkContent() {
   startMatch({ kind: 'home' })
   checkSpawn(startMatch({ kind: 'lineup', lineup: roster(true) }), 'duel')
   checkSpawn(startMatch({ kind: 'practice', spec: practice.squads }), 'squads')
+  for (const { id, ground } of ARENAS) {
+    for (const count of Object.keys(ground.starts)) {
+      for (const hull of FLEET.keys()) {
+        const seats = Array.from({ length: Number(count) }, () => ({ hull, pilot: 0, ammo: 0 }))
+        checkSpawn(createMatchFromSeats({ seats, arena: id }), id)
+      }
+    }
+  }
+  for (const spec of [practice.world, practice.worldSquads])
+    checkSpawn(startMatch({ kind: 'practice', spec }), spec.arena)
   for (const shot of checkIds(practice.shots, 'practice shot')) {
     checkSpawn(startMatch({ kind: 'shot', shot }), shot.id)
   }

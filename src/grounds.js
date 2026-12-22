@@ -1,6 +1,7 @@
 import recipes from '../data/maps.json' with { type: 'json' }
-import { checkIds } from './catalog.js'
-import { deskScale, seatColors } from './formations.js'
+import arenas from '../data/arenas.json' with { type: 'json' }
+import { checkIds, indexById } from './catalog.js'
+import { checkSpawns, deskScale, seatColors } from './formations.js'
 import { t } from './i18n.js'
 
 export { deskScale }
@@ -46,6 +47,24 @@ export const MAPS = checkIds(recipes, 'map').map(({ id, ...recipe }) =>
 export function layout(id, recipe = {}) {
   return buildMap(MAPS[id], recipe)
 }
+
+// World events opt into a separate set of boards. Existing maps, online slots
+// and campaign recipes retain their original dimensions and launch profiles.
+export const ARENAS = checkIds(arenas, 'arena').map(({ id, map, ...recipe }) => {
+  const base = indexById(MAPS, map)
+  if (![recipe.launchSpeed, recipe.mobility, recipe.scale].every((value) => Number.isFinite(value) && value > 0) ||
+      !Number.isFinite(recipe.wind ?? 0) || !Object.keys(recipe.starts ?? {}).length)
+    throw new Error('Invalid arena settings for ' + id)
+  for (const [count, spawns] of Object.entries(recipe.starts)) checkSpawns(count, spawns)
+  return {
+    id, base,
+    ground: layout(base, {
+      ...recipe, arena: id, name: t('arena.' + id + '.name'), hint: t('arena.' + id + '.hint'),
+    }),
+  }
+})
+
+export const arenaById = (id) => ARENAS[indexById(ARENAS, id)]
 
 function buildMap(base, recipe) {
   const { place = [], ...options } = recipe
@@ -126,7 +145,10 @@ export function setupGround(g) {
   const scale = deskScale(g.boats.length)
   if (scale > (mapFor(g).scale || 1)) g.ground = { ...mapFor(g), scale }
   const map = mapFor(g)
-  for (const b of g.boats) seatBoat(b, map)
+  for (const b of g.boats) {
+    if (map.arena) b.launchSpeed = map.launchSpeed
+    seatBoat(b, map)
+  }
   g.props = (map.props || []).map((o, id) => ({
     ...o,
     id,

@@ -1,6 +1,6 @@
 import combat from '../data/combat.json' with { type: 'json' }
 import { applyImpactSkills } from './impact-skills.js'
-import { MAPS, mapFor, setupGround, seatBoat, surface } from './grounds.js'
+import { MAPS, arenaById, mapFor, setupGround, seatBoat, surface } from './grounds.js'
 import { AMMO, CLASS, HERO, captain, outfit, loadAt, slideAt, shieldGain } from './roster.js'
 import { indexById } from './catalog.js'
 import { FLEET, RW, rulerGeometry, workingGuns } from './fleet.js'
@@ -57,8 +57,8 @@ export function resolveSeat({ pilot, hull, ammo, team }) {
   }
 }
 
-export function createMatchFromSpec({ seats, cpu = true, map = MAPS[0].id }) {
-  return createMatchFromSeats({ seats: seats.map(resolveSeat), cpu, map: indexById(MAPS, map) })
+export function createMatchFromSpec({ seats, cpu = true, map = MAPS[0].id, arena }) {
+  return createMatchFromSeats({ seats: seats.map(resolveSeat), cpu, map: indexById(MAPS, map), arena })
 }
 
 export function createMatch(types = [0, 1], cpu = true, pilots = [0, 1], ammo = [0, 0], map = 0) {
@@ -66,16 +66,21 @@ export function createMatch(types = [0, 1], cpu = true, pilots = [0, 1], ammo = 
   return createMatchFromSeats({ seats, cpu, map })
 }
 
-export function createMatchFromSeats({ seats, cpu = true, map = 0 }) {
+export function createMatchFromSeats({ seats, cpu = true, map = 0, arena }) {
+  const event = arena == null ? null : arenaById(arena)
   const teams = seats.some((s) => s.team !== undefined) ? seats.map((s) => s.team) : undefined
-  const stations = formation(seats.length, teams)
+  const stations = formation(seats.length, teams, event?.ground)
   const boats = seats.map(({ hull, pilot, ammo }, i) => ({
     ...outfit(FLEET[hull], i, pilot, ammo),
     ...stations[i],
   }))
-  return prepareTurn(
-    setupGround({ boats, map, shieldTime: 0, turn: 0, cpu, round: 1, ap: AP, gun: 0, phase: 'aim' }),
-  )
+  const state = { boats, map, shieldTime: 0, turn: 0, cpu, round: 1, ap: AP, gun: 0, phase: 'aim' }
+  if (event) {
+    state.map = event.base
+    state.ground = { ...event.ground }
+    for (const boat of boats) boat.speed *= state.ground.mobility
+  }
+  return prepareTurn(setupGround(state))
 }
 export function orbitMove(g) {
   const b = active(g),

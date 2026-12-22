@@ -12,20 +12,25 @@ export function seatLabel(boat) {
 export const deskScale = (count) => formations[count]?.scale ?? 1
 
 // Entries are [x, z, heading in degrees]. Scale affects positions and the desk together.
-for (const [key, { scale, spawns }] of Object.entries(formations)) {
+export function checkSpawns(key, spawns, scale = 1) {
   if (
+    !Object.hasOwn(formations, key) ||
     !Number.isFinite(scale) || scale <= 0 ||
     !Array.isArray(spawns) || spawns.length !== Number(key) || spawns.length > palettes.length ||
     !spawns.every((p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite))
   ) throw new Error('Invalid spawn layout for ' + key + ' seats')
 }
+for (const [key, { scale, spawns }] of Object.entries(formations)) checkSpawns(key, spawns, scale)
 
 // The seat index fixes turn order, controller and shot ownership. Teams can
 // use stable country IDs while teamSlot stays a compact palette index.
-export function formation(count, teams) {
+export function formation(count, teams, arena) {
   const layout = formations[count]
   if (!layout) throw new Error('Unsupported seat count: ' + count)
-  const { scale, spawns } = layout
+  // Arena spawns are in absolute desk units, independent of the size of the playing surface.
+  const spawns = arena ? arena.starts[count] : layout.spawns
+  if (!spawns) throw new Error('No spawn layout for ' + count + ' seats in ' + arena.arena)
+  const scale = arena ? 1 : layout.scale
   const slots = teams || layout.teams || spawns.map((_, i) => i)
   const ids = [...new Set(slots)]
   const validId = (id) => (typeof id === 'string' && id.trim()) || Number.isSafeInteger(id)
