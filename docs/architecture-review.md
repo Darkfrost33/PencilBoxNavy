@@ -103,11 +103,15 @@
 
 | 配置 | 含义和验收方法 |
 | --- | --- |
-| `map`、`place`、`scale` | 三张图都以空桌为底，长宽各放大 5 倍，另布置岛屿、礁石、灯塔和涡流。阵位与掩体尺寸单独填写。[桌面网格](../src/arena-art.js)直接叠加在原木纹上，和缩略图共用 `deskGrid`，每隔 `NAVAL_CELL` 个场景单位一条参考线，边缘和中心都没有刻度 |
+| `map`、`place`、`scale` | 三张海图都使用蓝色圆台，当前 `scale` 为 5。阵位与掩体尺寸单独填写。[海面](../src/arena-art.js)、迷雾和缩略图共用 `deskGrid`。参考线相隔 `NAVAL_CELL` 个场景单位，两端止于圆周，不画刻度和数字 |
 | `starts`、`startsFrom` | 按席位数定义固定阵位，每项按 X、Z、角度排列。两张赛事专用图通过 `startsFrom` 直接引用远洋图的阵位，地形独立。调整源阵位后要复验三图 |
 | `local`、`tournament` | 自由编队需要每侧 1 至 5 人的独立阵位。普通选图列表会排除赛事专用图，构建要求每张赛事专用图都有关卡引用 |
 | `launchSpeed`、`mobility` | 远洋图初速为 2.05 倍，另两张默认取 `scale` 的平方根。高速弹以 1/360 秒步进。常规船在海图上移动倍率为 1.6，世界赛用舰种速度覆盖，主炮舰再计算升级 |
 | `wind`、`sightDistance` | 横风强度 2.1，每轮反向。`sightDistance` 用于瞄准镜构图，侦察范围由舰种的 `sight` 和 `shellSight` 决定。测距只考虑画面内已发现的敌舰，掩体仍能拦截炮弹 |
+
+[场地模块](../src/grounds.js)用 `arenaRadius(scale)` 定义海面半径，移动时用 `inArena` 逐角检查船体、盖板和尺子，侦察和回波也限制在同一圆内。常规课桌保留矩形边界。[圆台镜头](../src/arena-camera.js)按外沿尺寸和俯角取景，不跟随隐藏舰船。修改半径或阵位后运行[场地测试](../tests/sea-chart.test.js)和[镜头测试](../tests/arena-camera.test.js)。
+
+[赛台](../src/tournament.js)与[看台](../src/grandstand.js)按场地比例缓存。看台复用扇区模型，场灯与观众仅用于显示。[代表队旗帜](../src/delegations.js)按赛程读取队长和对手的国别并去重。新国家需要补充对应旗面绘制，镜头测试会检查是否遗漏。赛台文字取自本地化表的 `international.title`。
 
 试射基准使用 [practice.json](../data/practice.json) 的 `world` 预设。两船相距约 4.13 米。标准垫块和默认尺长下，第一回合方块弹在合适角度和蓄力下能命中。偏转 4° 或蓄力偏离 4 个百分点均落空。调整配置后运行 [远射测试](../tests/long-range.test.js) 和 [浏览器实射测试](../tests/world.browser.mjs) 复验。后者按可见按钮和拖动操作，使用受控时钟重复蓄力，验收目标真实掉血。
 
