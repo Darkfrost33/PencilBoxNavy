@@ -6,7 +6,7 @@ import { renderGear, renderHud, statusPlate, positionLabels } from './hud.js'
 import { period } from './guard.js'
 import { traitBook } from './traits.js'
 import { ready, coach, learn } from './training.js'
-import { cpuPlan, cpuArc } from './tactics.js'
+import { cpuPlan, cpuArc, cpuRuler } from './tactics.js'
 import { lobby } from './network.js'
 import { mapFor } from './grounds.js'
 import { prizeAt, ROUTE, rookie, readSeason, schoolMatch, graduate, saveSeason } from './season.js'
@@ -33,7 +33,6 @@ import {
   active,
   target,
   isCPU,
-  distance,
   gauge,
   estimate,
   commitPosition,
@@ -396,12 +395,7 @@ function aiStep(dt) {
         turn = clamp(a.angle, -limit, limit)
       a.action = propose(g, 'aim', { angle: turn })
     } else {
-      const spring = b.perk.skill === 'spring'
-      const v = spring
-        ? b.springEnd === -1
-          ? 0.72
-          : 0.28
-        : clamp(0.98 - distance(g) * 0.032 + Math.random() * 0.22, 0.08, 0.94)
+      const v = cpuRuler(g)
       b.shims[g.gun] = cpuArc(g)
       const old = b.extensions[g.gun]
       a.action = propose(g, 'ruler', { value: clamp(v, old - g.ap / AP_UNIT, old + g.ap / AP_UNIT) })

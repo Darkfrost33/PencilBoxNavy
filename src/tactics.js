@@ -1,4 +1,6 @@
-import { AP_UNIT, orbitMove, inSupply, active, target, propose, bearing, plan, distance } from './game.js'
+import {
+  AP_UNIT, orbitMove, inSupply, active, target, propose, bearing, plan, distance, arenaAim, clamp,
+} from './game.js'
 import { mapFor, wind } from './grounds.js'
 
 // Look down a lane at desk height, without predicting a hit or a charge.
@@ -20,6 +22,18 @@ function obstruction(map, a, b) {
   }
   return score
 }
+function rulerSetting(boat, range, random) {
+  if (boat.perk.skill === 'spring') return boat.springEnd === -1 ? 0.72 : 0.28
+  const variation = boat.launchSpeed ? 0.11 : random() * 0.22
+  return clamp(0.98 - range * 0.032 + variation, 0.08, 0.94)
+}
+export function cpuRuler(g, random = Math.random) {
+  return rulerSetting(active(g), distance(g), random)
+}
+function arcSetting(map, boat, enemy, range) {
+  if (obstruction(map, boat, enemy) > 0) return 1
+  return range < 9 ? -0.66 : Math.min(0.8, Math.max(-0.7, -boat.grade * 2.7)) || 0
+}
 export function cpuPlan(g, random = Math.random) {
   const draft = plan(g, random),
     b = active(g),
@@ -35,17 +49,27 @@ export function cpuPlan(g, random = Math.random) {
   const choose = (pose) => propose(g, 'move', pose)
   let move = choose(motion)
   if (move.issue) move = choose({})
-  const error = draft.angle - bearing(b, t, b.guns[g.gun])
-  // Estimate drift using distance alone. The CPU has no access to flight probes.
+  // Apply the same angular error to every candidate position.
   const rotation = (position) => {
+    if (position.launchSpeed) {
+      // The CPU turns before changing the shim and sliding the ruler. Account
+      // for both settings when estimating the duration of an exposed crossing.
+      const range = Math.hypot(position.x - t.x, position.z - t.z)
+      const extensions = [...position.extensions], shims = [...position.shims]
+      if (!position.detained) extensions[g.gun] = rulerSetting(position, range, random)
+      shims[g.gun] = arcSetting(map, position, t, range)
+      return arenaAim({ ...position, extensions, shims }, t, g.gun, wind(g)).angle + draft.offset
+    }
     const dz = wind(g) * 0.5 * (Math.hypot(position.x - t.x, position.z - t.z) / 15) ** 2
-    return bearing(position, { x: t.x, z: t.z - dz }, b.guns[g.gun]) + error
+    return bearing(position, { x: t.x, z: t.z - dz }, b.guns[g.gun]) + draft.offset
   }
   if (map.orbit) {
     const arc = orbitMove(g)
     if (arc) return { move: arc, angle: rotation(arc.pose) }
   }
-  if (g.supply) {
+  // Across a full arena, close the distance instead of repeatedly stacking
+  // shields. A damaged boat still diverts to a repair pickup.
+  if (g.supply && !(b.launchSpeed && distance(g) > 45 && b.shield && g.supply.kind === 'shield')) {
     // Consider the centre and the near edge of the real pickup circle.
     // A shorter path can leave enough stamina to finish turning.
     const s = g.supply,
@@ -80,8 +104,5 @@ export function cpuPlan(g, random = Math.random) {
   return { move, angle: rotation(move.pose) }
 }
 export function cpuArc(g) {
-  const obstacle = obstruction(mapFor(g), active(g), target(g))
-  if (obstacle > 0) return 1
-  const slope = active(g).grade
-  return distance(g) < 9 ? -0.66 : Math.min(0.8, Math.max(-0.7, -slope * 2.7)) || 0
+  return arcSetting(mapFor(g), active(g), target(g), distance(g))
 }

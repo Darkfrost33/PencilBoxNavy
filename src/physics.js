@@ -1,4 +1,5 @@
 import { t as tr } from './i18n.js'
+import { gravity, damping, descendingArc } from './ballistics.js'
 import { guardPose, rim, lean, thickness } from './guard.js'
 import { mapFor, wind } from './grounds.js'
 import { HEAVY } from './effects.js'
@@ -27,7 +28,6 @@ import {
   rangeClass,
 } from './game.js'
 
-const step = 1 / 180
 const vec = (x, y, z) => new Vec3(x, y, z)
 const pose = (angle, pitch = 0) => new Quaternion().setFromEuler(pitch, angle - Math.PI / 2, 0, 'YXZ')
 function rigid(world, pos, rotation, dims, mass = 0) {
@@ -103,11 +103,13 @@ export function assess(
   } else if (part === 'ruler') {
     const along = p.z + boat.d * 0.5 - 0.068,
       across = p.x - boat.guns[index]
-    const speed = Math.max(0, -velocity.y)
+    // Keep the latch calibration in classroom speed units on every board.
+    const scale = shooter?.launchSpeed ?? 1
+    const speed = Math.max(0, -velocity.y) / scale
     const arm = lever(boat, index)
     const leverage = Math.min(1, Math.abs(along) / (along > 0 ? arm.inside : arm.outside))
     torque =
-      (speed + 0.11 * Math.hypot(velocity.x, velocity.z)) *
+      (speed + (0.11 * Math.hypot(velocity.x, velocity.z)) / scale) *
       (leverage + 0.23 * Math.min(1, Math.abs(across) / RW))
     if (torque > (along > 0 ? 7.55 : 9.18) && Math.abs(along) > 0.42) slip = along > 0 ? 'in' : 'out'
     damage = 29 + Math.round(clamp(torque, 0, 9))
@@ -157,12 +159,16 @@ export class Flight {
     // prediction pass and a slow client must never score damage in the match.
     if (loadAt(active(g), g.gun).bounce)
       g = { ...g, boats: g.boats.map((b) => ({ ...b, extensions: [...b.extensions] })) }
-    this.world = new World({ gravity: vec(0, -15.8, 0), allowSleep: true })
+    this.world = new World({ gravity: vec(0, -gravity, 0), allowSleep: true })
     const world = this.world,
       b = active(g),
       t = target(g)
     this.acc = 0
     this.elapsed = 0
+    // Keep each fast shot's travel per substep shorter than the smallest
+    // pellet, so thin rulers and moving shield plates still register contacts.
+    const step = b.launchSpeed > 1 ? 1 / 360 : 1 / 180
+    this.step = step
     world.solver.iterations = 14
     Object.assign(world.defaultContactMaterial, {
       friction: 0.53,
@@ -192,12 +198,16 @@ export class Flight {
       body.part = 'prop'
       body.prop = o
     }
+    // Extend the offscreen floor as well as the launch range. A shot that
+    // sails over the edge still gets a normal landing instead of a false gap.
+    const floor = 300 * Math.max(1, b.launchSpeed ?? 1)
     if (gap) {
-      for (const sign of [-1, 1])
-        rigid(world, { x: sign * (75 + gap / 2), y: -0.36, z: 0 }, new Quaternion(), [150, 0.72, 300]).part =
-          'desk'
-      rigid(world, { x: 0, y: -3.31, z: 0 }, new Quaternion(), [300, 0.52, 300]).part = 'gap'
-    } else rigid(world, { x: 0, y: -0.26, z: 0 }, new Quaternion(), [300, 0.52, 300]).part = 'desk'
+      for (const sign of [-1, 1]) {
+        const center = { x: sign * (floor / 4 + gap / 2), y: -0.36, z: 0 }
+        rigid(world, center, new Quaternion(), [floor / 2, 0.72, floor]).part = 'desk'
+      }
+      rigid(world, { x: 0, y: -3.31, z: 0 }, new Quaternion(), [floor, 0.52, floor]).part = 'gap'
+    } else rigid(world, { x: 0, y: -0.26, z: 0 }, new Quaternion(), [floor, 0.52, floor]).part = 'desk'
     this.pierce = b.perk.skill === 'pierce' && power >= combat.piercePower && blocks.length > 0
     for (const { x, z, w, d, h, base = 0 } of this.pierce ? [] : blocks)
       rigid(world, { x, y: base + h / 2, z }, new Quaternion(), [w, h, d]).part = 'cover'
@@ -267,12 +277,15 @@ export class Flight {
     this.contacts = []
     this.count = ammo.spread?.length || 1
     const v = velocity(power, b, g.gun)
+    const release = muzzle(b, g.gun)
+    // Allow one secondary bounce after the longest possible free flight.
+    this.timeout = b.launchSpeed > 1 ? Math.max(5, descendingArc(v, -release.y).time + 1.5) : 5
     const seed = g.shotSeed ?? Math.random()
     this.balls = (ammo.spread || [0]).map((offset) => {
       const a = b.angle + offset
       const ball = rigid(
         world,
-        muzzle(b, g.gun),
+        release,
         mountRotation(b, lever(b, g.gun).lift),
         ammo.sticky ? ammo.size[0] / 2 : ammo.size,
         ammo.mass,
@@ -282,7 +295,7 @@ export class Flight {
       ball.velocity.set(v.flat * Math.cos(a), v.up, -v.flat * Math.sin(a))
       ball.angularVelocity.set(-3.5 * Math.sin(a), 1.05, -3.5 * Math.cos(a))
       ball.angularDamping = 0.59
-      ball.linearDamping = 0.105
+      ball.linearDamping = damping
       ball.addEventListener('collide', ({ body, contact }) => {
         if (ball.done || this.result || this.elapsed < (ball.freeUntil || 0)) return
         const offset = body === contact.bi ? contact.ri : contact.rj
@@ -411,7 +424,7 @@ export class Flight {
     }
     this.contacts.push(r)
     if (this.contacts.length < this.count) return
-    this.impactTime = this.elapsed + step
+    this.impactTime = this.elapsed + this.step
     if (this.count === 1) {
       this.result = r
       return
@@ -525,6 +538,7 @@ export class Flight {
     this.resolved = true
   }
   tick(seconds, pauseAtHit = false) {
+    const step = this.step
     this.acc += seconds
     while (this.acc >= step) {
       for (const ball of this.balls) {
@@ -560,7 +574,7 @@ export class Flight {
           ball.position.y += 0.055
           ball.skipVelocity = null
         }
-        if (!ball.done && (this.elapsed > 5 || ball.position.y < -4)) {
+        if (!ball.done && (this.elapsed > this.timeout || ball.position.y < -4)) {
           this.record(
             { part: 'gap', hit: ball.position.clone(), damage: 0, text: tr('hit.miss'), slip: '', fall: '' },
             ball,
@@ -628,7 +642,7 @@ export function launch(g, power, enable = true, random = Math.random) {
   if (!enable) return f
   const probe = new Flight(g, power)
   let r
-  for (let i = 0; i < 115 && !r; i++) r = probe.tick(0.05)
+  for (let i = 0; i < (probe.timeout + 1) / 0.05 && !r; i++) r = probe.tick(0.05)
   if (!r || r.part === 'cover' || r.part === 'gap') return f
   f.target = probe.target
   const heavy = !!r.rescued || !!r.lost || !!r.fall || r.damage >= HEAVY || r.damage >= probe.target.hp

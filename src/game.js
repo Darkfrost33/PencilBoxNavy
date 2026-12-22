@@ -1,6 +1,7 @@
 import combat from '../data/combat.json' with { type: 'json' }
 import { applyImpactSkills } from './impact-skills.js'
-import { MAPS, arenaById, mapFor, setupGround, seatBoat, surface } from './grounds.js'
+import { MAPS, arenaById, mapFor, setupGround, seatBoat, surface, wind } from './grounds.js'
+import { descendingArc, gravity } from './ballistics.js'
 import { AMMO, CLASS, HERO, captain, outfit, loadAt, slideAt, shieldGain } from './roster.js'
 import { indexById } from './catalog.js'
 import { FLEET, RW, rulerGeometry, workingGuns } from './fleet.js'
@@ -529,7 +530,7 @@ export function gauge(time, b) {
   return (phase < stop ? phase : Math.max(stop, phase - pause)) / rise
 }
 export function velocity(power, b, j = 0) {
-  const factor = b ? (1.2 - 0.4 * slideAt(b, j)) * loadAt(b, j).speed : 1
+  const factor = b ? (1.2 - 0.4 * slideAt(b, j)) * loadAt(b, j).speed * (b.launchSpeed ?? 1) : 1
   // Rotate the launch vector by the actual change of slope, preserving
   // kinetic energy. Raising the support also changes the release position.
   const flat = (2.6 + 18.7 * power) * factor,
@@ -555,14 +556,37 @@ export function aimError(g) {
   const correction = g.followUp ? active(g).boss?.aimError ?? 1 : 1
   return skill * correction * (target(g).evaded ? 1.4 : 1)
 }
+// Hold the current ruler and elevation fixed. Solve for charge and bearing
+// together, including lateral muzzle offset on the two independent launchers.
+export function arenaAim(b, t, gun, crosswind, bias = 0) {
+  const m = muzzle(b, gun)
+  const forward = (m.x - b.x) * Math.cos(b.angle) - (m.z - b.z) * Math.sin(b.angle)
+  const side = (m.x - b.x) * Math.sin(b.angle) + (m.z - b.z) * Math.cos(b.angle)
+  const height = t.y + t.h + loadAt(b, gun).size[1] / 2 - m.y
+  let low = 0, high = 1
+  let z = t.z
+  for (let i = 0; i < 13; i++) {
+    const power = (low + high) / 2
+    const { range, drift } = descendingArc(velocity(power, b, gun), height)
+    z = t.z - crosswind * drift
+    const reach = Math.sqrt(Math.max(0, (t.x - b.x) ** 2 + (z - b.z) ** 2 - side ** 2))
+    if (range + forward < reach + bias) low = power
+    else high = power
+  }
+  return { power: high, angle: bearing(b, { x: t.x, z }, side) }
+}
 export function plan(g, random = Math.random) {
   const b = active(g),
     t = target(g),
     range = distance(g)
   const error = aimError(g)
-  const delta = bearing(b, t, b.guns[g.gun]) + (random() - 0.5) * 0.245 * error
+  const aim = b.launchSpeed ? arenaAim(b, t, g.gun, wind(g)).angle : bearing(b, t, b.guns[g.gun])
+  // Limit CPU error in desk units as ranges grow. The projectile itself never
+  // receives an aim correction or random offset.
+  const offset = (random() - 0.5) * 0.245 * error * (b.launchSpeed ? Math.min(1, 30 / range) : 1)
   return {
-    angle: delta,
+    angle: aim + offset,
+    offset,
     move: range > 21 ? 0.85 : range < 9 ? -0.72 : (random() - 0.43) * 0.83,
     side: (random() - 0.5) * 0.96,
   }
@@ -570,12 +594,16 @@ export function plan(g, random = Math.random) {
 export function estimate(g, random = Math.random) {
   const b = active(g),
     t = target(g),
-    m = muzzle(b, g.gun),
     d = distance(g)
+  if (b.launchSpeed) {
+    const bias = (random() - 0.5) * Math.min(7, 0.095 * d + 3.65) * aimError(g)
+    return arenaAim(b, t, g.gun, wind(g), bias).power
+  }
+  const m = muzzle(b, g.gun)
   const range = Math.hypot(t.x - m.x, t.z - m.z) + (random() - 0.5) * (0.095 * d + 3.65) * aimError(g)
   for (let i = 0; i < 100; i++) {
     const v = velocity(i / 100, b, g.gun)
-    const time = (v.up + Math.sqrt(Math.max(0, v.up * v.up + 31.6 * (m.y - t.h - t.y)))) / 15.8
+    const time = (v.up + Math.sqrt(Math.max(0, v.up * v.up + 2 * gravity * (m.y - t.h - t.y)))) / gravity
     if (v.flat * time * 0.934 >= range) return i / 100
   }
   return 1

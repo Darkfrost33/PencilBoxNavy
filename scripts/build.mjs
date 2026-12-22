@@ -15,8 +15,8 @@ export const output = folder + '/' + name + '.html'
 const rules = [
   'src/game.js', 'src/physics.js', 'src/guard.js', 'src/roster.js', 'src/match-sync.js',
   'src/fleet.js', 'src/impact-skills.js', 'src/grounds.js', 'src/formations.js', 'src/network.js',
-  'src/matches.js', 'src/catalog.js', 'src/loadouts.js',
-  'data/roster.json', 'data/combat.json', 'data/fleet.json', 'data/maps.json', 'data/formations.json',
+  'src/matches.js', 'src/catalog.js', 'src/loadouts.js', 'src/ballistics.js',
+  'data/roster.json', 'data/combat.json', 'data/fleet.json', 'data/maps.json', 'data/formations.json', 'data/arenas.json',
 ]
 const version = createHash('sha256')
 const lock = JSON.parse(await readFile('package-lock.json', 'utf8'))
