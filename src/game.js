@@ -2,7 +2,7 @@ import combat from '../data/combat.json' with { type: 'json' }
 import { applyImpactSkills } from './impact-skills.js'
 import { advanceRecon, observeFleet, recordSalvo } from './recon.js'
 import { prepareNavalHit, spendInterception } from './naval.js'
-import { MAPS, arenaById, mapFor, setupGround, seatBoat, surface, wind } from './grounds.js'
+import { MAPS, arenaById, inArena, mapFor, setupGround, seatBoat, surface, wind } from './grounds.js'
 import { descendingArc, gravity } from './ballistics.js'
 import { AMMO, CLASS, HERO, captain, outfit, loadAt, slideAt, shieldGain } from './roster.js'
 import { indexById, savedSlot } from './catalog.js'
@@ -519,7 +519,9 @@ export function legal(b, other, ground = { blocks: [] }, props = ground.props ||
     for (const x of [-0.5, 0.5])
       for (const z of [-0.5, 0.5]) {
         const p = point(r, r.w * x, r.d * z)
-        if (Math.abs(p.x) > 14.5 * scale || Math.abs(p.z) > 9.55 * scale) return tr('move.edge')
+        if (ground.arena) {
+          if (!inArena(scale, p)) return tr('move.seaEdge')
+        } else if (Math.abs(p.x) > 14.5 * scale || Math.abs(p.z) > 9.55 * scale) return tr('move.edge')
       }
   if (ground.gap) {
     for (const r of rects) {

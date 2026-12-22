@@ -427,7 +427,7 @@ export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
     desk.visible = !atlas
     if (atlas) {
       const key = 'atlas/' + scale
-      if (!cache.has(key)) cache.set(key, atlasTable(tops[0].material, scale))
+      if (!cache.has(key)) cache.set(key, atlasTable(scale))
       stage.add(cache.get(key))
     }
     for (const { o, x, z } of margin) o.position.set(x * scale, o.position.y, z * scale)

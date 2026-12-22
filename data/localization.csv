@@ -598,6 +598,7 @@ club.start,开始挑战,Start
 international.title,世界赛,World Cup
 world.unit,{country} · {role},{country} · {role}
 world.commitMove,移动探雾 · 不可撤销,Scout move · No undo
+move.seaEdge,已到圆台边界,At the arena rim
 world.turn,轮到主炮舰 · 移动和转向二选一,Your flagship · Move or turn this turn
 world.charges,拦截 ×{count},Guard ×{count}
 world.brief,先试射探雾，留意落点附近的波纹,Fire a probing shot. Watch for ripples near the impact.

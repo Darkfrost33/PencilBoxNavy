@@ -144,7 +144,7 @@
   align-items: center;
   gap: 1em;
 }
-.cupChart .miniMap { width: 39%; max-width: 10.5em; border-radius: 3px; }
+.cupChart .miniMap { width: 39%; max-width: 6em; }
 .cupChart b { font-size: 1.08em; }
 .cupLineup .cupFog {
   color: var(--ink);

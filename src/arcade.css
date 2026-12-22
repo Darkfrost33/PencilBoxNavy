@@ -32,7 +32,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse 69% 77%, transparent 33%, #0a253538 67%, #061829a8 100%);
+  background: radial-gradient(ellipse 76% 82%, transparent 42%, #0a253522 74%, #0618296b 100%);
   color: #fffbdb;
 }
 #sight > svg {
@@ -453,6 +453,11 @@ svg.miniMap {
   background: repeating-linear-gradient(#edb16c 0 18%, #ebb06b 18% 20%);
   border-radius: 0.55em;
   border: 2px solid var(--ink);
+}
+svg.miniMap.roundSea {
+  border: 0;
+  background: transparent;
+  border-radius: 50%;
 }
 #editGear {
   display: flex;

@@ -1,9 +1,10 @@
 import { concealment, NAVAL_CELL } from './naval.js'
+import { arenaRadius, inArena } from './grounds.js'
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const circle = (p, r) => ({ x: p.x, z: p.z, r })
 const inside = (circles, point, factor = 1) => circles.some((c) => distance(c, point) <= c.r * factor)
-const inBounds = (g, p) => Math.abs(p.x) <= g.ground.scale * 14.5 && Math.abs(p.z) <= g.ground.scale * 9.55
+const inBounds = (g, p) => inArena(g.ground.scale, p)
 
 function chart(g, team) {
   return {
@@ -20,14 +21,13 @@ export function startRecon(g, seed = 0) {
 
 export const homeChart = (g) => g.recon?.charts[0]
 export const detected = (g, b) => !g.recon || g.phase === 'over' || homeChart(g).visible.has(b.side)
-export const inView = (g, point) => !g.recon || inside(homeChart(g).circles, point)
+export const inView = (g, point) => !g.recon || (inBounds(g, point) && inside(homeChart(g).circles, point))
 export const impactVisible = (g, result) =>
   !g.recon || !result || g.boats[g.turn].teamSlot === 0 || !!result.damage || inView(g, result.hit)
 
 // Only a real impact can generate a reflection. Keep its location and
 // facing fixed until another splash, even when the unseen hull maneuvers.
 export const WAKE_LIFETIME = 8
-const bounded = (v, limit) => Math.max(-limit, Math.min(limit, v))
 
 function reflection(g, source, point, phase, reach) {
   const range = distance(source, point)
@@ -36,9 +36,14 @@ function reflection(g, source, point, phase, reach) {
   // Coarse bearing and lateral scatter avoid a line back to the hull centre.
   const offset = NAVAL_CELL * .72 * Math.sin(phase)
   const depth = NAVAL_CELL * .31 * Math.cos(phase)
-  const snap = (v, limit) => bounded(Math.round(v / 4) * 4, limit * g.ground.scale)
-  const x = snap(point.x + nz * offset + nx * depth, 14)
-  const z = snap(point.z - nx * offset + nz * depth, 9)
+  const snap = (v) => Math.round(v / 4) * 4
+  const dx = snap(point.x + nz * offset + nx * depth)
+  const dz = snap(point.z - nx * offset + nz * depth)
+  // Project a noisy estimate back onto the circular rim without consulting
+  // the ship's true position again or clipping each axis independently.
+  const rim = arenaRadius(g.ground.scale) * (1 - 2 * Number.EPSILON)
+  const scale = rim / Math.max(rim, Math.hypot(dx, dz))
+  const x = dx * scale, z = dz * scale
   const sector = Math.PI / 8
   const yaw = Math.round(Math.atan2(source.x - x, source.z - z) / sector) * sector
   return { x, z, yaw, until: g.recon.step + WAKE_LIFETIME }
@@ -126,7 +131,7 @@ export function observeFleet(g, flight) {
   const lights = flight?.balls?.map((ball, i) => {
     const impact = flight.contacts?.find((r) => (r.pellet ?? 0) === i)
     return circle(impact?.hit ?? ball.position, shooter.ship.shellSight)
-  }) ?? []
+  }).filter((c) => inBounds(g, c)) ?? []
   for (const view of g.recon.charts) updateChart(g, view, shooter.team === view.team ? lights : [])
 }
 

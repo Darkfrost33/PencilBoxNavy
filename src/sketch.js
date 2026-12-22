@@ -78,7 +78,12 @@ void main(){
     shade=max(shade,max(slat(u,-9.68,.38,.19),slat(u,9.85,.4,.2)));
     shade=max(shade,smoothstep(8.7,9.3,abs(u))*.65);
   }
-  // Six cel tones on the enamel, gentler transitions on the wood grain.
+  // Keep the enamel silhouettes, but allow continuous transitions on water.
+  if(chartDepthScale>0.){
+    vec4 world=inverseVP*vec4(pos*2.-1.,texture2D(depthMap,pos).r*2.-1.,1.);
+    wood=1.-smoothstep(.06,.20,abs(world.y/world.w));
+    trace*=1.-.9*wood;
+  }
   float band=val*6.;
   float ramp=floor(band)+smoothstep(.36,.64,fract(band));
   c+=(ramp/6.-val)*mix(.63,.15,wood);
@@ -88,7 +93,7 @@ void main(){
   c=mix(c,c*vec3(.49,.60,.81)+vec3(.022,.02,.063),shade*.88);
   c=mix(c,vec3(.055,.065,.121),max(outline*.88,trace*.24));
   c+=.037*(grain.x-.5)+.018*(grain.w-.5);
-  c*=1.-.23*smoothstep(.23,.74,length(pos-.5));
+  c*=1.-(chartDepthScale>0. ? .065 : .23)*smoothstep(.23,.74,length(pos-.5));
   float alpha=max(texture2D(paint,pos).a,outline*.78);
   gl_FragColor=vec4(clamp(c,0.,1.)*alpha,alpha);
 }`

@@ -7,6 +7,9 @@ import { t } from './i18n.js'
 export { deskScale }
 // Width is world X, depth is Z. Measurements are in 5 cm desk units.
 export const NAVAL_CELL = 10
+export const arenaRadius = (scale) => 13.5 * scale
+// Include points on the rim even when hypot rounds a computed chord endpoint up.
+export const inArena = (scale, point) => Math.hypot(point.x, point.z) <= arenaRadius(scale) * (1 + 2 * Number.EPSILON)
 const books = (x, z, h, w, d) => ({ x, z, w, d, h, kind: 'books' })
 // A curled drawing sheet, sampled in local X and -Z for Cannon's heightfield.
 function pad(x, z, width, depth, h, cover = 0) {
@@ -173,15 +176,19 @@ export function setupGround(g) {
   return g
 }
 
-// One set of unlabelled lines for the playable desktop and its preview.
+// The chart and the 3D sea share the same chords. Exclude tangents so every
+// segment has positive length, even when the radius is an exact cell multiple.
 export function deskGrid(scale) {
-  const x = 14.5 * scale, z = 9.55 * scale
-  const lines = []
-  for (let i = -Math.floor(x / NAVAL_CELL); i <= x / NAVAL_CELL; i++)
-    lines.push([i * NAVAL_CELL, -z, i * NAVAL_CELL, z])
-  for (let i = -Math.floor(z / NAVAL_CELL); i <= z / NAVAL_CELL; i++)
-    lines.push([-x, i * NAVAL_CELL, x, i * NAVAL_CELL])
-  return lines
+  const radius = arenaRadius(scale)
+  const last = Math.ceil(radius / NAVAL_CELL) - 1
+  const vertical = [], horizontal = []
+  for (let i = -last; i <= last; i++) {
+    const offset = i * NAVAL_CELL
+    const half = Math.sqrt(radius * radius - offset * offset)
+    vertical.push([offset, -half, offset, half])
+    horizontal.push([-half, offset, half, offset])
+  }
+  return [...vertical, ...horizontal]
 }
 
 export function mapSketch(id, boats, ground = MAPS[id]) {
@@ -212,12 +219,14 @@ export function mapSketch(id, boats, ground = MAPS[id]) {
     extra +
     '/>'
   const scale = Math.max(ground.scale || 1, deskScale(boats.length))
+  const radius = arenaRadius(scale) * 10
   let art = ''
   if (!ground.arena) {
     for (let j = -75 * scale; j < 92 * scale; j += 36)
       art += '<path d="M' + -145 * scale + ' ' + j + 'h' + 290 * scale + '" stroke="#a76834" opacity=".55"/>'
   } else {
-    art += '<g stroke="#50321d" opacity=".32" stroke-width=".5" transform="scale(10)">'
+    art += `<circle r="${radius}" fill="#147c99" stroke="none"/>`
+    art += '<g stroke="#d2f7ff" opacity=".24" stroke-width=".38" transform="scale(10)">'
     for (const [x, z, u, v] of deskGrid(scale))
       art += `<path d="M${x} ${z}L${u} ${v}"/>`
     art += '</g>'
@@ -273,7 +282,10 @@ export function mapSketch(id, boats, ground = MAPS[id]) {
       o.z * 10 +
       ')" d="M-5 -4L0 -6 5 -4V1L0 6 -5 1Z" stroke="none" fill="#ffe174"/>'
   }
-  boats.forEach((b, i) => {
+  // Static Cup previews have no live contacts. Never draw an opposing
+  // deployment, even when the caller supplies the entire starting fleet.
+  const markers = ground.arena ? boats.filter((b) => !b.ship || b.teamSlot === 0) : boats
+  markers.forEach((b, i) => {
     if (ground.arena) {
       art += `<g transform="translate(${b.x * 10} ${b.z * 10}) scale(${scale}) rotate(${-b.angle * 180 / Math.PI})">
         <path class="fleet${String.fromCharCode(65 + i)}" d="M-15 -10H5L20 0 5 10H-15Z" fill="${seatColors[b.teamSlot]}" stroke="white" stroke-width="3"/>
@@ -296,13 +308,13 @@ export function mapSketch(id, boats, ground = MAPS[id]) {
       (-b.angle * 180) / Math.PI +
       ')" fill="#fff" stroke="none" d="M7 -6L17 0 7 6Z"/>'
   })
-  return (
-    '<svg class="miniMap" role="img" aria-label="' +
-    t('map.preview', { name: ground.name }) +
-    '" viewBox="' +
-    (ground.arena ? [-145, -95.5, 290, 191] : [-145, -92, 290, 184]).map((n) => n * scale).join(' ') +
-    '" stroke="#553c2b" stroke-width="1.6">' +
-    art +
-    '</svg>'
-  )
+  if (ground.arena) {
+    art += `<circle r="${radius}" fill="none" stroke="#0a2843" stroke-width="${3 * scale}"/>`
+    art += `<circle r="${radius}" fill="none" stroke="#f4c860" stroke-width="${scale}"/>`
+  }
+  const edge = radius + 2 * scale
+  const box = ground.arena ? [-edge, -edge, edge * 2, edge * 2] : [-145, -92, 290, 184].map((n) => n * scale)
+  const css = ground.arena ? 'miniMap roundSea' : 'miniMap'
+  const stroke = ground.arena ? '#0a2843' : '#553c2b'
+  return `<svg class="${css}" role="img" aria-label="${t('map.preview', { name: ground.name })}" viewBox="${box.join(' ')}" stroke="${stroke}" stroke-width="1.6">${art}</svg>`
 }

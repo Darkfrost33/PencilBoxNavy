@@ -1,37 +1,45 @@
 import * as T from 'three'
 import { paint } from './art.js'
-import { NAVAL_CELL } from './grounds.js'
+import { arenaRadius, deskGrid, NAVAL_CELL } from './grounds.js'
 import { WAKE_LIFETIME } from './recon.js'
 
-// One low-resolution mask in desk coordinates. Punch each explored union
-// through the dark field before filling the holes with a lighter wash. This
-// keeps repeatedly visited water dim until a live sight circle returns.
-function expose(c, circles) {
-  c.globalCompositeOperation = 'destination-out'
+// Draw each union once, then feather it. Repeatedly subtracting a separate
+// gradient per observation would cut hard scallops along the shell trail.
+function expose(c, circles, alpha) {
+  c.globalAlpha = alpha
+  c.beginPath()
   for (const { x, z, r } of circles) {
-    const edge = c.createRadialGradient(x, z, Math.max(0, r - 3.2), x, z, r + 3.2)
-    edge.addColorStop(0, '#000')
-    edge.addColorStop(1, '#0000')
-    c.fillStyle = edge
-    c.fillRect(x - r - 4, z - r - 4, r * 2 + 8, r * 2 + 8)
+    c.moveTo(x + r, z)
+    c.arc(x, z, r, 0, 2 * Math.PI)
   }
+  c.fill()
 }
 
 function paintMask(canvas, scale, circles, explored) {
   const c = canvas.getContext('2d')
   c.save()
   c.clearRect(0, 0, canvas.width, canvas.height)
-  c.fillStyle = '#1c162b85'
+  c.fillStyle = '#08244fce'
   c.fillRect(0, 0, canvas.width, canvas.height)
   c.translate(canvas.width / 2, canvas.height / 2)
-  c.scale(canvas.width / (29 * scale), canvas.height / (19.1 * scale))
-  if (explored.length) {
-    expose(c, explored)
-    c.globalCompositeOperation = 'destination-over'
-    c.fillStyle = '#49344c46'
-    c.fillRect(-15 * scale, -10 * scale, 30 * scale, 20 * scale)
+  const pixels = canvas.width / (2 * arenaRadius(scale))
+  c.scale(pixels, pixels)
+  c.globalCompositeOperation = 'destination-out'
+  c.fillStyle = '#000'
+  c.filter = 'blur(' + (pixels * 2.25) + 'px)'
+  expose(c, explored, .49)
+  expose(c, circles, 1)
+  // Reverse the contrast of the same grid where the fog is dark.
+  c.filter = 'none'
+  c.globalCompositeOperation = 'source-atop'
+  c.strokeStyle = '#b1ecff42'
+  c.lineWidth = .24
+  c.beginPath()
+  for (const [x, z, u, v] of deskGrid(scale)) {
+    c.moveTo(x, z)
+    c.lineTo(u, v)
   }
-  expose(c, circles)
+  c.stroke()
   c.restore()
 }
 
@@ -53,7 +61,7 @@ function lastSighting() {
 }
 
 // Open crests swept back at the tips. The lower edge of the texture faces
-// the splash. Each trailing crest is fainter and the ends dissolve into wood.
+// the splash. Each trailing crest is fainter and the ends dissolve into blue.
 function reflectedWater() {
   return paint(512, 192, (c) => {
     const tint = c.createLinearGradient(0, 0, 512, 0)
@@ -101,9 +109,21 @@ export function seaMist(scene) {
   layer.visible = false
   scene.add(layer)
   const plane = new T.PlaneGeometry()
-  function decal(map, height) {
+  const radius = { value: 0 }
+  function decal(map, height, geometry = plane) {
     const material = new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false })
-    const part = new T.Mesh(plane, material)
+    // Keep broad wakes and sighting crosses off the trim, even at the rim.
+    if (geometry === plane) material.onBeforeCompile = (shader) => {
+      shader.uniforms.chartRadius = radius
+      shader.vertexShader = 'varying vec2 chartPoint;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nchartPoint = (modelMatrix * vec4(position, 1.)).xz;',
+      )
+      shader.fragmentShader = 'uniform float chartRadius; varying vec2 chartPoint;\n' +
+        shader.fragmentShader.replace('#include <map_fragment>',
+          'if (length(chartPoint) > chartRadius) discard;\n#include <map_fragment>')
+    }
+    const part = new T.Mesh(geometry, material)
     part.rotation.x = -Math.PI / 2
     part.position.y = height
     part.renderOrder = height
@@ -117,15 +137,16 @@ export function seaMist(scene) {
     if (!view) return
     const { scale, circles = [], explored = [], waves = [], memory = [] } = view
     if (!mask) {
-      const map = paint(768, 506, () => {}, true)
+      const map = paint(512, 512, () => {}, true)
       map.generateMipmaps = false
       map.minFilter = T.LinearFilter
-      mask = decal(map, 0.024)
+      mask = decal(map, 0.024, new T.CircleGeometry(.5, 192))
     }
     const points = (list) => list.map(({ x, z, r }) => [Math.round(x * 8), Math.round(z * 8), r]).join('/')
     const key = scale + ':' + points(circles) + ':' + points(explored)
     if (lastKey !== key) {
-      mask.scale.set(29 * scale, 19.1 * scale, 1)
+      radius.value = arenaRadius(scale)
+      mask.scale.setScalar(2 * radius.value)
       paintMask(mask.material.map.image, scale, circles, explored)
       mask.material.map.needsUpdate = true
       lastKey = key

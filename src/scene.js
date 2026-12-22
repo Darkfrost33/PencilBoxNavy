@@ -4,7 +4,7 @@ import { editions, fittings } from './editions.js'
 import { effectsForBoat, bagClearance } from './status.js'
 import { caseShape, trayLoop, clayLayer } from './case-shape.js'
 import { worldCases } from './world-cases.js'
-import { mapFor, seatBoat } from './grounds.js'
+import { arenaRadius, mapFor, seatBoat } from './grounds.js'
 import { scenery } from './scenery.js'
 import { seaMist } from './sea-mist.js'
 import { detected, homeChart, impactVisible, inView, moveSurvey } from './recon.js'
@@ -800,6 +800,7 @@ export class Board {
     renderer.shadowMap.autoUpdate = false
     const scene = (this.scene = new T.Scene())
     scene.background = this.woodBackground = new T.Color(0xa67243)
+    this.arenaBackground = new T.Color(0x102342)
     scene.add(new T.HemisphereLight(0xd0deff, 0xffb47f, 1.24))
     const sun = this.sun = new T.DirectionalLight(0xffe0b4, 3.36)
     sun.castShadow = true
@@ -833,7 +834,7 @@ export class Board {
     lightTable(this.sun, this.arenaScale)
     this.scope = false
     this.scopeCenter = null
-    this.scene.background = this.woodBackground
+    this.scene.background = map.arena ? this.arenaBackground : this.woodBackground
     this.scene.fog = null
     this.animateScenery = this.scenery(map, g.props)
     this.voyage = this.ghost = null
@@ -1015,12 +1016,13 @@ export class Board {
       w = this.w,
       h = this.h
     if (!this.locked) this.high += ((this.top ? 1 : 0) - this.high) * (1 - Math.exp(-dt * 9))
-    const high = this.high,
-      elev = 0.808 + high * 0.69,
-      portrait = w / h < 1.18
     const map = mapFor(g), arena = !!map.arena, scoped = arena && this.scope && !flight
+    const high = this.high, portrait = w / h < 1.18
+    const pitch = arena ? (portrait ? 1.14 : .635) : .808
+    const elev = pitch + high * (1.498 - pitch)
+    const radius = arena ? arenaRadius(map.scale) + 5.8 : 0
     const yaw = (this.yaw = portrait && !this.home ? (arena ? -Math.PI / 2 : -1.115) : (map.cameraYaw ?? 0)),
-      dist = 40 * this.arenaScale
+      dist = (arena ? 50 : 40) * this.arenaScale
     const mid = g.boats.map(silhouette)
     const chartView = homeChart(g)
     this.mist(chartView, time, this.reduced)
@@ -1033,7 +1035,12 @@ export class Board {
       0.35,
       (Math.max(...zs) + Math.min(...zs)) / 2 + 0.22,
     )
-    if (arena) focus.multiplyScalar(chartView ? 0 : 1 - high)
+    if (arena) {
+      // Centre the projected ellipse, independently of any hidden positions.
+      const c = Math.cos(elev)
+      const offset = 2 * c * radius ** 2 / (dist + Math.hypot(dist, 2 * c * radius))
+      focus.set(Math.sin(yaw) * offset, 0, Math.cos(yaw) * offset)
+    }
     const axis = new T.Vector3(Math.sin(yaw) * Math.cos(elev), Math.sin(elev), Math.cos(yaw) * Math.cos(elev))
     cam.position.copy(focus).addScaledVector(axis, dist)
     cam.lookAt(focus)
@@ -1083,13 +1090,8 @@ export class Board {
       )
     }
     if (g.ground?.exit !== undefined) visibleH *= 1.19
-    // Top view fits the playable area and a margin of bare desktop.
     if (arena) {
-      const across = portrait ? 19.1 : 29
-      const along = portrait ? 29 : 19.1
-      const chart = 1.19 * map.scale * Math.max(along, across * h / w)
-      // A camera framed on the hidden fleet would betray its position.
-      visibleH = chartView ? chart * (.86 + .14 * high) : Math.max(visibleH, Math.min(32, chart), chart * high)
+      visibleH = 2 * radius * Math.max(Math.sin(elev) / .74, h / w / (portrait ? .99 : .91))
     }
     if (!portrait && h <= 560) visibleH *= 1.065
     if (this.home) {
@@ -1141,12 +1143,11 @@ export class Board {
     const sight = scoped && this.ghost?.mode === 'aim' ? this.ghost.pose : actor
     if (scoped) {
       this.scopeCenter = sightCamera(cam, sight, g.gun, w, h, map)
-      // Fade distant wood into the room beyond the playing area.
-      this.scene.fog = this.haze ??= new T.Fog(0xffe8c2, 175, 310)
+      this.scene.fog = this.haze ??= new T.Fog(this.arenaBackground, 133, 265)
       this.scene.background = this.haze.color
     } else if (this.scopeCenter) {
       this.scopeCenter = null
-      this.scene.background = this.woodBackground
+      this.scene.background = this.arenaBackground
       this.scene.fog = null
     }
     const previewPose = this.ghost?.mode === 'move' && !this.ghost.issue ? this.ghost.pose : actor

@@ -15,6 +15,7 @@ export function lightTable(sun, scale) {
   })
   camera.updateProjectionMatrix()
   sun.shadow.bias = -0.00018 / scale
+  sun.shadow.intensity = scale > 1 ? .62 : 1
 }
 
 // The active ruler, including its lateral offset on a twin, is the *only*
