@@ -9,7 +9,6 @@ import { scenery } from './scenery.js'
 import { seaMist } from './sea-mist.js'
 import { detected, homeChart, impactVisible, inView, moveSurvey } from './recon.js'
 import { lightTable, sightCamera } from './arena-camera.js'
-import { atlasSky } from './arena-art.js'
 import { imagination, comic } from './fantasy.js'
 import { Sketch } from './sketch.js'
 import { boatVisible, closeup, rulerPose } from './effects.js'
@@ -1084,8 +1083,7 @@ export class Board {
       )
     }
     if (g.ground?.exit !== undefined) visibleH *= 1.19
-    // In the world trial the normal view fits the live fleet. Top view
-    // zooms out to the entire printed chart including its measured border.
+    // Top view fits the playable area and a margin of bare desktop.
     if (arena) {
       const across = portrait ? 19.1 : 29
       const along = portrait ? 29 : 19.1
@@ -1143,10 +1141,9 @@ export class Board {
     const sight = scoped && this.ghost?.mode === 'aim' ? this.ghost.pose : actor
     if (scoped) {
       this.scopeCenter = sightCamera(cam, sight, g.gun, w, h, map)
-      this.scene.background = this.sky ??= atlasSky()
-      this.sky.repeat.x = Math.min(1, w / h / 2.5)
-      this.sky.offset.x = (1 - this.sky.repeat.x) * (0.5 - 0.34 * Math.sin(sight.angle))
-      this.scene.fog = this.haze ??= new T.Fog(0xffedcc, 127, 186)
+      // Fade distant wood into the room beyond the playing area.
+      this.scene.fog = this.haze ??= new T.Fog(0xffe8c2, 175, 310)
+      this.scene.background = this.haze.color
     } else if (this.scopeCenter) {
       this.scopeCenter = null
       this.scene.background = this.woodBackground

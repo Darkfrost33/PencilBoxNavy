@@ -1,19 +1,17 @@
 import * as T from 'three'
 import { paint } from './art.js'
-import { rangeNumbers } from './arena-art.js'
-import { NAVAL_CELL } from './grounds.js'
 
-// One low-resolution mask, in chart coordinates. Punch each explored union
+// One low-resolution mask in desk coordinates. Punch each explored union
 // through the dark field before filling the holes with a lighter wash. This
 // keeps repeatedly visited water dim until a live sight circle returns.
 function expose(c, circles) {
   c.globalCompositeOperation = 'destination-out'
   for (const { x, z, r } of circles) {
-    const edge = c.createRadialGradient(x, z, Math.max(0, r - 1.7), x, z, r + 1.7)
+    const edge = c.createRadialGradient(x, z, Math.max(0, r - 3.2), x, z, r + 3.2)
     edge.addColorStop(0, '#000')
     edge.addColorStop(1, '#0000')
     c.fillStyle = edge
-    c.fillRect(x - r - 2, z - r - 2, r * 2 + 4, r * 2 + 4)
+    c.fillRect(x - r - 4, z - r - 4, r * 2 + 8, r * 2 + 8)
   }
 }
 
@@ -21,37 +19,17 @@ function paintMask(canvas, scale, circles, explored) {
   const c = canvas.getContext('2d')
   c.save()
   c.clearRect(0, 0, canvas.width, canvas.height)
-  c.fillStyle = '#061b44ae'
+  c.fillStyle = '#1c162b85'
   c.fillRect(0, 0, canvas.width, canvas.height)
   c.translate(canvas.width / 2, canvas.height / 2)
   c.scale(canvas.width / (29 * scale), canvas.height / (19.1 * scale))
   if (explored.length) {
     expose(c, explored)
     c.globalCompositeOperation = 'destination-over'
-    c.fillStyle = '#194e748a'
+    c.fillStyle = '#49344c46'
     c.fillRect(-15 * scale, -10 * scale, 30 * scale, 20 * scale)
   }
   expose(c, circles)
-  // Overprint the ruler only where the mask would otherwise bury it.
-  c.globalCompositeOperation = 'source-atop'
-  c.strokeStyle = '#a3edff9c'
-  c.lineWidth = 0.19
-  c.beginPath()
-  const dx = 14.5 * scale, dz = 9.55 * scale
-  const step = NAVAL_CELL
-  for (let i = -Math.floor(dx / step); i <= dx / step; i++) {
-    c.moveTo(i * step, -dz)
-    c.lineTo(i * step, dz)
-    if (Math.abs(i * step) <= dz) {
-      c.moveTo(-dx, i * step)
-      c.lineTo(dx, i * step)
-    }
-  }
-  c.stroke()
-  c.globalCompositeOperation = 'destination-out'
-  c.strokeStyle = '#000'
-  c.fillStyle = '#000'
-  rangeNumbers(c, scale)
   c.restore()
 }
 

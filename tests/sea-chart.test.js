@@ -1,24 +1,35 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { rangeNumbers } from '../src/arena-art.js'
+import { atlasTable } from '../src/arena-art.js'
 import { FLEET, createMatchFromSeats, legal } from '../src/game.js'
-import { ARENAS, WORLD_ARENAS, NAVAL_CELL, arenaById, mapSketch } from '../src/grounds.js'
+import { ARENAS, WORLD_ARENAS, NAVAL_CELL, arenaById, deskGrid, mapSketch } from '../src/grounds.js'
 import { t } from '../src/i18n.js'
 import { Flight } from '../src/physics.js'
 import { scenery } from '../src/scenery.js'
 
-test('chart coordinates label each half-metre crossing in physical units', () => {
+test('world desks reuse the wood with one faint, unlabelled half-metre grid', () => {
   assert.equal(NAVAL_CELL, 10)
-  const labels = []
-  rangeNumbers({
-    save() {}, restore() {}, strokeText() {},
-    fillText: (text, x, z) => labels.push([Number(text), x, z]),
-  }, 5)
-  for (const index of [-4, -3, -2, -1, 1, 2, 3, 4]) {
-    const at = labels.filter(([n]) => n === index * .5)
-    assert.ok(at.some(([, x]) => x === index * NAVAL_CELL))
-    assert.ok(at.some(([, , z]) => z === index * NAVAL_CELL))
+  const wood = new T.MeshStandardMaterial()
+  for (const { base, ground } of WORLD_ARENAS) {
+    const table = atlasTable(wood, ground.scale)
+    assert.equal(table.children.length, 2)
+    const [top, grid] = table.children
+    assert.equal(top.material, wood)
+    assert.ok(top.receiveShadow && grid.isLineSegments)
+    assert.ok(grid.material.transparent && grid.material.opacity > 0 && grid.material.opacity < .5)
+    const lines = deskGrid(ground.scale)
+    const preview = mapSketch(base, [], ground)
+    assert.doesNotMatch(preview, /ocean|<text/)
+    assert.equal(lines.length, 15 + 9)
+    for (let x = -70; x <= 70; x += NAVAL_CELL) {
+      assert.deepEqual(lines[(x + 70) / NAVAL_CELL], [x, -47.75, x, 47.75])
+      if (Math.abs(x) <= 40)
+        assert.deepEqual(lines[15 + (x + 40) / NAVAL_CELL], [-72.5, x, 72.5, x])
+    }
+    const positions = lines.flatMap(([x, z, u, v]) => [x, 0, z, u, 0, v])
+    assert.deepEqual([...grid.geometry.attributes.position.array], positions)
+    for (const [x, z, u, v] of lines) assert.ok(preview.includes(`M${x} ${z}L${u} ${v}`))
   }
 })
 

@@ -173,6 +173,17 @@ export function setupGround(g) {
   return g
 }
 
+// One set of unlabelled lines for the playable desktop and its preview.
+export function deskGrid(scale) {
+  const x = 14.5 * scale, z = 9.55 * scale
+  const lines = []
+  for (let i = -Math.floor(x / NAVAL_CELL); i <= x / NAVAL_CELL; i++)
+    lines.push([i * NAVAL_CELL, -z, i * NAVAL_CELL, z])
+  for (let i = -Math.floor(z / NAVAL_CELL); i <= z / NAVAL_CELL; i++)
+    lines.push([-x, i * NAVAL_CELL, x, i * NAVAL_CELL])
+  return lines
+}
+
 export function mapSketch(id, boats, ground = MAPS[id]) {
   const { gap, bridge, blocks, hills = [], props = [] } = ground
   // Draw to the same scale across all maps. Heights show up as layered page contours.
@@ -206,13 +217,9 @@ export function mapSketch(id, boats, ground = MAPS[id]) {
     for (let j = -75 * scale; j < 92 * scale; j += 36)
       art += '<path d="M' + -145 * scale + ' ' + j + 'h' + 290 * scale + '" stroke="#a76834" opacity=".55"/>'
   } else {
-    art += '<g stroke="#ffffff" opacity=".48" stroke-width="3">'
-    for (let x = 0; x <= 145 * scale; x += NAVAL_CELL * 10) {
-      for (const sign of [-1, 1]) {
-        art += `<path d="M${sign * x} ${-95.5 * scale}v${191 * scale}"/>`
-        if (x <= 95.5 * scale) art += `<path d="M${-145 * scale} ${sign * x}h${290 * scale}"/>`
-      }
-    }
+    art += '<g stroke="#50321d" opacity=".32" stroke-width=".5" transform="scale(10)">'
+    for (const [x, z, u, v] of deskGrid(scale))
+      art += `<path d="M${x} ${z}L${u} ${v}"/>`
     art += '</g>'
   }
   if (gap) art += mark({ x: 0, z: 0, w: gap, d: 22 * scale }, 'rift', '#274059', 0)
@@ -244,10 +251,9 @@ export function mapSketch(id, boats, ground = MAPS[id]) {
         beacon: '#f05233',
       }[o.kind],
     )
-  if (ground.wind)
+  if (ground.wind && !ground.arena)
     art +=
-      '<path transform="scale(' + (ground.arena ? 0.57 * scale : 1) +
-      ')" fill="none" stroke="#fdfae5" stroke-width="4" d="M-25 -20v32m-10 -10 10 10 10 -10M25 20v-32m-10 10 10 -10 10 10"/>'
+      '<path fill="none" stroke="#fdfae5" stroke-width="4" d="M-25 -20v32m-10 -10 10 10 10 -10M25 20v-32m-10 10 10 -10 10 10"/>'
   for (const o of props) {
     if (o.kind === 'whirlpool')
       art += `<circle cx="${o.x * 10}" cy="${o.z * 10}" r="${o.w * 5}" fill="#12578b" stroke="#d9ffff" stroke-width="6"/>`
@@ -291,7 +297,7 @@ export function mapSketch(id, boats, ground = MAPS[id]) {
       ')" fill="#fff" stroke="none" d="M7 -6L17 0 7 6Z"/>'
   })
   return (
-    '<svg class="miniMap' + (ground.arena ? ' ocean' : '') + '" role="img" aria-label="' +
+    '<svg class="miniMap" role="img" aria-label="' +
     t('map.preview', { name: ground.name }) +
     '" viewBox="' +
     (ground.arena ? [-145, -95.5, 290, 191] : [-145, -92, 290, 184]).map((n) => n * scale).join(' ') +
