@@ -5,6 +5,8 @@ import { effectsForBoat, bagClearance } from './status.js'
 import { caseShape, trayLoop, clayLayer } from './case-shape.js'
 import { mapFor, seatBoat } from './grounds.js'
 import { scenery } from './scenery.js'
+import { lightTable, sightCamera } from './arena-camera.js'
+import { atlasSky } from './arena-art.js'
 import { imagination, comic } from './fantasy.js'
 import { Sketch } from './sketch.js'
 import { boatVisible, closeup, rulerPose } from './effects.js'
@@ -785,16 +787,12 @@ export class Board {
     renderer.shadowMap.type = T.PCFSoftShadowMap
     renderer.shadowMap.autoUpdate = false
     const scene = (this.scene = new T.Scene())
-    scene.background = new T.Color(0xa67243)
+    scene.background = this.woodBackground = new T.Color(0xa67243)
     scene.add(new T.HemisphereLight(0xfff5ee, 0xffc498, 1.78))
-    const sun = new T.DirectionalLight(0xffefd0, 2.46)
-    sun.position.set(-15, 25, -14)
+    const sun = this.sun = new T.DirectionalLight(0xffefd0, 2.46)
     sun.castShadow = true
-    Object.assign(sun.shadow.camera, { left: -21, right: 21, bottom: -20, top: 20, near: 0.1, far: 70 })
-    sun.shadow.camera.updateProjectionMatrix()
     sun.shadow.mapSize.set(2048, 2048)
     sun.shadow.normalBias = 0.012
-    sun.shadow.bias = -0.00018
     scene.add(sun)
     const bounce = new T.DirectionalLight(0xe2efff, 0.67)
     bounce.position.set(2, 4, 5)
@@ -817,7 +815,14 @@ export class Board {
     this.resize()
   }
   reset(g) {
-    this.animateScenery = this.scenery(mapFor(g), g.props)
+    const map = mapFor(g)
+    this.arenaScale = map.arena ? map.scale : 1
+    lightTable(this.sun, this.arenaScale)
+    this.scope = false
+    this.scopeCenter = null
+    this.scene.background = this.woodBackground
+    this.scene.fog = null
+    this.animateScenery = this.scenery(map, g.props)
     this.voyage = this.ghost = null
     this.focus = this.vis = undefined
     this.locked = false
@@ -860,7 +865,7 @@ export class Board {
     return { x: ((1 + t.x) * this.w) / 2, y: ((1 - t.y) * this.h) / 2 }
   }
   travel(action) {
-    if (this.reduced || action.mode === 'ruler' || action.effort < 0.035) return
+    if (this.reduced || action.mode === 'ruler' || action.effort < 0.035 || (this.scope && action.mode === 'aim')) return
     this.voyage = {
       ...action,
       age: 0,
@@ -930,8 +935,9 @@ export class Board {
     const high = this.high,
       elev = 0.808 + high * 0.69,
       portrait = w / h < 1.18
-    const yaw = (this.yaw = portrait && !this.home ? -1.115 : (mapFor(g).cameraYaw ?? 0)),
-      dist = 40
+    const map = mapFor(g), arena = !!map.arena, scoped = arena && this.scope && !flight
+    const yaw = (this.yaw = portrait && !this.home ? (arena ? -Math.PI / 2 : -1.115) : (map.cameraYaw ?? 0)),
+      dist = 40 * this.arenaScale
     if (this.voyage) {
       const { age, duration, side, from, pose } = this.voyage
       const k = clamp((age / duration - 0.06) / 0.88, 0, 1),
@@ -956,6 +962,7 @@ export class Board {
       0.35,
       (Math.max(...zs) + Math.min(...zs)) / 2 + 0.22,
     )
+    if (arena) focus.multiplyScalar(1 - high)
     const axis = new T.Vector3(Math.sin(yaw) * Math.cos(elev), Math.sin(elev), Math.cos(yaw) * Math.cos(elev))
     cam.position.copy(focus).addScaledVector(axis, dist)
     cam.lookAt(focus)
@@ -1005,6 +1012,14 @@ export class Board {
       )
     }
     if (g.ground?.exit !== undefined) visibleH *= 1.19
+    // In the world trial the normal view fits the live fleet. Top view
+    // zooms out to the entire printed chart including its measured border.
+    if (arena) {
+      const across = portrait ? 19.1 : 29
+      const along = portrait ? 29 : 19.1
+      const chart = 1.19 * map.scale * Math.max(along, across * h / w)
+      visibleH = Math.max(visibleH, Math.min(32, chart), chart * high)
+    }
     if (!portrait && h <= 560) visibleH *= 1.065
     if (this.home) {
       focus.set(0, 0.56, 0)
@@ -1043,6 +1058,8 @@ export class Board {
     cam.position.y += Math.sin(t * 83 - 1) * amplitude
     cam.position.z += Math.cos(t * 134) * amplitude * 0.6
     cam.updateMatrixWorld()
+    cam.near = arena ? Math.max(0.1, this.arenaScale * 0.5) : 0.1
+    cam.far = 80 * this.arenaScale
     cam.fov = (2 * Math.atan((this.vis * (1 - zoom * 0.325)) / (dist * 2)) * 180) / Math.PI
     if (phone) cam.setViewOffset(w, h, 0, h <= 700 ? 40 : 31, w, h)
     else if (cam.view?.enabled) cam.clearViewOffset()
@@ -1050,12 +1067,24 @@ export class Board {
     this.moving =
       !this.locked && (Math.abs(visibleH - this.vis) > 0.01 || focus.distanceTo(this.focus) > 0.015)
     const actor = g.boats[g.turn]
+    const sight = scoped && this.ghost?.mode === 'aim' ? this.ghost.pose : actor
+    if (scoped) {
+      this.scopeCenter = sightCamera(cam, sight, g.gun, w, h, map)
+      this.scene.background = this.sky ??= atlasSky()
+      this.sky.repeat.x = Math.min(1, w / h / 2.5)
+      this.sky.offset.x = (1 - this.sky.repeat.x) * (0.5 - 0.34 * Math.sin(sight.angle))
+      this.scene.fog = this.haze ??= new T.Fog(0xffedcc, 127, 186)
+    } else if (this.scopeCenter) {
+      this.scopeCenter = null
+      this.scene.background = this.woodBackground
+      this.scene.fog = null
+    }
     const previewPose = this.ghost?.mode === 'move' && !this.ghost.issue ? this.ghost.pose : actor
     this.pickup =
       !g.followUp && ['aim', 'charge'].includes(g.phase) && inSupply(g, previewPose) ? g.supply.kind : null
     this.models.forEach((m, i) => {
-      const b = g.boats[i],
-        current = g.turn === i
+      const current = g.turn === i,
+        b = scoped && current ? sight : g.boats[i]
       const victim = flight?.result?.victim === i
       const r = victim ? flight.result : flight?.result?.others?.find((o) => o.victim === i)
       const effectAge = r ? flight.elapsed - flight.impactTime - (flight.fallen ? 0.82 : 0) : 0
@@ -1074,7 +1103,7 @@ export class Board {
 
       m.base.visible = !this.imagine(b, this.voyage, flight, time, this.reduced) && shown(i)
       m.clay(b, this.voyage, time, this.reduced)
-      m.ghost(this.ghost)
+      m.ghost(scoped ? null : this.ghost)
       m.base.position.set(b.x, b.y, b.z)
       m.base.rotation.set(b.grade, b.angle - Math.PI * 0.5, b.bank, 'YXZ')
       const recoil = current ? kick : 0,
@@ -1082,7 +1111,7 @@ export class Board {
       m.g.position.z = 0.11 * recoil + (dmg ? 0.22 : 0) * impact
       m.g.rotation.x = 0.028 * recoil + (dmg ? 0.065 : 0) * impact
       m.activeRing.visible =
-        !this.ghost && !this.voyage && !this.home && current && g.phase !== 'flight' && g.phase !== 'over'
+        !scoped && !this.ghost && !this.voyage && !this.home && current && g.phase !== 'flight' && g.phase !== 'over'
       const gun = current ? g.gun : 0
       m.arrows.position.x = b.guns[gun] - m.activeRing.position.x
       const armTip = lever(b, gun)
@@ -1169,7 +1198,7 @@ export class Board {
       const to = this.screen({ ...a.pose, y: a.pose.y + 1.15 })
       guide.querySelector('path').setAttribute('d', 'M' + from.x + ',' + from.y + ' L' + to.x + ',' + to.y)
     }
-    this.sketch.render(this.scene, cam)
+    this.sketch.render(this.scene, cam, arena ? (scoped ? 100 : dist) : 0)
     return bounds.map((points, i) => {
       const ps = points.map((p) => this.screen(p))
       return {

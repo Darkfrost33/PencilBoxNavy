@@ -23,11 +23,15 @@ const fragmentShader = `
 uniform sampler2D paint,depthMap,paper;
 uniform vec2 pixel;
 uniform float widthScale;
+uniform float chartDepthScale;
 uniform vec2 clipPlane;
 uniform bool ortho;
 varying vec2 pos;
 float distanceAt(vec2 p){
   float z=texture2D(depthMap,p).x;
+  // Reciprocal depth is affine on a flat perspective surface. At chart
+  // distances, differencing linear depth inks the empty sea at grazing angles.
+  if(chartDepthScale>0.)return (1.-z)*chartDepthScale;
   float n=clipPlane.x,f=clipPlane.y;
   return ortho ? mix(n,f,z) : n*f/(f-z*(f-n));
 }
@@ -47,6 +51,9 @@ void main(){
   // the flat desk but creases, overlapping edges and silhouettes remain.
   vec2 p=pos+pixel*((tooth.xy-.5)*.78+(noise.xy-.5)*.34)*widthScale;
   vec2 h=pixel*max(1.,widthScale*(1.06+.34*(fiber.z-.5)));
+  // Depth textures use nearest sampling. Always sample equidistant texels
+  // on both sides of the sight line, including at fractional device scales.
+  if(chartDepthScale>0.)h=pixel*max(1.,floor(widthScale+.5));
   vec2 x=vec2(h.x,0.),y=vec2(0.,h.y);
   float z=distanceAt(p);
   float edges=abs(distanceAt(p-x)+distanceAt(p+x)-2.*z)
@@ -90,6 +97,7 @@ export class Sketch {
       depthMap: { value: this.target.depthTexture },
       pixel: { value: new T.Vector2() },
       widthScale: { value: 1 },
+      chartDepthScale: { value: 0 },
       clipPlane: { value: new T.Vector2() },
       ortho: { value: false },
       paper: { value: paper() },
@@ -105,12 +113,14 @@ export class Sketch {
     this.quad.frustumCulled = false
     this.camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   }
-  render(scene, camera) {
+  render(scene, camera, chartDistance = 0) {
     const r = this.renderer
     const { x: w, y: h } = r.getDrawingBufferSize(this.size)
     this.target.setSize(w, h)
     this.uniforms.pixel.value.set(1 / w, 1 / h)
     this.uniforms.widthScale.value = r.getPixelRatio()
+    // Express chart edges relative to their depth at the viewing distance.
+    this.uniforms.chartDepthScale.value = chartDistance ** 2 / (2 * camera.near)
     this.uniforms.ortho.value = !!camera.isOrthographicCamera
     this.uniforms.clipPlane.value.set(camera.near, camera.far)
     r.setRenderTarget(this.target)

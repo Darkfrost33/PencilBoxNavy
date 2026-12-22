@@ -1,6 +1,7 @@
 // The two halves of each printed surface share their parent's UV scale.
 // Keep the dark gap open all the way down to the classroom floor.
 import { wind } from './grounds.js'
+import { atlasTable } from './arena-art.js'
 import * as T from 'three'
 export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
   const stage = group(scene)
@@ -354,6 +355,13 @@ export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
   return (map, props) => {
     stage.clear()
     const scale = map.scale || 1
+    const atlas = !!map.arena
+    desk.visible = !atlas
+    if (atlas) {
+      const key = 'atlas/' + scale
+      if (!cache.has(key)) cache.set(key, atlasTable(tops[0].material, scale))
+      stage.add(cache.get(key))
+    }
     for (const { o, x, z } of margin) o.position.set(x * scale, o.position.y, z * scale)
     for (const half of halves.values()) half.visible = false
     tops.forEach((o) => (o.visible = !map.gap))

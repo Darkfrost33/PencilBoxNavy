@@ -52,7 +52,7 @@ export function layout(id, recipe = {}) {
 // and campaign recipes retain their original dimensions and launch profiles.
 export const ARENAS = checkIds(arenas, 'arena').map(({ id, map, ...recipe }) => {
   const base = indexById(MAPS, map)
-  if (![recipe.launchSpeed, recipe.mobility, recipe.scale].every((value) => Number.isFinite(value) && value > 0) ||
+  if (![recipe.launchSpeed, recipe.mobility, recipe.scale, recipe.sightDistance].every((value) => Number.isFinite(value) && value > 0) ||
       !Number.isFinite(recipe.wind ?? 0) || !Object.keys(recipe.starts ?? {}).length)
     throw new Error('Invalid arena settings for ' + id)
   for (const [count, spawns] of Object.entries(recipe.starts)) checkSpawns(count, spawns)
@@ -192,8 +192,10 @@ export function mapSketch(id, boats, ground = MAPS[id]) {
     '/>'
   const scale = Math.max(ground.scale || 1, deskScale(boats.length))
   let art = ''
-  for (let j = -75 * scale; j < 92 * scale; j += 36)
-    art += '<path d="M' + -145 * scale + ' ' + j + 'h' + 290 * scale + '" stroke="#a76834" opacity=".55"/>'
+  if (!ground.arena) {
+    for (let j = -75 * scale; j < 92 * scale; j += 36)
+      art += '<path d="M' + -145 * scale + ' ' + j + 'h' + 290 * scale + '" stroke="#a76834" opacity=".55"/>'
+  }
   if (gap) art += mark({ x: 0, z: 0, w: gap, d: 22 * scale }, 'rift', '#274059', 0)
   if (bridge) {
     art += mark({ x: 0, z: 0, w: bridge.length, d: bridge.half * 2 }, 'bridge', '#ffce59')
@@ -222,7 +224,8 @@ export function mapSketch(id, boats, ground = MAPS[id]) {
     )
   if (ground.wind)
     art +=
-      '<path fill="none" stroke="#fdfae5" stroke-width="4" d="M-25 -20v32m-10 -10 10 10 10 -10M25 20v-32m-10 10 10 -10 10 10"/>'
+      '<path transform="scale(' + (ground.arena ? 0.57 * scale : 1) +
+      ')" fill="none" stroke="#fdfae5" stroke-width="4" d="M-25 -20v32m-10 -10 10 10 10 -10M25 20v-32m-10 10 10 -10 10 10"/>'
   for (const o of props) art += mark(o, o.kind, '#fe5442', 3, 'stroke="#fff8d3" stroke-width="2"')
   for (const o of Object.values(ground.drops || {})) {
     art +=
@@ -239,6 +242,12 @@ export function mapSketch(id, boats, ground = MAPS[id]) {
       ')" d="M-5 -4L0 -6 5 -4V1L0 6 -5 1Z" stroke="none" fill="#ffe174"/>'
   }
   boats.forEach((b, i) => {
+    if (ground.arena) {
+      art += `<g transform="translate(${b.x * 10} ${b.z * 10}) scale(${scale}) rotate(${-b.angle * 180 / Math.PI})">
+        <path class="fleet${String.fromCharCode(65 + i)}" d="M-15 -10H5L20 0 5 10H-15Z" fill="${seatColors[b.teamSlot]}" stroke="white" stroke-width="3"/>
+      </g>`
+      return
+    }
     art += mark(
       { ...b, w: 4.5, d: 2.17 },
       'fleet' + String.fromCharCode(65 + i),
@@ -256,7 +265,7 @@ export function mapSketch(id, boats, ground = MAPS[id]) {
       ')" fill="#fff" stroke="none" d="M7 -6L17 0 7 6Z"/>'
   })
   return (
-    '<svg class="miniMap" role="img" aria-label="' +
+    '<svg class="miniMap' + (ground.arena ? ' ocean' : '') + '" role="img" aria-label="' +
     t('map.preview', { name: ground.name }) +
     '" viewBox="' +
     [-145, -92, 290, 184].map((n) => n * scale).join(' ') +
