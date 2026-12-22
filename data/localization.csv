@@ -494,19 +494,19 @@ stage.lob.hint,把支点滑向高抛，越过正中的书堆,Slide the pivot to 
 stage.twinPeaks.name,双峰书湾,Twin Peaks
 stage.twinPeaks.hint,两堆书一高一低，也能借纸坡越过,Clear the two stacks of books with help from the paper ramp.
 stage.sumi.name,墨线回廊,Ink Alley
-stage.sumi.hint,凛用镇纸压出一线空白。沿着两摞书的空隙打过去。,Rin left a sliver of white on the page. Fire between the stacks.
+stage.sumi.hint,向波纹试射，炮弹会照亮沿途和落点。点射表查伸尺量和力度。,Probe ripples to light a path. Check the range card for ruler length and power.
 stage.samba.name,逆风切分,Offbeat Breeze
-stage.samba.hint,比娅跟着口琴踏拍。风向每轮反转，朝上风偏一点。,Bia keeps time on her harmonica. Aim into the wind as it reverses each round.
+stage.samba.hint,比娅的诱饵船会制造假波纹。先让快艇用散弹探路。,Bia deploys false wakes. Let your patrol boat scout with a spread.
 stage.aegean.name,爱琴海航线,Aegean Passage
-stage.aegean.hint,尼科斯在海图另一端等你。推回尺子，用瞄准镜修正横风。,Nikos waits across the chart. Retract the ruler and use the scope to allow for drift.
-stage.viaduct.name,钢尺高架桥,Steel Viaduct
-stage.viaduct.hint,米沙的量规越弹越猛。借桥上的铅笔追击，别拖到满层。,Misha winds up with every switch. Hit the pencil on the bridge before he builds up power.
+stage.aegean.hint,护卫舰能替尼科斯拦截。先瞄准护卫舰，或用双炮消耗拦截次数。,Target the frigate first or use twin guns to exhaust its interceptions.
+stage.viaduct.name,钢尺海峡,Steel Strait
+stage.viaduct.hint,米沙的装甲舰有加固炮座。先找主炮舰，别把重炮浪费在厚甲上。,Find Misha's flagship before spending heavy shots on the ironclad.
 stage.ice.name,冰湖浮标,Frozen Lake
-stage.ice.hint,艾诺会在岸边打水漂。把船靠近冰缝，逼她把短球打进水里。,Aino skips shots off the bank. Move near the gap so short shots fall through.
+stage.ice.hint,艾诺有电子战舰掩护。试试视野更广的侦察弹。,Aino has a jammer. Try a scout cruiser for wider shell vision.
 stage.tea.name,茶歇时分,High Tea
-stage.tea.hint,拉维把茶点藏在纸丘后。趁他开罐前，登上高坡瞄准尺子。,Ravi keeps his tin behind a hill. Take the high ground and aim for his ruler.
+stage.tea.hint,当心拉维的双炮。让护卫舰掩护主炮舰，或用诱饵引开火力。,Ravi fires twice. Choose a frigate for cover or a decoy to draw fire.
 stage.ninth.name,九局下半,Bottom of the Ninth
-stage.ninth.hint,汉克的强打能穿墙。从本垒两侧绕开书墙，或垫高反击。,Hank can hit through the wall. Flank the books or lob a shot over them.
+stage.ninth.hint,汉克的强打能穿过掩体。利用干扰缩短他的侦察距离。,Hank can shoot through cover. Bring a jammer to shorten his detection range.
 boss.doubleCheck.name,二次验算,Double Check
 boss.doubleCheck.desc,每回合第二炮更准，伤害提高 {bonusPct}%。打掉一门炮可打断。,A more accurate second shot deals {bonusPct}% extra damage. Disable either gun to stop it.
 boss.spare.name,备用零件,Spare Parts
@@ -601,7 +601,7 @@ world.commitMove,移动探雾 · 不可撤销,Scout move · No undo
 world.turn,轮到主炮舰 · 移动和转向二选一,Your flagship · Move or turn this turn
 chart.button,射表,Chart
 chart.title,主炮射表,Range card
-chart.axes,纵列选力度，横行选伸尺量。表内数字为无风落水距离（格）。,Find your power across the top and ruler length down the side. Ranges are in cells without wind.
+chart.axes,上方看力度，左侧看伸尺量。交叉处是无风落水距离（格）。,Find your power across the top and ruler length down the side. Ranges are in cells without wind.
 chart.ruler,伸尺,Ruler
 chart.drift,风偏,Drift
 chart.read,从船心数格。黄色行是当前伸尺量，蓝色行是这档尺长顺风漂移的格数。向上风侧预留偏量。收尺射得远，伸尺打得重。,Count from the hull centre. Gold marks your ruler length. Blue shows downwind drift in cells for that row. Aim upwind. Retract for range or extend for damage.
@@ -839,6 +839,6 @@ cup.cells,{n} 格,{n} cells
 cup.cell,1 格,1 cell
 cup.grid,每格 {meters} 米,{meters} m per cell
 cup.fog,深蓝未探，浅蓝是上次看见的海域。双方视野规则相同。,Dark blue is uncharted. Pale blue shows the last known area. Both teams have the same visibility rules.
-cup.scan,炮弹照亮落点，迷雾里的涟漪只提示大致方位。,Shells reveal the landing area. Ripples in fog only hint at a position.
+cup.flare,落点照明持续 {count} 炮（含本炮）。,Flares last {count} shots including this one.
 cup.view,{hp} 耐久 · {range}视野,{hp} HP · Sight {range}
 cup.shipStats,{hp} 耐久 · {shots} · 视野 {range},{hp} HP · {shots} · Sight {range}

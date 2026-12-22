@@ -70,6 +70,7 @@ function checkWorldCup() {
       throw new Error('Duplicate World Cup delegation at ' + stage.id)
     countries.add(rival.country)
     t('country.' + rival.country)
+    t('stage.' + stage.id + '.hint')
     const season = previewSeason(ROUTE.length + index)
     // Check every selectable formation at its authored positions, before the
     // match randomizes its deployment. A lucky random offset must not hide a bad spawn.

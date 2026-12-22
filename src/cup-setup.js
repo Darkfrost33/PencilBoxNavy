@@ -67,7 +67,7 @@ export function cupBriefing(board, game, { points, pts, slot, stamp }) {
       <div class="cupChart">${mapSketch(game.map, allies, map)}
         <div><b>${map.name}</b><small>${grid()}</small></div>
       </div>
-      <small class="cupFog">${t('cup.fog')} ${t('cup.scan')}</small>
+      <small class="cupFog">${t('cup.fog')} ${t('stage.' + game.stageId + '.hint')}</small>
     </section>
   </div>`
 }
@@ -82,7 +82,7 @@ function shipCard(board, ship, boat) {
   ]
   return `<button data-ship="${ship.id}" aria-pressed="${ship.id === boat.ship.id}">
     <img alt="" src="${kitImage(board, ship, boat)}">
-    <span class="shipCaption"><b>${ship.name}</b><small>${ship.desc}</small></span>
+    <span class="shipCaption"><b>${ship.name}</b><small>${ship.desc} ${t('cup.flare', { count: ship.flareShots })}</small></span>
     <span class="shipStats">${stats.map(([label, value]) =>
       `<span>${label}<b>${value}</b></span>`).join('')}</span>
   </button>`

@@ -116,7 +116,7 @@ export function recordSalvo(g, result) {
   if (!g.recon) return
   const b = g.boats[g.turn]
   const view = g.recon.charts[b.teamSlot]
-  const until = g.recon.step + (b.ship.role === 'scout' ? 6 : 3)
+  const until = g.recon.step + b.ship.flareShots
   for (const contact of result.landings ?? [result, ...(result.others ?? [])]) {
     for (const { hit } of contact.pellets?.length ? contact.pellets : [contact]) {
       if (hit && inBounds(g, hit)) view.flares.push({ ...circle(hit, b.ship.shellSight), until })

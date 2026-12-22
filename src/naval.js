@@ -14,6 +14,7 @@ function compileShip(ship) {
   const hullSlot = indexById(FLEET, ship.hull)
   const ammoSlot = indexById(AMMO, ship.ammo)
   if (!['main', 'scout', 'support'].includes(role) || !Number.isInteger(hp) ||
+      !Number.isInteger(ship.flareShots) || ship.flareShots < 1 ||
       ![hp, speed, turn, power, sight, shellSight].every(positive) ||
       !Number.isFinite(extension) || extension < 0 || extension > 1)
     throw new Error('Invalid ship stats for ' + id)
