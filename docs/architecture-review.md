@@ -25,6 +25,7 @@
 | 船体、炮位、解锁 | [fleet.json](../data/fleet.json) | 可复用现有四种造型。新结构需同时适配模型、尺子支点、碰撞和航行表现 |
 | 炮弹与技能 | [roster.json](../data/roster.json)、[combat.json](../data/combat.json) | 可调速度、质量、伤害、散射、配色和共用数值。新行为需实现事件处理或物理规则 |
 | 地图与关卡 | [maps.json](../data/maps.json)、[campaign.json](../data/campaign.json) | 复用场景零件、地形、风力和关卡覆盖。新零件须兼顾预览、寻路和碰撞 |
+| 世界赛远程场地 | [arenas.json](../data/arenas.json)、[ballistics.js](../src/ballistics.js)、[scope.js](../src/scope.js) | 独立的阵位、场地尺寸、机动和初速倍率，使用航海图和手动瞄准镜 |
 | 场地大小、出生位置和队色 | [formations.json](../data/formations.json)、[palettes.json](../data/palettes.json) | 已有 2、3、4、6 席。实际桌面采用地图和阵型两者较大的比例，放大地图后仍需检查射程和镜头 |
 | 对战配置 | [matches.json](../data/matches.json)、[practice.json](../data/practice.json) | 主菜单、默认双人对战、试射和 3V3 试赛。闯关另由 [season.js](../src/season.js) 管理 |
 
@@ -55,6 +56,21 @@
 - 两种语言的参数名及出现次数要一致，例如 `{team}` 和 `{number}` 可以调换顺序。HTML 模板写 `{{menu.home}}`，JavaScript 调用 `t('menu.home')`。构建会拒绝重复键、缺失翻译和占位符不匹配。
 - 默认简体中文。主菜单按钮会保存 `pencilbox.language` 并重载，浏览器拒绝存储时用地址片段。可在离线文件地址末尾加 `#lang=en` 或 `#lang=zh` 检查语言。桌面启动报错使用系统界面语言，进入游戏后遵循游戏内选择。
 - `app.name` 的中文值还用于离线文件名与原生程序名。改名时同步核对分发路径和桌面启动器。
+
+## 世界赛远程场地
+
+人机和同屏对战均可选「世界赛 · 远洋图」。调试版另有固定阵容的 1V1 和 3V3。普通场地仍用原有数字下标，远程场地额外保存稳定的 `arena` ID。进入原有地图会清除该字段。新场地没有接入好友房或原有闯关进度。
+
+新增远程场地时，在 [arenas.json](../data/arenas.json) 追加配置，文案键用 `arena.<id>.name` 和 `arena.<id>.hint`。比赛通过 `createMatchFromSpec({ arena, seats })` 选择场地。
+
+| 配置 | 含义和验收方法 |
+| --- | --- |
+| `map`、`place`、`scale` | 复用基础地图上的摆件和掩体。首张海图使用空桌，长宽各放大 5 倍，阵位、船体、掩体尺寸不会跟着放大 |
+| `starts` | 每种席位数独立配置。每项按 X、Z、角度排列，坐标单位为 5 厘米。六席仍按队伍交替，未提供的席位数会报错 |
+| `launchSpeed`、`mobility` | 当前初速为 2.05 倍，移动为 1.6 倍。高速弹以 1/360 秒步进，掉尺判定消除初速倍率的额外冲击。修改倍率后检查各弹种的首轮可达性、极限高抛和护盾穿透 |
+| `wind`、`sightDistance` | 当前横风强度 2.1，逐回合反向。瞄准镜以当前炮位和固定参考距离构图，不跟踪敌船。距离读数取画面内靠近准星的敌方中心，掩体仍会拦截炮弹 |
+
+试射基准使用 [practice.json](../data/practice.json) 的 `world` 预设。两船相距约 4.13 米。标准垫块和默认尺长下，第一回合方块弹在合适角度和蓄力下能命中。偏转 4° 或蓄力偏离 4 个百分点均落空。调整配置后运行 [远射测试](../tests/long-range.test.js) 和 [浏览器实射测试](../tests/world.browser.mjs) 复验。后者按可见按钮和拖动操作，使用受控时钟重复蓄力，验收目标真实掉血。
 
 ## 国际赛与组队的实施顺序
 
