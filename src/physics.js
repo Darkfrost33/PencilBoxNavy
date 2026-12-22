@@ -541,7 +541,7 @@ export class Flight {
     }
     this.resolved = true
   }
-  tick(seconds, pauseAtHit = false) {
+  tick(seconds, pauseAtHit = false, observe) {
     const step = this.step
     this.acc += seconds
     while (this.acc >= step) {
@@ -587,6 +587,9 @@ export class Flight {
       }
       this.acc -= step
       this.elapsed += step
+      // A fast shell can graze a sight boundary between rendered frames.
+      // Only the live simulation supplies an observer, never a prediction.
+      if (!this.settled && observe) observe(this)
       if (this.relay && !this.relay.scored && !this.result) {
         if (!this.relay.launched) this.kickProp()
         const body = this.relay.body

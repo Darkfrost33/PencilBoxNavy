@@ -20,7 +20,7 @@ function simulationTime(t) {
   const afterStop = Math.max(0, t - freeze)
   return Math.min(afterStop, slow) * rate + Math.max(0, afterStop - slow)
 }
-export function advance(f, dt, reduced) {
+export function advance(f, dt, reduced, observe) {
   if (f.stop > 0 && !reduced) {
     f.stop -= dt
     return f.result
@@ -35,7 +35,7 @@ export function advance(f, dt, reduced) {
     const progress = Math.min(1, (f.elapsed - plan.start) / plan.lead)
     seconds *= 1 - (plan.heavy ? 0.61 : 0.46) * Math.sin(progress * Math.PI * 0.5)
   }
-  const result = f.tick(seconds, !reduced)
+  const result = f.tick(seconds, !reduced, observe)
   // A suspected slip that fails to dislodge the ruler is not a critical hit.
   if (!reduced && !f.played && (f.result?.damage >= HEAVY || result?.fall || (plan?.heavy && f.result))) {
     f.played = true

@@ -1,4 +1,4 @@
-import { detected, observeFleet, homeChart } from './recon.js'
+import { detected, observeFleet, homeChart, impactVisible } from './recon.js'
 import { startMatch } from './matches.js'
 import practice from '../data/practice.json' with { type: 'json' }
 import { localSetup } from './local-setup.js'
@@ -26,6 +26,7 @@ import { Board } from './scene.js'
 import { icon } from './icons.js'
 import { Controls } from './controls.js'
 import { syncScope, renderSight, toggleScope } from './scope.js'
+import { rangeCard } from './range-card.js'
 import * as audio from './sound.js'
 import { launch } from './physics.js'
 import {
@@ -442,7 +443,7 @@ function aiStep(dt) {
     }
   }
   if (accept(g, a.action)) {
-    board.travel(a.action)
+    board.travel(a.action, g)
     if (board.voyage?.mode === 'move') audio.play('sail')
     if (a.stage === 2) audio.play('slide')
   }
@@ -576,7 +577,7 @@ function onImpact(result) {
     ids.koLines.hidden = !closeups || !!g.naval
     if (closeups && !g.naval) flight.stop = 0.17
   }
-  burst.hidden = false
+  burst.hidden = !impactVisible(g, result)
   summary = result.fall
     ? t('pop.decisive', { result: result.text })
     : t('pop.zero', { result: result.text, boat: victim.name })
@@ -661,6 +662,7 @@ function loop() {
     if (board.voyage) {
       board.voyage.age += dt
       if (board.voyage.age >= board.voyage.duration) {
+        board.voyage.survey?.()
         board.voyage = null
         refresh()
       }
@@ -682,12 +684,9 @@ function loop() {
       board.shadows()
     } else if (g.phase === 'flight') {
       const before = flight.result
-      const result = advance(flight, dt, !closeups || g.naval)
-      if (g.recon) {
-        const contacts = homeChart(g).visible
-        observeFleet(g, flight)
-        if (g.boats.some((b) => detected(g, b) !== contacts.has(b.side))) refresh()
-      }
+      const contacts = homeChart(g)?.visible
+      const result = advance(flight, dt, !closeups || g.naval, contacts ? (f) => observeFleet(g, f) : null)
+      if (contacts && g.boats.some((b) => detected(g, b) !== contacts.has(b.side))) refresh()
       g.shieldTime = (flight.startClock + flight.elapsed) % period
       if (flight.rabbit && !flight.bounceFX) {
         flight.bounceFX = true
@@ -776,12 +775,9 @@ function loop() {
     return
   currentTime = stamp
   // Observe the water being crossed, never a hidden CPU ship's destination.
+  const prior = board.voyage?.survey && homeChart(g).visible
   const display = board.displayState(g)
-  if (g.recon && board.voyage?.mode === 'move') {
-    const prior = homeChart(g).visible
-    observeFleet(display)
-    if (g.boats.some((b) => detected(g, b) !== prior.has(b.side))) refresh()
-  }
+  if (prior && g.boats.some((b) => detected(g, b) !== prior.has(b.side))) refresh()
   const anchors = board.frame(display, dt, age, flight, kick, impact)
   for (let i = 0; i < g.boats.length; i++) statusPlate(g, i, labels[i], board.pickup)
   coach(g, ids, board)
@@ -966,7 +962,10 @@ function show(kind, origin = '', mode = g.cpu) {
     panel.scrollTop = 0
     return
   }
-  const titles = { setup: t('pick.pilot'), help: t('book.title'), pause: t('menu.pause'), over: t('menu.winner', { side: sides[active(g).teamSlot] }) }
+  const titles = {
+    setup: t('pick.pilot'), help: t('book.title'), chart: t('chart.title'),
+    pause: t('menu.pause'), over: t('menu.winner', { side: sides[active(g).teamSlot] }),
+  }
   panel.innerHTML = '<h2 id="panelTitle">' + titles[kind] + '</h2>'
   function action(label, fn, primary = false) {
     const btn = document.createElement('button')
@@ -980,6 +979,11 @@ function show(kind, origin = '', mode = g.cpu) {
   }
   if (kind === 'help') {
     notebook(panel, back)
+  }
+  if (kind === 'chart') {
+    panel.className = 'rangeCard'
+    panel.insertAdjacentHTML('beforeend', rangeCard(g))
+    action(t('menu.resume'), resume, true)
   }
   if (kind === 'setup') {
     const saved = lastRoster(mode)
@@ -1221,6 +1225,7 @@ function switchScope() {
   audio.play('key')
 }
 ids.scopeBtn.onclick = switchScope
+ids.chartBtn.onclick = () => show('chart')
 ids.pullRuler.onclick = () => controls.nudge('ruler', -1)
 ids.pushRuler.onclick = () => controls.nudge('ruler', 1)
 ids.view.onclick = () => {

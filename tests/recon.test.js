@@ -9,8 +9,9 @@ import { wind } from '../src/grounds.js'
 import { makeRoom, matchSpec } from '../src/local-room.js'
 import { launch } from '../src/physics.js'
 import {
-  advanceRecon, detected, fireContact, homeChart, inView, observeFleet, recordSalvo,
+  advanceRecon, detected, fireContact, homeChart, impactVisible, inView, observeFleet, recordSalvo, startRecon,
 } from '../src/recon.js'
+import { Board } from '../src/scene.js'
 import { sightRange } from '../src/scope.js'
 import { INTERNATIONAL, STAGES, cupLoadout, previewSeason, rookie, schoolMatch } from '../src/season.js'
 import { cpuArc, cpuPlan, cpuRuler } from '../src/tactics.js'
@@ -52,6 +53,41 @@ test('each fleet starts with only its own positions and anonymous wakes on every
   }
 })
 
+test('a passing contact is identical for both fleets with smooth, skipped or reduced animation', () => {
+  function cross(side, frames) {
+    const g = cup('sumi', { scout: 'swift' })
+    g.turn = side
+    const scout = active(g), rival = g.boats[5 - side], sign = side === 2 ? -1 : 1
+    // The scouts pass just inside visual range, starting and ending outside it.
+    Object.assign(scout, { x: sign * 60, z: -10 })
+    Object.assign(rival, { x: sign * 10.5, z: 0 })
+    startRecon(prepareTurn(g))
+    const chart = g.recon.charts[scout.teamSlot]
+    const move = propose(g, 'move', { dz: 20 })
+    assert.ok(accept(g, move))
+    const board = Object.create(Board.prototype)
+    board.reduced = !frames
+    board.travel(move, g)
+    assert.equal(!!board.voyage, !!frames)
+    for (const fraction of frames ?? []) {
+      board.voyage.age = fraction * board.voyage.duration
+      board.displayState(g)
+      assert.equal(chart.visible.has(rival.side), fraction === .5)
+      assert.equal(scout.z, 10)
+    }
+    board.voyage?.survey()
+    observeFleet(g)
+    assert.ok(!chart.visible.has(rival.side))
+    assert.deepEqual(chart.memory, [point(rival)])
+    return g.recon
+  }
+  for (const side of [2, 3]) {
+    const animated = cross(side, [.1, .5, .9])
+    assert.deepEqual(cross(side, [.1]), animated)
+    assert.deepEqual(cross(side, null), animated)
+  }
+})
+
 test('the scope never projects hidden hulls or measures a stale fix, even under the reticle', () => {
   const g = cup()
   const seen = g.boats[3]
@@ -73,6 +109,28 @@ test('the scope never projects hidden hulls or measures a stale fix, even under 
   assert.equal(g.foe, foe)
   g.phase = 'over'
   assert.ok(g.boats.every((b) => detected(g, b)))
+})
+
+test('a grazing pass reveals the same water at low and high frame rates', () => {
+  function probe(dt) {
+    const g = cup()
+    const ship = g.boats[1]
+    Object.assign(ship, { x: 10.3, z: -5.54 })
+    const f = launch(g, .95, false)
+    while (!f.result && f.elapsed < 8) f.tick(dt, false, (step) => observeFleet(g, step))
+    assert.ok(homeChart(g).memory.some((p) => distance(p, ship) === 0))
+    return homeChart(g)
+  }
+  assert.deepEqual(probe(.1), probe(1 / 60))
+})
+
+test('an unseen opposing miss cannot draw a splash marker on the home chart', () => {
+  const g = cup()
+  const own = { hit: point(g.boats[0]) }, away = { hit: point(g.boats[1]) }
+  assert.ok(impactVisible(g, away))
+  finishShot(g)
+  assert.ok(impactVisible(g, own))
+  assert.ok(!impactVisible(g, away))
 })
 
 function launchScout(g) {
@@ -212,11 +270,13 @@ test('both CPU barrels aim and charge from anonymous chart data, even when a dec
   for (const gun of shooter.guns.keys()) {
     assert.equal(g.gun, gun)
     const choose = gun === 0 ? 0.99 : 0.01
-    const clue = fireContact(g, () => choose)
-    assert.deepEqual(point(clue), chart.waves[gun === 0 ? 3 : 0])
+    // The follow-up cannot turn to the first wake, even if a fresh random
+    // draw would pick it. The decoy is still on the firing line.
+    const clue = fireContact(g, () => .99)
+    assert.deepEqual(point(clue), chart.waves[3])
     assert.equal(clue.side, undefined)
     assert.notDeepEqual(point(clue), point(target(g)))
-    const draws = [choose]
+    const draws = gun ? [] : [choose]
     const plan = cpuPlan(g, () => draws.shift() ?? middle())
     assert.deepEqual(point(g.recon.order), point(clue))
     shooter.shims[gun] = cpuArc(g)

@@ -11,3 +11,63 @@
   white-space: nowrap;
   overflow: hidden;
 }
+
+#game.naval #chartBtn {
+  width: auto;
+  padding-inline: .8em;
+  background: var(--gold);
+  color: var(--ink);
+  font-size: clamp(13px, 1.3vw, 17px);
+  font-weight: 900;
+}
+#panel.rangeCard {
+  width: min(606px, 100%);
+  padding: 22px clamp(11px, 3vw, 28px);
+  font-size: clamp(12px, 1.1vw, 15px);
+}
+#panel.rangeCard h2 { margin-bottom: 12px; font-size: 22px; }
+.rangeCard .chartStrip, .rangeCard thead {
+  background: var(--ink);
+  color: var(--cream);
+}
+.rangeCard .chartStrip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35em;
+  padding: .45em .75em;
+  font-weight: 800;
+}
+.rangeCard table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font: 700 1.02em/1.2 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.rangeCard th, .rangeCard td { padding: .34em .05em; border: 1px solid #1b476044; }
+.rangeCard tr > :first-child { width: 16%; }
+.rangeCard tbody { background: #fffdf4c7; }
+.rangeCard tbody th { background: #1862991c; }
+.rangeCard tbody .selected { background: #ffce57; font-weight: 900; }
+.rangeCard tfoot { color: #094778; background: #cee8f0; }
+.rangeCard p, .rangeCard caption {
+  margin: .68em 0;
+  text-align: left;
+  line-height: 1.45;
+  font-weight: 650;
+}
+.rangeCard .chartNotes {
+  padding: .4em .7em;
+  border-left: 4px solid #145d78;
+  background: #e0eaeb;
+}
+.rangeCard .chartNotes p { margin: .2em 0; display: flex; gap: .5em; }
+.rangeCard .chartNotes b { color: #145d78; }
+#panel.rangeCard .primary { margin: 14px auto 0; height: 44px; font-size: 16px; }
+@media (max-width: 540px) {
+  #game.naval:has(#chartBtn:not([hidden])) #help { display: none; }
+  #game.naval #chartBtn { padding-inline: .45em; }
+  #game.naval #turnText { max-width: calc((100vw - 183px) / .78); }
+}

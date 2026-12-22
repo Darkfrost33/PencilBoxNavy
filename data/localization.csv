@@ -599,6 +599,15 @@ international.title,世界赛,World Cup
 world.unit,{country} · {role},{country} · {role}
 world.commitMove,移动探雾 · 不可撤销,Scout move · No undo
 world.turn,轮到主炮舰 · 移动和转向二选一,Your flagship · Move or turn this turn
+chart.button,射表,Chart
+chart.title,主炮射表,Range card
+chart.axes,纵列选力度，横行选伸尺量。表内数字为无风落水距离（格）。,Find your power across the top and ruler length down the side. Ranges are in cells without wind.
+chart.ruler,伸尺,Ruler
+chart.drift,风偏,Drift
+chart.read,从船心数格。黄色行是当前伸尺量，蓝色行是这档尺长顺风漂移的格数。向上风侧预留偏量。收尺射得远，伸尺打得重。,Count from the hull centre. Gold marks your ruler length. Blue shows downwind drift in cells for that row. Aim upwind. Retract for range or extend for damage.
+chart.echo,青色波纹可能是诱饵。炮弹沿途和落点都能开视野，侦察舰的照明更持久。,Ripples can be decoys. Shells scout in flight and at impact. Scout flares last longer.
+chart.memory,深蓝区尚未探索。浅蓝区的黄叉只记上次目击位置，再次侦察可排除空位。,Dark water is unexplored. A gold cross in pale water marks a past sighting. Scout again to clear it.
+chart.move,主炮舰每回合只能选移动或转向。移动会探雾，松手后无法撤销。,Move or turn each turn. Moving reveals water and cannot be undone.
 world.charges,拦截 ×{count},Guard ×{count}
 world.brief,每格 0.5 米 · 向波纹试射，照亮落点,0.5 m per square · Fire at ripples to scout the water
 international.inspect,查看对手的三维装备,Inspect rival equipment in 3D

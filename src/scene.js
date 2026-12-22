@@ -7,7 +7,7 @@ import { worldCases } from './world-cases.js'
 import { mapFor, seatBoat } from './grounds.js'
 import { scenery } from './scenery.js'
 import { seaMist } from './sea-mist.js'
-import { detected, homeChart, inView } from './recon.js'
+import { detected, homeChart, impactVisible, inView, moveSurvey } from './recon.js'
 import { lightTable, sightCamera } from './arena-camera.js'
 import { atlasSky } from './arena-art.js'
 import { imagination, comic } from './fantasy.js'
@@ -878,10 +878,15 @@ export class Board {
     const t = new T.Vector3(v.x, v.y || 0, v.z).project(this.camera)
     return { x: ((1 + t.x) * this.w) / 2, y: ((1 - t.y) * this.h) / 2 }
   }
-  travel(action) {
-    if (this.reduced || action.mode === 'ruler' || action.effort < 0.035 || (this.scope && action.mode === 'aim')) return
+  travel(action, g) {
+    const survey = moveSurvey(g, action)
+    if (this.reduced || action.mode === 'ruler' || action.effort < 0.035 || (this.scope && action.mode === 'aim')) {
+      survey?.()
+      return
+    }
     this.voyage = {
       ...action,
+      survey,
       age: 0,
       duration:
         action.mode === 'move'
@@ -993,6 +998,7 @@ export class Board {
       const { age, duration, side, from, pose } = this.voyage
       const k = clamp((age / duration - 0.06) / 0.88, 0, 1),
         u = k * k * (3 - 2 * k)
+      this.voyage.survey?.(u)
       const display = { ...pose }
       for (const key of ['x', 'z', 'angle']) display[key] = from[key] + u * (pose[key] - from[key])
       if (this.voyage.orbit) {
@@ -1248,11 +1254,12 @@ export class Board {
       this.moving = true
       this.shadows()
     }
-    this.comic(this.reduced ? null : flight, cam)
-    this.flash(flight, cam)
+    const visibleHit = impactVisible(g, flight?.result)
+    this.comic(this.reduced || !visibleHit ? null : flight, cam)
+    this.flash(visibleHit ? flight : null, cam)
     const hop = flight?.rabbit
     this.particles(
-      this.reduced
+      this.reduced || !visibleHit
         ? null
         : hop && !flight.result
           ? {

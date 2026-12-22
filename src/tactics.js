@@ -41,15 +41,15 @@ function arcSetting(map, boat, enemy, range) {
 function navalPlan(g, random) {
   observeFleet(g)
   const b = active(g), map = mapFor(g)
-  const pin = fireContact(g, random) ?? { x: -b.x, z: 0, h: 1, y: 0 }
-  g.recon.order = { x: pin.x, y: pin.y, z: pin.z, h: pin.h, evaded: pin.evaded }
-  const solution = (pose) => {
-    const d = Math.hypot(pin.x - pose.x, pin.z - pose.z)
+  const angleTo = (point, pose = b) => {
+    const d = Math.hypot(point.x - pose.x, point.z - pose.z)
     const extensions = [...b.extensions], shims = [...b.shims]
     if (!b.detained) extensions[g.gun] = rulerSetting(b, d, random)
-    shims[g.gun] = arcSetting(map, pose, pin, d)
-    return arenaAim({ ...pose, extensions, shims }, pin, g.gun, wind(g)).angle
+    shims[g.gun] = arcSetting(map, pose, point, d)
+    return arenaAim({ ...pose, extensions, shims }, point, g.gun, wind(g)).angle
   }
+  const pin = fireContact(g, random, angleTo) ?? { x: -b.x, z: 0, h: 1, y: 0 }
+  g.recon.order = { x: pin.x, y: pin.y, z: pin.z, h: pin.h, evaded: pin.evaded }
   const error = (random() - .5) * .075 * (b.teamSlot ? g.aimError : 1)
   let move = propose(g, 'move', {})
   if (b.ship.role !== 'main' && !g.followUp) {
@@ -65,13 +65,13 @@ function navalPlan(g, random) {
     for (const a of [0, .65, -.65, 1.2, -1.2]) {
       const yaw = Math.atan2(dz, dx) + a
       const trial = propose(g, 'move', { dx: step * Math.cos(yaw), dz: step * Math.sin(yaw) })
-      if (trial.issue || Math.abs(solution(trial.pose) + error) > b.turn * RAD * (g.ap - trial.cost - AP_UNIT) / AP_UNIT)
+      if (trial.issue || Math.abs(angleTo(pin, trial.pose) + error) > b.turn * RAD * (g.ap - trial.cost - AP_UNIT) / AP_UNIT)
         continue
       move = trial
       break
     }
   }
-  return { move, angle: solution(move.pose) + error }
+  return { move, angle: angleTo(pin, move.pose) + error }
 }
 
 export function cpuPlan(g, random = Math.random) {

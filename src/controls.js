@@ -212,12 +212,13 @@ export class Controls {
     const tip = this.ui.dragCost
     const desc =
       mode === 'move'
-        ? g.recon ? t('world.commitMove')
-        : inSupply(g, action.pose)
-          ? t('drag.preview', { item: g.supply.label })
-          : Math.hypot(action.pose.x - g.start.x, action.pose.z - g.start.z) >= 2 && g.cpu
-            ? t('drag.evade')
-            : t('drag.move')
+        ? g.recon
+          ? t('world.commitMove')
+          : inSupply(g, action.pose)
+            ? t('drag.preview', { item: g.supply.label })
+            : Math.hypot(action.pose.x - g.start.x, action.pose.z - g.start.z) >= 2 && g.cpu
+              ? t('drag.evade')
+              : t('drag.move')
         : mode === 'aim'
           ? action.cost
             ? action.pose.angle > b.angle
@@ -277,7 +278,7 @@ export class Controls {
       if (g.recon && a.mode === 'move') this.history.length = 0
       else this.history.push(a.from)
       this.replicate?.(a)
-      if (a.mode !== 'aim') this.board.travel(a)
+      if (a.mode !== 'aim') this.board.travel(a, g)
       audio.play(a.mode === 'move' ? 'sail' : a.mode === 'ruler' ? 'click' : 'turn')
     } else if (a.mode === 'aim') this.feedback(t(this.board.scope ? 'scope.drag' : 'drag.turnTip'), 1.3)
     this.board.shadows()

@@ -21,6 +21,8 @@ export function startRecon(g, seed = 0) {
 export const homeChart = (g) => g.recon?.charts[0]
 export const detected = (g, b) => !g.recon || g.phase === 'over' || homeChart(g).visible.has(b.side)
 export const inView = (g, point) => !g.recon || inside(homeChart(g).circles, point)
+export const impactVisible = (g, result) =>
+  !g.recon || !result || g.boats[g.turn].teamSlot === 0 || !!result.damage || inView(g, result.hit)
 
 // Waves are observations of a patch of water, not tracks attached to the
 // model. Hold a noisy, quantized fix for a round so animation cannot reveal it.
@@ -89,6 +91,27 @@ export function observeFleet(g, flight) {
   for (const view of g.recon.charts) updateChart(g, view, shooter.team === view.team ? lights : [])
 }
 
+// Sweep a straight move in fixed hundredths of a grid cell. Animation only
+// controls when samples are shown. Skipping it runs the same sweep at once.
+export function moveSurvey(g, action) {
+  if (!g?.recon || action.mode !== 'move') return
+  const { side, from, pose } = action
+  const count = Math.ceil(distance(from, pose) / (NAVAL_CELL / 100))
+  if (!count) return
+  const moving = { ...pose }
+  const state = { ...g, boats: g.boats.map((b, i) => i === side ? moving : b) }
+  let sampled = 0
+  return (progress = 1) => {
+    const end = Math.floor(progress * count)
+    while (sampled < end) {
+      const t = ++sampled / count
+      moving.x = from.x + (pose.x - from.x) * t
+      moving.z = from.z + (pose.z - from.z) * t
+      observeFleet(state)
+    }
+  }
+}
+
 export function recordSalvo(g, result) {
   if (!g.recon) return
   const b = g.boats[g.turn]
@@ -118,16 +141,22 @@ export function advanceRecon(g) {
 
 // Both fleets fire from the same information. A contact in the mist has
 // neither a hull nor an identity. A false wake can attract a real shot.
-export function fireContact(g, random = Math.random) {
+export function fireContact(g, random = Math.random, angleTo) {
   const actor = g.boats[g.turn]
   const view = g.recon.charts[actor.teamSlot]
   const live = g.boats.filter((b) => b.hp && b.team !== actor.team && view.visible.has(b.side))
+  const clues = [...view.memory, ...view.waves].map((point) => ({ ...point, y: 0, h: 1.2 }))
+  if (g.followUp && angleTo) {
+    // The second barrel is locked to the current heading. Favor a sighted
+    // hull within a few degrees, otherwise probe a wake along that heading.
+    const candidates = [...live, ...clues]
+    const score = (p) => Math.abs(angleTo(p)) + (p.side === undefined ? .06 : 0)
+    return candidates.reduce((best, p) => !best || score(p) < score(best) ? p : best, null)
+  }
   if (live.length) {
     const score = (b) => distance(b, actor) + 10 * b.hp / b.max
     return live.sort((a, b) => score(a) - score(b))[0]
   }
-  const clues = [...view.memory, ...view.waves]
   if (!clues.length) return null
-  const pos = clues[Math.floor(random() * clues.length) % clues.length]
-  return { ...pos, y: 0, h: 1.2 }
+  return clues[Math.floor(random() * clues.length) % clues.length]
 }
