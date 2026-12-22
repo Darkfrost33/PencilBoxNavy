@@ -1,5 +1,8 @@
 import { startMatch } from './matches.js'
 import practice from '../data/practice.json' with { type: 'json' }
+import { localSetup } from './local-setup.js'
+import { saveRoom, matchSpec } from './local-room.js'
+import { localOpening, localResults, localTurn, localLoss } from './local-match-ui.js'
 import { seatLabel } from './formations.js'
 import { localizePage, t } from './i18n.js'
 import { renderGear, renderHud, statusPlate, positionLabels } from './hud.js'
@@ -133,10 +136,11 @@ function reset(next = request) {
     ids.view.querySelector('span').textContent = t('hud.top')
   }
   board.reset(g)
+  ids.game.classList.toggle('localMatch', !!g.local)
   ids.game.classList.toggle('worldArena', !!g.ground?.arena)
   controls.reset()
   ids.labels.classList.toggle('melee', g.boats.length > 2)
-  ids.labels.classList.toggle('squads', !!g.boats[0].member)
+  ids.labels.classList.toggle('squads', g.local ? g.boats.length > 2 : !!g.boats[0].member)
   labels.forEach((o, i) => {
     o.hidden = !g.boats[i]
     if (o.hidden) return
@@ -174,11 +178,11 @@ function reset(next = request) {
     ids.game.inert = false
     announce(t(g.ground?.arena ? 'arena.brief' : 'play.teams'), 4)
   } else if (!home && !shot) {
-    ids.intro.innerHTML = opening(g)
+    ids.intro.innerHTML = g.local ? localOpening(g) : opening(g)
     ids.intro.hidden = false
     audio.unlock()
     audio.play('opening')
-    introEnd = now() + 1.46
+    introEnd = now() + (g.local ? 2 : 1.46)
   }
 }
 function goHome() {
@@ -603,7 +607,8 @@ function onEnd() {
       reward = true
       storedRun = !testing && saveSeason(run)
     }
-    audio.play((g.cpu && active(g).team !== g.boats[0].team) || remote() ? 'loss' : 'win')
+    const lost = g.local ? localLoss(g) : (g.cpu && active(g).team !== g.boats[0].team) || remote()
+    audio.play(lost ? 'loss' : 'win')
     refresh()
     show('over')
   } else {
@@ -618,6 +623,7 @@ function onEnd() {
       announce(t('play.second', { bonus }), 1.65)
     } else if (g.followUp) announce(t('play.again'))
     else if (duel) announce(remote() ? t('play.waitFriend') : t('play.yourTurn', { side: seatLabel(active(g)) }), 1.4)
+    else if (g.local && !isCPU(g)) announce(localTurn(g), 2)
     else if (!g.cpu) announce(t('play.switch', { side: seatLabel(active(g)) }), 1.25)
     refresh()
   }
@@ -787,6 +793,7 @@ function resume() {
   }
   if (menu === 'intro' && duel)
     announce(t('play.network', { side: sides[duel.side], map: mapFor(g).name }), 2.8)
+  else if (menu === 'intro' && g.local) announce(localTurn(g), 2.75)
   else if (menu === 'intro' && g.boats[1].boss)
     announce(g.boats[1].boss.name + ' · ' + g.boats[1].boss.desc, 3.6)
   else if (menu === 'intro' && g.ground?.arena) announce(t('arena.brief'), 4)
@@ -842,6 +849,21 @@ function show(kind, origin = '', mode = g.cpu) {
   ids.game.inert = true
   overlay.hidden = false
   panel.innerHTML = ''
+  if (kind === 'local') {
+    localSetup(panel, board, {
+      replacing: origin === 'pause',
+      current: g.local ? request.spec : null,
+      cancel: closeMenu,
+      start: (draft) => {
+        const spec = matchSpec(draft)
+        const stored = saveRoom(draft)
+        testing = false
+        reset({ kind: 'local', spec })
+        if (!stored) announce(t('menu.session'), 2.4)
+      },
+    })
+    return
+  }
   if (kind === 'online') {
     room = lobby(
       panel,
@@ -944,6 +966,7 @@ function show(kind, origin = '', mode = g.cpu) {
         t('hud.round', { round: g.round }),
         stage !== null
           ? t('club.stage', { number: stage + 1 })
+          : g.local ? mapFor(g).name
           : g.ground?.arena ? (g.boats.length > 2 ? t('dev.worldSquads') : g.ground.name)
           : request.kind === 'practice' ? t('dev.squads')
           : duel ? t('menu.online', { side: sides[duel.side] }) : g.cpu ? t('home.solo') : t('home.duo'),
@@ -968,6 +991,7 @@ function show(kind, origin = '', mode = g.cpu) {
       show('pause')
     })
     if (window.chrome?.webview) action(t('menu.fullscreen'), () => window.chrome.webview.postMessage('fullscreen'))
+    if (g.local) action(t('local.adjust'), () => show('local', 'pause'))
     if (!duel) action(t('menu.restart'), reset)
     if (__DEV__ && testing) {
       if (stage !== null)
@@ -987,7 +1011,13 @@ function show(kind, origin = '', mode = g.cpu) {
     }
     action(t('menu.home'), goHome)
   }
-  if (kind === 'over') {
+  if (kind === 'over' && g.local) {
+    panel.className = 'finish localFinish'
+    panel.innerHTML = localResults(g, stats)
+    action(t('result.again'), reset, true)
+    action(t('local.adjust'), () => show('local', 'over'))
+    action(t('menu.home'), goHome)
+  } else if (kind === 'over') {
     const loser = target(g),
       winner = active(g)
     if (stage !== null)
@@ -1113,6 +1143,7 @@ if (__DEV__) ids.developer.onclick = openConsole
 ids.homeLogo.append($('.logo').cloneNode(true))
 ids.intro.onclick = resume
 ids.arcade.onclick = () => show('club', 'home')
+ids.custom.onclick = () => show('local', 'home')
 ids.solo.onclick = () => show('setup', 'home', true)
 ids.duo.onclick = () => show('setup', 'home', false)
 ids.online.onclick = () => show('online', 'home')

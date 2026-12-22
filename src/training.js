@@ -8,7 +8,7 @@ export function ready(g) {
 export function coach(g, ui, board) {
   const note = ui.coach
   note.hidden = ui.coachPoint.hidden = ui.harbor.hidden = true
-  if (!g.ground || g.turn || g.round > 3 || g.phase !== 'aim' || board.voyage || board.ghost) return
+  if (g.local || !g.ground || g.turn || g.round > 3 || g.phase !== 'aim' || board.voyage || board.ghost) return
   const b = active(g)
   const mark = (el, p) => {
     const pos = board.screen(p)
@@ -58,7 +58,7 @@ export function coach(g, ui, board) {
   note.hidden = false
 }
 export function learn(g, r) {
-  if (g.turn || !g.ground) return
+  if (g.local || g.turn || !g.ground) return
   const foe = target(g),
     b = active(g)
   const along = (r.hit.x - foe.x) * Math.cos(b.angle) - (r.hit.z - foe.z) * Math.sin(b.angle)

@@ -58,7 +58,7 @@ const arcade = (await readFile('src/arcade.css', 'utf8')).replace(
 const ending = await sharp('assets/ending.png').webp({ quality: 90 }).toBuffer()
 const selection = (await readFile('src/album.css', 'utf8')) + '\n' + (await readFile('src/book.css', 'utf8'))
 const extraCss = (await Promise.all(
-  ['language', 'local-hud'].map((name) => readFile('src/' + name + '.css', 'utf8')),
+  ['language', 'local-setup', 'local-hud'].map((name) => readFile('src/' + name + '.css', 'utf8')),
 )).join('\n')
 const portraits = await pilotCss()
 let html = (await readFile('src/index.html', 'utf8'))

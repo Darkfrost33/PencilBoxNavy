@@ -269,6 +269,7 @@ function positionLocal(g, board, ids, labels, anchors) {
   const panels = [
     ids.game.querySelector('.logo'), ids.pause.parentElement, ids.turnText.parentElement,
     ids.fire.closest('.dock'), ids.view, ids.rangeTools, ids.power, ids.supply,
+    ...(ids.notice.classList.contains('show') ? [ids.notice] : []),
   ]
     .map((o) => o.getBoundingClientRect()).filter((r) => r.width && r.height)
   const plates = anchors.map((a, i) => {

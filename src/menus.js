@@ -10,11 +10,11 @@ import { icon } from './icons.js'
 import * as audio from './sound.js'
 
 const cache = new Map()
-export function preview(board, ammo, side = 0, type = null, skin = -1) {
-  const key = [type, side, ammo, skin].join('/')
+export function preview(board, ammo, side = 0, type = null, skin = -1, teamPaint = false) {
+  const key = [type, side, ammo, skin, teamPaint].join('/')
   // Bound the number of full-size data URLs when browsing large collections.
   if (cache.has(key)) return cache.get(key)
-  const image = board.preview(FLEET[type], side, ammo, skin)
+  const image = board.preview(FLEET[type], side, ammo, skin, teamPaint)
   if (cache.size >= 64) cache.delete(cache.keys().next().value)
   cache.set(key, image)
   return image
@@ -39,14 +39,16 @@ function info(pending, side, stage, index) {
   }
   return { name: hero.name, tag: '', detail: hero.desc, tip: hero.desc }
 }
-export function choose(panel, board, pending, { saved, warn, start, cancel, seat = null }) {
-  const first = pending.ship ? 1 : 0
-  const last = pending.allowed?.ammo.length === 1 ? 1 : 2
+export function choose(panel, board, pending, { saved, warn, start, cancel, seat = null, edit }) {
+  // A custom room opens just the selected category. It uses exactly the same
+  // thumbnails, skill descriptions, stat bars and finishes as a regular duel.
+  const first = edit ? edit.step : pending.ship ? 1 : 0
+  const last = edit ? edit.step : pending.allowed?.ammo.length === 1 ? 1 : 2
   let step = first,
     side = seat ?? 0,
     returnStep = 0,
     priorCPU
-  const player = () => (seat !== null ? sides[side] : side ? (pending.cpu ? 'CPU' : '2P') : '1P')
+  const player = () => edit ? edit.label : seat !== null ? sides[side] : side ? (pending.cpu ? 'CPU' : '2P') : '1P'
   panel.innerHTML = `<div class="pageHead">
    <span id="playerFlag"></span>
    <div class="stepTrack"></div>
@@ -93,7 +95,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
   }
   function showItem(index) {
     const { key } = steps[step]
-    if (step === 0 && pending.pilots[side] !== index) pending.skins[side] = null
+    if (!edit && step === 0 && pending.pilots[side] !== index) pending.skins[side] = null
     pending[key][side] = index
     const opt = opts.querySelector('[data-option="' + index + '"]')
     for (const item of opts.children) {
@@ -115,7 +117,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
     }
   }
   function casePreview(index) {
-    return preview(board, pending.ammo[side], side, index, chosenSkin())
+    return preview(board, pending.ammo[side], edit?.team ?? side, index, chosenSkin(), !!edit)
   }
   function image(index) {
     if (!step) return portrait(index)
@@ -125,7 +127,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
   function draw() {
     const stage = steps[step]
     panel.dataset.step = stage.key
-    panel.dataset.team = side
+    panel.dataset.team = edit?.team ?? side
     el('#playerFlag').textContent = player()
     el('.stepTrack').innerHTML = steps
       .slice(first, last + 1)
@@ -149,8 +151,8 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
             draw()
           }),
       )
-    el('#editCPU').hidden = !!first || !pending.cpu || !!side
-    el('#editCPU').innerHTML = portrait(pending.pilots[1]) + t('pick.cpu') + icon('pencil')
+    el('#editCPU').hidden = !!edit || !!first || !pending.cpu || !!side
+    if (!el('#editCPU').hidden) el('#editCPU').innerHTML = portrait(pending.pilots[1]) + t('pick.cpu') + icon('pencil')
     const capacity = step ? 6 : 12
     const choices = pending.allowed?.[stage.key] || stage.list.map((_, i) => i)
     const total = Math.ceil(choices.length / capacity)
@@ -185,7 +187,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
     browse(Math.floor(choices.indexOf(pending[stage.key][side]) / capacity))
     const final = step === 2 && (seat !== null || (pending.cpu ? !side : side))
     el('#nextStep span').textContent =
-      step < last
+      edit ? t('local.confirm') : step < last
         ? t('pick.next')
         : first
           ? t('pick.save')
@@ -197,7 +199,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
                 ? t('pick.done')
                 : t('pick.second')
     const mapBtn = el('#mapPicker')
-    mapBtn.hidden = !final || !!first || seat > 0
+    mapBtn.hidden = !!edit || !final || !!first || seat > 0
     if (!mapBtn.hidden) {
       const boats = createMatch(pending.types).boats
       const id = pending.map || 0
@@ -273,7 +275,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
     panel.scrollTop = 0
   }
   function confirmed() {
-    if (seat !== null) return start()
+    if (edit || seat !== null) return start()
     if (pending.cpu && side) {
       side = 0
       step = returnStep
