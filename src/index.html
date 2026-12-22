@@ -11,6 +11,19 @@
 <body>
 <main id="game">
   <canvas id="sea" aria-label="{{hud.controls}}"></canvas>
+  <div id="sight" hidden aria-hidden="true">
+    <svg viewBox="-320 -170 640 340">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <path opacity=".72" d="M-284 0h222m124 0h222M0 -137v75m0 124v75"/>
+        <path d="M-222 -12v24m40 -18v12m40 -18v24m40 -18v12M222 -12v24m-40 -18v12m-40 -18v24m-40 -18v12M-7 -103h14m-14 206h14"/>
+        <path stroke-width="3" d="M-52 -15a54 54 0 0 1 37 -37m30 0a54 54 0 0 1 37 37m0 30a54 54 0 0 1 -37 37m-30 0a54 54 0 0 1 -37 -37"/>
+        <path d="M-41 0h28m26 0h28M0 -41v28m0 26v28"/>
+        <circle r="3" fill="#ff5936" stroke-width="1"/>
+      </g>
+    </svg>
+    <div id="bearingDial"></div>
+    <div id="scopeInfo"><b id="scopeRange"></b><span id="scopeWind"></span></div>
+  </div>
   <div id="film"></div>
   <header>
     <div class="logo">
@@ -51,6 +64,21 @@
   <div id="coach" role="status" hidden><b id="lessonTitle"></b><span id="lessonText"></span></div>
   <div id="notice" role="status"></div>
   <div id="controls">
+    <div id="rangeTools" hidden>
+      <button class="sideBtn" id="scopeBtn" aria-pressed="false" title="{{scope.tip}}">
+        <svg width="25" height="25" viewBox="0 0 28 28" aria-hidden="true">
+          <circle cx="14" cy="14" r="10.5" stroke="currentColor" stroke-width="2.5" fill="none"/>
+          <path d="M14 0v9m0 10v9M0 14h9m10 0h9" fill="none" stroke="currentColor" stroke-width="2.5"/>
+          <circle cx="14" cy="14" r="2" fill="currentColor"/>
+        </svg>
+        <span>{{scope.enter}}</span><kbd>Z</kbd>
+      </button>
+      <div id="scopeRig" hidden>
+        <button id="pullRuler" title="{{scope.pull}}" aria-label="{{scope.pull}}">−</button>
+        <span id="scopeSlide"></span>
+        <button id="pushRuler" title="{{scope.push}}" aria-label="{{scope.push}}">+</button>
+      </div>
+    </div>
     <div class="dock">
 
       <div class="energy" title="{{hud.apHint}}" aria-label="{{hud.ap}}">
@@ -67,6 +95,7 @@
       <div class="trigger">
 
         <aside id="power" data-memory="{{hud.memory}}" hidden>
+          <b id="powerNote" hidden></b>
           <div class="meter"><div id="fill"></div><div class="ticks"></div><div id="tip"></div></div>
 
         </aside>

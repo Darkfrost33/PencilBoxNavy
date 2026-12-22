@@ -4,6 +4,9 @@ import practice from '../data/practice.json' with { type: 'json' }
 import { createMatch, createMatchFromSpec, distance, legal, FLEET } from '../src/game.js'
 import { mapFor, wind } from '../src/grounds.js'
 import { rookie, ROUTE, schoolMatch } from '../src/season.js'
+import { copyRoster, roster } from '../src/loadouts.js'
+import { startMatch } from '../src/matches.js'
+import { sightRange } from '../src/scope.js'
 
 test('world starts use separate desk units for duels and squads; classic starts stay unchanged', () => {
   const classic = createMatch()
@@ -40,4 +43,28 @@ test('unknown arenas and unsupported seating cannot silently start on the small 
   assert.throws(() => createMatchFromSpec({
     ...practice.world, seats: [...practice.world.seats, practice.world.seats[0]],
   }), /spawn layout/)
+})
+
+test('local players can reuse or restart an arena without overwriting the classic map index', () => {
+  for (const cpu of [true, false]) {
+    const lineup = copyRoster({ ...roster(cpu), arena: practice.world.arena })
+    const g = startMatch({ kind: 'lineup', lineup })
+    assert.equal(g.cpu, cpu)
+    assert.equal(mapFor(g).arena, practice.world.arena)
+    assert.ok(distance(g) > 80)
+    const legacy = copyRoster({ ...lineup, arena: 'retired' })
+    assert.deepEqual(legacy, roster(cpu))
+    assert.equal(mapFor(startMatch({ kind: 'lineup', lineup: legacy })).arena, undefined)
+  }
+})
+
+test('optical readout ignores allies and the rear hemisphere, and never changes firing state', () => {
+  const g = createMatchFromSpec(practice.worldSquads)
+  const before = structuredClone(g)
+  const board = { scopeCenter: { x: 200, y: 100 }, screen: (b) => ({ x: 200 + b.z, y: 100 }) }
+  assert.equal(sightRange(g, g.boats[0], board), Math.hypot(82, 10))
+  assert.equal(sightRange(g, { ...g.boats[0], angle: Math.PI }, board), undefined)
+  const offScreen = { ...board, screen: () => ({ x: 420, y: 30 }) }
+  assert.equal(sightRange(g, g.boats[0], offScreen), undefined)
+  assert.deepEqual(g, before)
 })

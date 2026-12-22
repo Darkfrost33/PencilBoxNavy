@@ -1,4 +1,4 @@
-import { MAPS } from './grounds.js'
+import { MAPS, ARENAS } from './grounds.js'
 import presets from '../data/matches.json' with { type: 'json' }
 import { FLEET, resolveSeat } from './game.js'
 import { CLASS, AMMO } from './roster.js'
@@ -29,10 +29,11 @@ export function roster(cpu) {
     skins: seats.map(() => null),
   }
 }
-export function copyRoster({ cpu, pilots, types, ammo, skins, map = 0 }) {
+export function copyRoster({ cpu, pilots, types, ammo, skins, map = 0, arena }) {
   return {
     cpu,
     map: Number.isInteger(map) && MAPS[map] ? map : 0,
+    ...(ARENAS.some((a) => a.id === arena && a.ground.starts[types.length]) ? { arena } : {}),
     pilots: [...pilots],
     skins: pilots.map((_, i) => (validSkin(skins?.[i]) ? (skins?.[i] ?? null) : null)),
     types: [...types],

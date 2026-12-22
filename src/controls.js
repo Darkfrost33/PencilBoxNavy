@@ -135,7 +135,7 @@ export class Controls {
     if (e.button !== 0 || e.buttons & 2 || this.pointer || !this.canAct()) return
     const g = this.getGame(),
       b = active(g)
-    const hit = this.board.hitTest(g.turn, e.clientX, e.clientY)
+    const hit = !this.board.scope && this.board.hitTest(g.turn, e.clientX, e.clientY)
     const mode = hit?.gun !== undefined ? 'ruler' : hit ? 'move' : 'aim'
     if (g.followUp && (mode !== 'ruler' || hit.gun < g.gun)) {
       this.feedback(t('drag.second'), 1)
@@ -144,7 +144,9 @@ export class Controls {
     this.ui.notice.classList.remove('show')
     this.ui.cancelTip.hidden = e.pointerType !== 'mouse'
     this.pointer = { id: e.pointerId, mode, hit, x: e.clientX, y: e.clientY }
-    if (mode === 'aim') this.pointer.turn = manualTurn(this.board.screen(b), e.clientX, e.clientY)
+    if (mode === 'aim') this.pointer.turn = this.board.scope
+      ? (x) => (e.clientX - x) * 24 * RAD / Math.max(420, this.board.w)
+      : manualTurn(this.board.screen(b), e.clientX, e.clientY)
     if (mode === 'ruler') this.pointer.axis = slideAxis(this.board, b, hit.gun, hit.point)
     this.ui.sea.setPointerCapture(e.pointerId)
     this.ui.sea.style.cursor = mode === 'ruler' ? rulerCursor : mode === 'move' ? moveCursor : turnCursor
@@ -159,7 +161,7 @@ export class Controls {
       y = e.clientY
     const p = this.pointer
     if (!p) {
-      if (e.pointerType === 'mouse' && this.canAct()) {
+      if (e.pointerType === 'mouse' && !this.board.scope && this.canAct()) {
         const hit = this.board.hitTest(g.turn, x, y)
         const ruler = hit?.gun !== undefined
         const hint = this.ui.objectHint
@@ -251,10 +253,20 @@ export class Controls {
     if (id !== undefined && this.ui.sea.hasPointerCapture(id)) this.ui.sea.releasePointerCapture(id)
   }
   commit() {
-    const g = this.getGame(),
-      a = this.board.ghost
+    const a = this.board.ghost
     if (!this.pointer || !a) return this.cancel()
     this.release()
+    this.apply(a)
+  }
+  nudge(mode, direction) {
+    if (!this.board.scope || !this.canAct() || this.pointer) return
+    const g = this.getGame()
+    const args = mode === 'aim' ? { angle: direction * 0.2 * RAD }
+      : { value: active(g).extensions[g.gun] + direction * 0.1 }
+    this.apply(propose(g, mode, args))
+  }
+  apply(a) {
+    const g = this.getGame()
     if (a.issue) {
       audio.play('deny')
       this.feedback(t('drag.cancel', { issue: a.issue }), 0.9)
@@ -264,7 +276,7 @@ export class Controls {
       this.replicate?.(a)
       if (a.mode !== 'aim') this.board.travel(a)
       audio.play(a.mode === 'move' ? 'sail' : a.mode === 'ruler' ? 'click' : 'turn')
-    } else if (a.mode === 'aim') this.feedback(t('drag.turnTip'), 1.3)
+    } else if (a.mode === 'aim') this.feedback(t(this.board.scope ? 'scope.drag' : 'drag.turnTip'), 1.3)
     this.board.shadows()
     this.refresh()
   }

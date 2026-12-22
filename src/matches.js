@@ -14,9 +14,9 @@ export function startMatch(request, run) {
     case 'campaign':
       return schoolMatch(run, request.stage)
     case 'lineup': {
-      const { types, pilots, skins, ammo, cpu, map } = request.lineup
+      const { types, pilots, skins, ammo, cpu, map, arena } = request.lineup
       const seats = types.map((hull, i) => ({ hull, pilot: pilots[i], ammo: ammo[i] }))
-      const g = createMatchFromSeats({ seats, map, cpu })
+      const g = createMatchFromSeats({ seats, map, cpu, arena })
       g.boats.forEach((boat, i) => { boat.skin = skins[i] ?? boat.skin })
       return g
     }

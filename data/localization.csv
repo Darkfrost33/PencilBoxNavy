@@ -634,3 +634,15 @@ arena.atlas.hint,超远距离 · 交替横风,Extreme range · Shifting wind
 arena.brief,按 Z 或点瞄准镜 · 横拖微调方向，留意横风,Press Z or tap Scope · Drag sideways to aim and watch the wind
 dev.world,世界赛 1V1,World Cup 1v1
 dev.worldSquads,世界赛 3V3,World Cup 3v3
+scope.enter,瞄准镜,Scope
+scope.exit,退出瞄准,Exit scope
+scope.tip,切换瞄准镜（Z） · 横拖微调方向,Toggle scope (Z) · Drag sideways to aim
+scope.drag,左右拖动微调方向 · 方向键每次转 0.2°,Drag sideways to aim · Arrow keys turn 0.2° per tap
+scope.heading,航向 {degrees}°,Heading {degrees}°
+scope.range,视距 {distance} m,Range {distance} m
+scope.empty,未见目标,No target
+scope.wind,{arrow} 风力 {value},{arrow} Wind {value}
+scope.pull,收尺 · 增加射程,Retract ruler for longer range
+scope.push,伸尺 · 增加威力,Extend ruler for a harder hit
+scope.ruler,伸尺 {value}%,Ruler {value}%
+scope.previous,上次 {power}%,Last {power}%

@@ -1,0 +1,130 @@
+// Exercise only visible controls in the built offline files.
+import assert from 'node:assert/strict'
+import { pathToFileURL } from 'node:url'
+import { chromium } from 'playwright-core'
+import messages from '../scripts/localization.mjs'
+
+const url = (mode, lang) =>
+  pathToFileURL('build/' + mode + '/' + messages['app.name'].zh + '.html').href + '#lang=' + lang
+const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
+const desktop = { width: 1360, height: 840 }
+try {
+  const page = await browser.newPage({ viewport: desktop })
+  const errors = []
+  page.on('pageerror', (error) => { errors.push(error.message); console.error(error) })
+  page.setDefaultTimeout(15000)
+  const click = (s) => page.locator(s).click()
+  const shot = async (name) => {
+    if (process.env.SCREENSHOTS) await page.screenshot({
+      path: 'build/world-' + name + '.jpg', quality: 94, animations: 'disabled',
+    })
+  }
+  const fireReady = () => page.waitForSelector('#game:not([inert]) #fire:enabled')
+  const choose = async () => {
+    await click('#solo')
+    await click('#nextStep')
+    await click('#nextStep')
+    await click('#mapPicker')
+  }
+  await page.goto(url('web', 'zh'))
+  await choose()
+  await shot('maps')
+  await click('[data-arena="atlas"]')
+  await click('#nextStep')
+  await fireReady()
+  await shot('overview')
+  assert.equal(await page.locator('.label:not([hidden])').count(), 2)
+  await page.keyboard.press('z')
+  await page.waitForFunction(() => document.getElementById('scopeRange').textContent.includes('4.13'))
+  assert.ok((await page.locator('#sight svg').boundingBox()).height > 240)
+  assert.ok(await page.isHidden('#labels'))
+  await shot('scope')
+  const heading = () => page.innerText('#bearingDial')
+  const start = await heading()
+  const ap = () => page.innerText('#ap')
+  const points = await ap()
+  await page.keyboard.press('ArrowLeft')
+  await page.waitForFunction((s) => document.getElementById('bearingDial').textContent !== s, start)
+  assert.equal(Number(await ap()), Number(points) - 1)
+  await click('#undo')
+  await page.waitForFunction((s) => document.getElementById('bearingDial').textContent === s, start)
+  assert.equal(await ap(), points)
+  await click('#pullRuler')
+  assert.match(await page.innerText('#scopeSlide'), /40%/)
+  await click('#undo')
+  assert.match(await page.innerText('#scopeSlide'), /50%/)
+  await page.mouse.move(800, 390)
+  await page.mouse.down()
+  await page.mouse.move(610, 390, { steps: 3 })
+  await page.mouse.up()
+  await page.waitForFunction((s) => document.getElementById('bearingDial').textContent !== s, start)
+  await page.keyboard.press('Escape')
+  assert.ok(await page.isHidden('#sight'))
+  await click('#view')
+  assert.equal(await page.innerText('#view span'), messages['hud.angle'].zh)
+  await click('#pause')
+  await page.getByText(messages['menu.restart'].zh, { exact: true }).click()
+  await fireReady()
+  assert.ok(await page.isVisible('#scopeBtn'))
+  await page.reload()
+  await choose()
+  assert.equal(await page.getAttribute('[data-arena="atlas"]', 'aria-pressed'), 'true')
+  await click('[data-map-id="0"]')
+  await click('#nextStep')
+  await fireReady()
+  assert.ok(await page.isHidden('#rangeTools'))
+  await page.keyboard.press('z')
+  assert.ok(await page.isHidden('#sight'))
+  await page.goto(url('debug', 'en'))
+  await click('#developer')
+  await click('#worldSquadTrial')
+  await fireReady()
+  assert.equal(await page.locator('.label:not([hidden])').count(), 6)
+  await shot('squads')
+  await click('#scopeBtn')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForFunction(() => document.getElementById('scopeRange').textContent.includes('4.13'))
+  await shot('phone')
+  assert.ok((await page.locator('#sight svg').boundingBox()).height > 120)
+  for (const selector of ['#scopeBtn', '#pullRuler', '#pushRuler', '#fire']) {
+    const r = await page.locator(selector).boundingBox()
+    assert.ok(r.x >= 0 && r.y > 0 && r.x + r.width <= 390 && r.y + r.height <= 844, selector)
+  }
+  await page.keyboard.down('Space')
+  await page.waitForSelector('#fire.charging')
+  await page.waitForFunction(() => parseInt(document.getElementById('powerNote').textContent) > 0)
+  await page.keyboard.up('Space')
+  await page.waitForSelector('#sight', { state: 'hidden' })
+  await page.waitForFunction((red) => document.getElementById('turnText').textContent.includes(red),
+    messages['seat.red'].en, { timeout: 30000 })
+  await page.setViewportSize(desktop)
+  await page.goto(url('debug', 'zh'))
+  // Changing only the language fragment in the same file keeps the current DOM.
+  // Reload with a controllable charge clock for a repeatable real-time shot.
+  const now = new Date('2026-01-01T00:00:00Z')
+  await page.clock.install({ time: now })
+  await page.reload()
+  await page.waitForSelector('html[lang="zh-CN"] #developer')
+  await click('#developer')
+  await click('#worldTrial')
+  await fireReady()
+  await click('#scopeBtn')
+  assert.equal(await page.locator('.label:not([hidden])').count(), 2)
+  await page.mouse.move(940, 450)
+  await page.mouse.down()
+  await page.mouse.move(475, 450, { steps: 3 })
+  await page.mouse.up()
+  await page.waitForFunction(() => document.getElementById('bearingDial').textContent.includes('78.8'))
+  await page.clock.pauseAt(new Date(now.getTime() + 60000))
+  await page.keyboard.down('Space')
+  await page.clock.fastForward(1275)
+  await page.keyboard.up('Space')
+  await page.clock.resume()
+  await page.waitForFunction(() => parseInt(document.querySelector('.label.red .nameplate b').textContent) < 100,
+    null, { timeout: 30000 })
+  await shot('hit')
+  assert.deepEqual(errors, [])
+  console.log('World arena map, manual sight, AP, undo, restart, legacy maps, phone controls and 3v3 passed')
+} finally {
+  await browser.close()
+}

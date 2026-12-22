@@ -49,7 +49,8 @@ export function renderHud(g, ids, labels, { board, duel, remote, stage, testing,
   ids.wind.hidden = !wind(g)
   ids.wind.textContent = wind(g) > 0 ? t('hud.windFront') : t('hud.windBack')
   if (__DEV__ && testing)
-    ids.round.parentElement.dataset.test = b.member ? t('dev.squads') : stage === null ? t('coach.practice') : t('hud.test', { stage: stage + 1 })
+    ids.round.parentElement.dataset.test = g.ground?.arena ? t(b.member ? 'dev.worldSquads' : 'dev.world')
+      : b.member ? t('dev.squads') : stage === null ? t('coach.practice') : t('hud.test', { stage: stage + 1 })
   else delete ids.round.parentElement.dataset.test
   const action = g.phase === 'charge' ? t('hud.charging', { side })
     : g.phase === 'aim' ? t('hud.aim', { side })
@@ -191,6 +192,8 @@ export function positionLabels(g, board, ids, labels, anchors) {
   const width = sample.offsetWidth,
     ht = sample.offsetHeight
   const controlsLeft = ids.pause.parentNode.getBoundingClientRect().left
+  const topMargin = small ? 149 : 100
+  const centerMargin = g.ground?.arena ? Math.max(topMargin, ids.wind.getBoundingClientRect().bottom + 8) : topMargin
   const pts = anchors.map(({ x, y, bottom, leftEdge, rightEdge }, i) => {
     let left = clamp(x, width * 0.5 + 8, w - width * 0.5 - 8)
     let top = y - offset
@@ -212,7 +215,7 @@ export function positionLabels(g, board, ids, labels, anchors) {
     const portrait = w / h < 1.18
     if (
       top < ht + 8 ||
-      (Math.abs(left - w / 2) < width * 0.5 + 85 && top < ht + (small ? 149 : 100)) ||
+      (Math.abs(left - w / 2) < width * 0.5 + 85 && top < ht + centerMargin) ||
       (portrait && y > h * 0.45)
     ) {
       if (bottom + ht + 25 < h - (small ? 180 : 104)) {

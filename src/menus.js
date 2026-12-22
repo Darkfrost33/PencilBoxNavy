@@ -1,6 +1,7 @@
 import { t } from './i18n.js'
 import { editions } from './editions.js'
-import { MAPS, mapSketch } from './grounds.js'
+import { ARENAS, MAPS, mapSketch } from './grounds.js'
+import { formation } from './formations.js'
 import { attributes } from './charts.js'
 import { copyRoster } from './loadouts.js'
 import { sides, createMatch, FLEET, mobility } from './game.js'
@@ -200,8 +201,14 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
     if (!mapBtn.hidden) {
       const boats = createMatch(pending.types).boats
       const id = pending.map || 0
-      mapBtn.innerHTML = mapSketch(id, boats) + '<span>' + MAPS[id].name + ' ›</span>'
-      mapBtn.title = t('pick.map') + ' · ' + MAPS[id].hint
+      // Keep the compact map index used by the lobby separate from local arena IDs.
+      const events = seat === null ? ARENAS.filter((a) => a.ground.starts[boats.length]) : []
+      const event = events.find((a) => a.id === pending.arena)
+      const map = event?.ground ?? MAPS[id]
+      const previewMap = (entry) =>
+        mapSketch(entry.base, formation(boats.length, undefined, entry.ground), entry.ground)
+      mapBtn.innerHTML = (event ? previewMap(event) : mapSketch(id, boats)) + '<span>' + map.name + ' ›</span>'
+      mapBtn.title = t('pick.map') + ' · ' + map.hint
       mapBtn.onclick = () => {
         audio.play('key')
         panel.querySelector('.album').hidden = true
@@ -211,12 +218,17 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
         view.className = 'atlases'
         view.innerHTML =
           '<h2>' + t('pick.map') + '</h2><div class="atlas">' +
+          events.map((a) =>
+            `<button class="worldMap" data-arena="${a.id}" aria-pressed="${a === event}">
+              ${previewMap(a)}<b>${a.ground.name}</b><small>${a.ground.hint}</small>
+            </button>`,
+          ).join('') +
           MAPS.map(
             (m, i) =>
               '<button data-map-id="' +
               i +
               '" aria-pressed="' +
-              (i === id) +
+              (!event && i === id) +
               '">' +
               mapSketch(i, boats) +
               '<b>' +
@@ -232,11 +244,20 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
           draw()
         }
         view.querySelector('.clubBack').onclick = close
+        view.querySelectorAll('[data-arena]').forEach((btn, i) => {
+          btn.onclick = () => {
+            audio.play('click')
+            pending.arena = events[i].id
+            pending.map = events[i].base
+            close()
+          }
+        })
         view.querySelectorAll('[data-map-id]').forEach(
           (btn, i) =>
             (btn.onclick = () => {
               audio.play('click')
               pending.map = i
+              delete pending.arena
               close()
             }),
         )

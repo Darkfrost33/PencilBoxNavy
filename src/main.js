@@ -19,6 +19,7 @@ import { choose, opening } from './menus.js'
 import { Board } from './scene.js'
 import { icon } from './icons.js'
 import { Controls } from './controls.js'
+import { syncScope, renderSight, toggleScope } from './scope.js'
 import * as audio from './sound.js'
 import { launch } from './physics.js'
 import {
@@ -123,6 +124,7 @@ function reset(next = request) {
   healthTween = null
   reward = false
   board.home = home
+  board.scope = false
   g = startMatch(request, run)
   stage = g.stage ?? null
   if (home) {
@@ -131,6 +133,7 @@ function reset(next = request) {
     ids.view.querySelector('span').textContent = t('hud.top')
   }
   board.reset(g)
+  ids.game.classList.toggle('worldArena', !!g.ground?.arena)
   controls.reset()
   ids.labels.classList.toggle('melee', g.boats.length > 2)
   ids.labels.classList.toggle('squads', !!g.boats[0].member)
@@ -169,7 +172,7 @@ function reset(next = request) {
   if (request.kind === 'practice') {
     menu = ''
     ids.game.inert = false
-    announce(t('play.teams'), 4)
+    announce(t(g.ground?.arena ? 'arena.brief' : 'play.teams'), 4)
   } else if (!home && !shot) {
     ids.intro.innerHTML = opening(g)
     ids.intro.hidden = false
@@ -217,6 +220,7 @@ ids.arc.oninput = () => {
 }
 function refresh() {
   renderHud(g, ids, labels, { board, duel, remote: remote(), stage, testing, healthTween, flight, skillPop })
+  syncScope(g, ids, board)
   controls?.sync()
   traits.update(g)
   updateAP()
@@ -273,6 +277,7 @@ function startCharge() {
 }
 function meter(p) {
   const b = active(g)
+  if (g.ground?.arena) ids.powerNote.textContent = Math.round(p * 100) + '%'
   const memory =
     b.perk.skill === 'memory' && Number.isFinite(b.lastPower) && Math.abs(p - b.lastPower) < 0.00001
   if (memory && !power.classList.contains('memory')) skillPop(g.turn, t('pop.memory'))
@@ -281,6 +286,7 @@ function meter(p) {
   ids.tip.style.bottom = p * 100 + '%'
 }
 function shoot(p, seed = Math.random()) {
+  board.scope = false
   if (
     remote() &&
     active(g).perk.skill === 'memory' &&
@@ -353,10 +359,22 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault()
     if (menu) back()
     else if (controls.pointer || held) cancelInput()
+    else if (board.scope) switchScope()
     else show('pause')
     return
   }
-  if (e.code !== 'Space' || e.ctrlKey || e.metaKey || e.altKey || menu || ids.traits.open) return
+  if (e.ctrlKey || e.metaKey || e.altKey || menu || ids.traits.open) return
+  if (g.ground?.arena && e.code === 'KeyZ') {
+    e.preventDefault()
+    if (!e.repeat) switchScope()
+    return
+  }
+  if (board.scope && (e.code === 'ArrowLeft' || e.code === 'ArrowRight') && e.target !== ids.arc) {
+    e.preventDefault()
+    if (!e.repeat) controls.nudge('aim', e.code === 'ArrowLeft' ? 1 : -1)
+    return
+  }
+  if (e.code !== 'Space') return
   e.preventDefault()
   if (!e.repeat) down('charge')
 })
@@ -737,9 +755,10 @@ function loop() {
   const anchors = board.frame(g, dt, age, flight, kick, impact)
   for (let i = 0; i < g.boats.length; i++) statusPlate(g, i, labels[i], board.pickup)
   coach(g, ids, board)
-  positionLabels(g, board, ids, labels, anchors)
+  if (!board.scope) positionLabels(g, board, ids, labels, anchors)
+  if (g.ground?.arena) renderSight(g, ids, board)
   const drop = ids.supply
-  drop.hidden = !g.supply || !!board.home || !!g.followUp || !['aim', 'charge'].includes(g.phase)
+  drop.hidden = board.scope || !g.supply || !!board.home || !!g.followUp || !['aim', 'charge'].includes(g.phase)
   if (!drop.hidden) {
     const p = board.screen(g.supply)
     const collecting = board.pickup
@@ -770,6 +789,7 @@ function resume() {
     announce(t('play.network', { side: sides[duel.side], map: mapFor(g).name }), 2.8)
   else if (menu === 'intro' && g.boats[1].boss)
     announce(g.boats[1].boss.name + ' · ' + g.boats[1].boss.desc, 3.6)
+  else if (menu === 'intro' && g.ground?.arena) announce(t('arena.brief'), 4)
   else if (menu === 'intro' && g.boats.length > 2) announce(t('play.survive'), 2.75)
   else if (menu === 'intro' && !g.ground)
     announce(
@@ -924,6 +944,7 @@ function show(kind, origin = '', mode = g.cpu) {
         t('hud.round', { round: g.round }),
         stage !== null
           ? t('club.stage', { number: stage + 1 })
+          : g.ground?.arena ? (g.boats.length > 2 ? t('dev.worldSquads') : g.ground.name)
           : request.kind === 'practice' ? t('dev.squads')
           : duel ? t('menu.online', { side: sides[duel.side] }) : g.cpu ? t('home.solo') : t('home.duo'),
         t('hud.aim', { side: seatLabel(active(g)) }),
@@ -1055,6 +1076,8 @@ function consolePanel() {
     `</div><div class="labActions">
       <button class="paper" id="devBack">${t('dev.home')}</button>
       <button class="paper" id="squadTrial">${t('dev.squads')}</button>
+      <button class="paper" id="worldTrial">${t('dev.world')}</button>
+      <button class="paper" id="worldSquadTrial">${t('dev.worldSquads')}</button>
       ${practice.shots.map(({ id: demo }) =>
         `<button class="paper" data-demo="${demo}">${t('dev.' + demo)}</button>`).join('')}
       <button class="primary" id="devEnd">${t('dev.photo')}</button>
@@ -1068,6 +1091,8 @@ function consolePanel() {
       }),
   )
   panel.querySelector('#squadTrial').onclick = () => reset({ kind: 'practice', spec: practice.squads })
+  panel.querySelector('#worldTrial').onclick = () => reset({ kind: 'practice', spec: practice.world })
+  panel.querySelector('#worldSquadTrial').onclick = () => reset({ kind: 'practice', spec: practice.worldSquads })
   panel.querySelector('#devEnd').onclick = () => show('ending', 'developer')
   panel.querySelector('#devBack').onclick = goHome
   panel.querySelectorAll('[data-demo]').forEach(
@@ -1095,8 +1120,19 @@ ids.rules.onclick = () => show('help', 'home')
 
 ids.help.onclick = () => show('help')
 ids.pause.onclick = () => show('pause')
+function switchScope() {
+  if (menu || ids.traits.open || !controls.canAct() || controls.pointer || !g.ground?.arena) return
+  toggleScope(board, ids)
+  refresh()
+  dirty = true
+  audio.play('key')
+}
+ids.scopeBtn.onclick = switchScope
+ids.pullRuler.onclick = () => controls.nudge('ruler', -1)
+ids.pushRuler.onclick = () => controls.nudge('ruler', 1)
 ids.view.onclick = () => {
   if (controls.pointer || board.voyage) return
+  if (board.scope) return switchScope()
   board.top = !board.top
   if (reduce) board.high = +board.top
   ids.view.querySelector('span').textContent = board.top ? t('hud.angle') : t('hud.top')
