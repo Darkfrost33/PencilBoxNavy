@@ -26,7 +26,6 @@ import { Board } from './scene.js'
 import { icon } from './icons.js'
 import { Controls } from './controls.js'
 import { syncScope, renderSight, toggleScope } from './scope.js'
-import { rangeCard } from './range-card.js'
 import * as audio from './sound.js'
 import { launch } from './physics.js'
 import {
@@ -963,7 +962,7 @@ function show(kind, origin = '', mode = g.cpu) {
     return
   }
   const titles = {
-    setup: t('pick.pilot'), help: t('book.title'), chart: t('chart.title'),
+    setup: t('pick.pilot'), help: t('book.title'),
     pause: t('menu.pause'), over: t('menu.winner', { side: sides[active(g).teamSlot] }),
   }
   panel.innerHTML = '<h2 id="panelTitle">' + titles[kind] + '</h2>'
@@ -979,11 +978,6 @@ function show(kind, origin = '', mode = g.cpu) {
   }
   if (kind === 'help') {
     notebook(panel, back)
-  }
-  if (kind === 'chart') {
-    panel.className = 'rangeCard'
-    panel.insertAdjacentHTML('beforeend', rangeCard(g))
-    action(t('menu.resume'), resume, true)
   }
   if (kind === 'setup') {
     const saved = lastRoster(mode)
@@ -1225,7 +1219,6 @@ function switchScope() {
   audio.play('key')
 }
 ids.scopeBtn.onclick = switchScope
-ids.chartBtn.onclick = () => show('chart')
 ids.pullRuler.onclick = () => controls.nudge('ruler', -1)
 ids.pushRuler.onclick = () => controls.nudge('ruler', 1)
 ids.view.onclick = () => {

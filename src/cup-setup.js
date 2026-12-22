@@ -10,7 +10,6 @@ import { cupLoadout, teammates } from './season.js'
 
 const roleName = (role) => t('naval.role.' + role)
 const cells = (value) => value === NAVAL_CELL ? t('cup.cell') : t('cup.cells', { n: value / NAVAL_CELL })
-const grid = () => t('cup.grid', { meters: NAVAL_CELL * 0.05 })
 const shots = (ship) => t('stat.shots', { count: FLEET[ship.hullSlot].guns.length })
 const kitImage = (board, ship, boat) =>
   preview(board, ship.ammoSlot, boat.teamSlot, ship.hullSlot, boat.skin, false, boat.pilot)
@@ -65,7 +64,7 @@ export function cupBriefing(board, game, { points, pts, slot, stamp }) {
         </div>`).join('')}
       </div>
       <div class="cupChart">${mapSketch(game.map, allies, map)}
-        <div><b>${map.name}</b><small>${grid()}</small></div>
+        <b>${map.name}</b>
       </div>
       <small class="cupFog">${t('cup.fog')} ${t('stage.' + game.stageId + '.hint')}</small>
     </section>
@@ -123,7 +122,7 @@ export function bindCup(panel, board, season, game, { handle, draw, update }) {
     const label = { role: roleName(role) }
     handle(`[data-ship-role="${role}"]`, () => {
       const cards = SHIPS.filter((ship) => ship.role === role).map((ship) => shipCard(board, ship, boat))
-      picker(t('cup.pickShip', label), t('cup.shipHint', { ap: AP_UNIT }) + ' · ' + grid(),
+      picker(t('cup.pickShip', label), t('cup.shipHint', { ap: AP_UNIT }),
         `<section class="shipChoices">${cards.join('')}</section>`, role, 'ship')
     })
     if (role === 'main') continue

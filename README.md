@@ -97,8 +97,6 @@
 
 **试射和照明**　双方共用同一套侦察规则，船和炮弹为本队提供视野。侦察舰的落点照明持续 6 炮，其他舰为 3 炮，双方开火都计入，包含当前炮，双炮分开计数。松手确认移动会探开沿途迷雾，无法撤销。世界赛关闭旧补给，由舰种提供战术能力。
 
-**射表**　主炮舰瞄准时点右上角「射表」。从船心数格，按伸尺量和蓄力读出预计落水距离。黄色行随当前尺长变化，蓝色行给出顺风漂移的格数。以远洋图的无畏级为例，标准垫高、伸尺 10%、蓄力 90% 时，无风射程约 8.3 格。风力 2.1 时向上风侧预留约 0.65 格。换图、换炮或改变垫高后重新查表。实际命中还取决于船体高度、炮位和遮挡。
-
 | 场次 | 对方队长 | 海图 | 主炮 / 侦察 / 辅助 |
 | --- | --- | --- | --- |
 | 01 | 日本 · 水野凛 | 远洋图 | 双炮 / 快艇 / 装甲 |
@@ -260,7 +258,7 @@
 | [data/formations.json](data/formations.json)、[data/palettes.json](data/palettes.json) | 队伍、出生位置、场地缩放和配色 |
 | [data/arenas.json](data/arenas.json)、[src/ballistics.js](src/ballistics.js) | 世界赛场地、独立射程、机动倍率、风力和远射估算 |
 | [data/naval.json](data/naval.json)、[src/naval.js](src/naval.js)、[src/world-cup.js](src/world-cup.js) | 舰种、舰队部署与能力 |
-| [src/recon.js](src/recon.js)、[src/sea-mist.js](src/sea-mist.js)、[src/range-card.js](src/range-card.js) | 双方侦察、迷雾绘制和射表 |
+| [src/recon.js](src/recon.js)、[src/sea-mist.js](src/sea-mist.js) | 双方侦察与迷雾绘制 |
 | [src/arena-art.js](src/arena-art.js)、[src/arena-camera.js](src/arena-camera.js)、[src/scope.js](src/scope.js) | 航海图、低角度镜头、测距和准星 |
 | [data/matches.json](data/matches.json)、[data/practice.json](data/practice.json)、[src/matches.js](src/matches.js) | 默认对局、调试预设和创建对局 |
 | [src/game.js](src/game.js)、[src/fleet.js](src/fleet.js) | 尺子支点、行动力、初速、回合和队伍胜负 |

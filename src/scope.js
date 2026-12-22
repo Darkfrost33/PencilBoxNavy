@@ -37,8 +37,6 @@ export function syncScope(g, ids, board) {
   if (!enabled) board.scope = false
   const on = board.scope
   ids.rangeTools.hidden = !enabled
-  ids.chartBtn.hidden = !g.naval || !enabled
-  ids.chartBtn.disabled = !!board.voyage || g.phase !== 'aim'
   ids.powerNote.hidden = !arena
   ids.game.classList.toggle('scoped', on)
   ids.sight.hidden = ids.scopeRig.hidden = !on

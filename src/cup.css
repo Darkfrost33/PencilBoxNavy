@@ -146,7 +146,6 @@
 }
 .cupChart .miniMap { width: 39%; max-width: 10.5em; border-radius: 3px; }
 .cupChart b { font-size: 1.08em; }
-.cupChart small { margin-top: .24em; color: #1a645a; }
 .cupLineup .cupFog {
   color: var(--ink);
   background: #dfeae7;
