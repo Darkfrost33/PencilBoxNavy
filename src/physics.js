@@ -4,6 +4,7 @@ import { guardPose, rim, lean, thickness } from './guard.js'
 import { mapFor, wind } from './grounds.js'
 import { HEAVY } from './effects.js'
 import { loadAt, shotBonus } from './roster.js'
+import { canDislodge, prepareNavalHit, shipDamage } from './naval.js'
 import { World, Body, Box, Vec3, Quaternion, Sphere, ConvexPolyhedron, Heightfield } from 'cannon-es'
 import {
   applyBounce,
@@ -111,7 +112,8 @@ export function assess(
     torque =
       (speed + (0.11 * Math.hypot(velocity.x, velocity.z)) / scale) *
       (leverage + 0.23 * Math.min(1, Math.abs(across) / RW))
-    if (torque > (along > 0 ? 7.55 : 9.18) && Math.abs(along) > 0.42) slip = along > 0 ? 'in' : 'out'
+    if (canDislodge(shooter, boat) && torque > (along > 0 ? 7.55 : 9.18) && Math.abs(along) > 0.42)
+      slip = along > 0 ? 'in' : 'out'
     damage = 29 + Math.round(clamp(torque, 0, 9))
     text = tr('hit.ruler')
   } else if (part === 'hull') {
@@ -133,7 +135,8 @@ export function assess(
   if (part !== 'desk') damage = Math.round(damage * boost)
   return {
     missDistance,
-    damage: Math.min(Math.round(damage * damageScale), boat.hp),
+    damage: shipDamage(shooter, boat, damage * damageScale),
+    ...(shooter?.ship ? { scaled: true } : {}),
     text,
     part,
     index,
@@ -160,6 +163,7 @@ export class Flight {
     if (loadAt(active(g), g.gun).bounce)
       g = { ...g, boats: g.boats.map((b) => ({ ...b, extensions: [...b.extensions] })) }
     this.world = new World({ gravity: vec(0, -gravity, 0), allowSleep: true })
+    if (g.naval) this.naval = g
     const world = this.world,
       b = active(g),
       t = target(g)
@@ -193,7 +197,7 @@ export class Flight {
         bridge.half * 2,
       ]).part = 'desk'
     for (const o of g.props) {
-      if (o.spent) continue
+      if (o.spent || o.fixed) continue
       const body = rigid(world, o, new Quaternion(), [o.w, o.h, o.d])
       body.part = 'prop'
       body.prop = o
@@ -593,9 +597,11 @@ export class Flight {
         this.settled = true
         const contacts = [this.result, ...(this.result.others || [])]
         const boatFor = (hit) => this.opponents.find((o) => o.side === hit.victim)
+        const reservations = this.naval && new Map()
         for (const hit of contacts) {
           const victim = boatFor(hit)
           detonate(hit, victim)
+          if (this.naval) prepareNavalHit(this.naval, victim, hit, reservations)
         }
         // The camera and large score follow the most important actual impact.
         // A shield on one target never masks another boat's sinking.

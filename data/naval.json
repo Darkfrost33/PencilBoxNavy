@@ -1,0 +1,41 @@
+[
+  {
+    "id": "dreadnought", "role": "main", "hull": "sun", "ammo": "brick",
+    "hp": 134, "speed": 0.72, "turn": 8, "power": 1.4, "sight": 18, "shellSight": 10,
+    "extension": 0.1
+  },
+  {
+    "id": "broadside", "role": "main", "hull": "twins", "ammo": "cube",
+    "hp": 110, "speed": 0.88, "turn": 10, "power": 0.98, "sight": 21, "shellSight": 11
+  },
+  {
+    "id": "swift", "role": "scout", "hull": "fish", "ammo": "spread",
+    "hp": 62, "speed": 3.6, "turn": 45, "power": 0.58, "sight": 50, "shellSight": 23,
+    "damageCap": 0.35
+  },
+  {
+    "id": "pathfinder", "role": "scout", "hull": "star", "ammo": "cube",
+    "hp": 74, "speed": 2.9, "turn": 36, "power": 0.45, "sight": 42, "shellSight": 31,
+    "damageCap": 0.4
+  },
+  {
+    "id": "escort", "role": "support", "hull": "star", "ammo": "cube",
+    "hp": 98, "speed": 1.72, "turn": 24, "power": 0.76, "sight": 25, "shellSight": 14,
+    "interceptRadius": 30, "intercepts": 2
+  },
+  {
+    "id": "decoy", "role": "support", "hull": "fish", "ammo": "spread",
+    "hp": 86, "speed": 2.38, "turn": 32, "power": 0.8, "sight": 29, "shellSight": 18,
+    "decoy": true
+  },
+  {
+    "id": "bulwark", "role": "support", "hull": "sun", "ammo": "cube",
+    "hp": 176, "speed": 1.05, "turn": 16, "power": 0.71, "sight": 20, "shellSight": 12,
+    "armor": 0.25, "stabilized": true
+  },
+  {
+    "id": "jammer", "role": "support", "hull": "star", "ammo": "clay",
+    "hp": 94, "speed": 1.85, "turn": 26, "power": 0.72, "sight": 28, "shellSight": 16,
+    "jamRadius": 30, "concealment": 0.6
+  }
+]

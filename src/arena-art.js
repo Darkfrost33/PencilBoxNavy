@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { paint, random } from './art.js'
+import { NAVAL_CELL as step } from './grounds.js'
 
 const tau = Math.PI * 2
 const ink = '#24576b', cream = '#fff3c6', coral = '#c65939'
@@ -31,8 +32,8 @@ function ring(c, r, color, width) {
 // the opening lines of fire. The long rhumb lines sit under the islands.
 function rose(c) {
   c.save()
-  c.translate(-26, 20)
-  c.globalAlpha = 0.7
+  c.translate(-56, 25)
+  c.globalAlpha = 0.63
   for (let i = 0; i < 16; i++) {
     stroke(c, '#23576c5a', 0.075, 'M0 -8V-145')
     c.rotate(tau / 16)
@@ -75,7 +76,7 @@ function rose(c) {
 // stars and a paper boat distinguish it from the actual launchers.
 function seal(c) {
   c.save()
-  c.translate(27, -23)
+  c.translate(56, -25)
   c.rotate(0.12)
   c.globalAlpha = 0.46
   ring(c, 6.1, ink, 0.24)
@@ -154,11 +155,11 @@ function island(c, rand, x, y, width, depth, angle) {
   c.restore()
 }
 
-function ocean(c, rand) {
+function ocean(c, rand, scale) {
   const sea = c.createLinearGradient(-72, -6, 72, 6)
   for (const [n, color] of [
-    [0, '#529fbd'], [0.21, '#80c6d4'], [0.46, '#ace1d7'],
-    [0.68, '#a2d8d0'], [0.87, '#85c9cb'], [1, '#529eaf'],
+    [0, '#287da5'], [0.21, '#4daacb'], [0.46, '#82d1d1'],
+    [0.68, '#77c9c2'], [0.87, '#4eb7b7'], [1, '#237e98'],
   ]) sea.addColorStop(n, color)
   c.fillStyle = sea
   c.fillRect(-73, -48, 146, 96)
@@ -189,13 +190,6 @@ function ocean(c, rand) {
     }
     c.restore()
   }
-  for (let x = -70; x <= 70; x += 5) {
-    stroke(c, x % 10 ? '#17436224' : '#17436252', x % 10 ? 0.055 : 0.075,
-      'M' + x * 0.92 + ' -48 Q' + x * 1.08 + ' 0 ' + x * 0.92 + ' 48')
-  }
-  for (let z = -45; z <= 45; z += 5) {
-    stroke(c, z % 10 ? '#17436224' : '#17436252', z % 10 ? 0.055 : 0.075, 'M-73 ' + z + 'H73')
-  }
   for (let i = 0; i < 250; i++) {
     c.save()
     c.translate(rand() * 144 - 72, rand() * 94 - 47)
@@ -206,33 +200,89 @@ function ocean(c, rand) {
   }
   rose(c)
   seal(c)
-  for (const args of [
-    [-62,-35,16,7,0.4], [-46,-32,4.4,2.1,0.6], [-41,-30,1.6,1,0.3],
-    [-61,-11,4,2,-0.55], [-56,-14,1.55,1,-0.8], [-66,18,11,4,1.1],
-    [-37,45,9,4,0.4], [-8,38,5.3,2.4,-0.1], [-1,37,1.4,0.94,0.3],
-    [52,36,14,6,0.44], [42,32,3.2,1.45,-0.1], [36,31,1.6,1,0.3],
-    [67,8,6,3,1.2], [61,-22,5,3,-0.4], [58,-16,2,1.3,0.3],
-    [6,-39,8,3,-0.45], [-1,-35,2,1.3,0.5], [-7,-32,1.2,0.8,0.66],
-  ]) island(c, rand, ...args)
-  // The dotted sea lanes are deliberately outside the central firing channel.
+  // Only the outer coast is printed. Land in the play area is modelled.
   for (const s of [1, -1]) {
     c.save()
     c.scale(s, s)
-    const color = s > 0 ? '#b14227a3' : '#15588ea3'
-    c.setLineDash([0.62, 0.69])
-    stroke(c, color, 0.17, 'M53 33C28 26 21 40 4 32S-16 11 -33 16S-54 31 -61 19')
-    c.setLineDash([])
-    for (const [x, y] of [[4, 32], [-33, 16]]) {
-      disc(c, x, y, 0.55, color)
-      disc(c, x, y, 0.29, cream)
-    }
+    island(c, rand, -71, -44, 18, 8, 0.31)
+    island(c, rand, -55, -39, 3.6, 1.6, 0.7)
+    island(c, rand, -52, -36, 1.4, 1, 0.4)
+    island(c, rand, 73, -36, 4, 11, 0.12)
     c.restore()
   }
+  chartGrid(c, scale)
+}
+
+// The board and the targeting readout use the same 5 cm physics unit.
+// Use real orthogonal grid lines, not a decorative curved graticule.
+const metres = (x) => (x / 20).toFixed(1)
+export function rangeNumbers(c, scale) {
+  c.save()
+  const east = Math.floor(14.5 * scale / step) * step
+  const south = Math.floor(9.55 * scale / step) * step
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  c.font = '900 1.28px Arial'
+  c.lineWidth = 0.23
+  for (let x = step - east; x < east; x += step) {
+    if (!x) continue
+    const text = metres(x)
+    for (const [u, v] of [[x, 1.3], ...(Math.abs(x) <= south ? [[2, x]] : [])]) {
+      c.strokeText(text, u, v)
+      c.fillText(text, u, v)
+    }
+  }
+  c.restore()
+}
+
+function chartGrid(c, scale) {
+  c.save()
+  c.scale(5 / scale, 5 / scale)
+  const east = Math.floor(14.5 * scale / step) * step
+  const south = Math.floor(9.55 * scale / step) * step
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  for (let axis = 0; axis < 2; axis++) {
+    const limit = axis ? south : east
+    for (let x = -limit; x <= limit; x += step) {
+      const path = 'M' + x + ' ' + (-15 * scale) + 'V' + (15 * scale)
+      stroke(c, '#1045688c', x ? 0.2 : 0.34, path)
+      stroke(c, x ? '#e4fff1a8' : '#fff4bfdf', x ? 0.085 : 0.15, path)
+    }
+    c.rotate(tau / 4)
+  }
+  c.rotate(-tau / 2)
+  for (let x = -east; x <= east; x += step) {
+    for (let z = -south; z <= south; z += step) {
+      c.save()
+      c.translate(x, z)
+      stroke(c, '#15466598', 0.24, 'M-.59 0H.59M0-.59V.59')
+      disc(c, 0, 0, 0.16, cream)
+      c.restore()
+    }
+  }
+  c.strokeStyle = '#e6fcdcca'
+  c.fillStyle = '#174564'
+  rangeNumbers(c, scale)
+  disc(c, 0, 0, 0.58, ink)
+  disc(c, 0, 0, 0.39, cream)
+  disc(c, 0, 0, 0.23, coral)
+  // An actual ten-unit scale bar stays useful when the outer rulers are
+  // outside the camera's crop.
+  c.translate(0, 24.5)
+  c.fillStyle = '#144365'
+  c.fillRect(-5, -0.38, step, 0.76)
+  c.fillStyle = cream
+  for (let i = 0; i < step; i += 2) c.fillRect(-5 + i + 0.08, -0.29, 0.90, 0.58)
+  c.fillStyle = '#133955'
+  c.font = '900 1.5px Arial'
+  c.fillText(metres(step) + ' m', 0, -1.5)
+  c.restore()
 }
 
 // Logical chart units match the five-desk atlas. The engraved inside edge
 // matches the legal bounds at every scale, with the binding outside play.
-export function atlasSheet() {
+export function atlasSheet(scale = 5) {
   return paint(3072, 2048, (c, w, h) => {
     const rand = random(401)
     c.translate(w / 2, h / 2)
@@ -244,21 +294,30 @@ export function atlasSheet() {
     c.beginPath()
     c.rect(-72.5, -47.75, 145, 95.5)
     c.clip()
-    ocean(c, rand)
+    ocean(c, rand, scale)
     c.restore()
     for (const [inset, width, color] of [[0, 0.34, ink], [0.4, 0.07, ink], [2.51, 0.1, ink], [2.9, 0.26, ink]]) {
       c.strokeStyle = color
       c.lineWidth = width
       c.strokeRect(-72.5 - inset, -47.75 - inset, 145 + inset * 2, 95.5 + inset * 2)
     }
-    c.font = 'bold 1px Georgia'
+    c.font = '900 1.42px Arial'
     c.textAlign = 'center'
+    c.textBaseline = 'middle'
     for (let side = 0; side < 4; side++) {
-      const limit = side % 2 ? 47 : 72, z = side % 2 ? -72.5 : -47.75
+      const z = side % 2 ? -72.5 : -47.75
+      const limit = Math.floor((side % 2 ? 9.55 : 14.5) * scale)
       for (let i = -limit; i <= limit; i++) {
-        c.fillStyle = side % 2 ? ink : coral
-        c.fillRect(i - 0.05, z - 0.47, 0.1, i % 5 ? -0.45 : -0.87)
-        if (i % 10 === 0) c.fillText(Math.abs(i) + '°', i, z - 1.51)
+        const u = i * 5 / scale
+        c.fillStyle = i % step ? ink : coral
+        c.fillRect(u - 0.05, z - 0.42, 0.1, i % 5 ? -0.4 : -0.69)
+        if (i % step) continue
+        c.save()
+        c.translate(u, z - 1.8)
+        if (side > 1) c.rotate(Math.PI)
+        c.fillStyle = i ? '#17394c' : coral
+        c.fillText(metres(side > 1 ? -i : i) + ' m', 0, 0)
+        c.restore()
       }
       c.rotate(tau / 4)
     }
@@ -293,6 +352,25 @@ export function atlasSheet() {
       c.fillStyle = i % 2 ? '#1443521d' : '#fffbe54d'
       c.fillRect((rand() - 0.5) * 154, (rand() - 0.5) * 103, 0.05 + rand() * 0.19, 0.06)
     }
+  })
+}
+
+// Enamel inset on a rotating, fixed whirlpool token. The crescents are
+// deliberately continuous to distinguish it from a broken sonar return.
+export function whirlpoolFace() {
+  return paint(256, 256, (c) => {
+    c.translate(128, 128)
+    disc(c, 0, 0, 128, '#164364')
+    disc(c, 0, 0, 119, '#3689bf')
+    disc(c, 0, 0, 87, '#136199')
+    for (let i = 0; i < 5; i++) {
+      fill(c, '#d9fff8', 'M-110 -29Q-26 -173 101 -60Q23 -94 -52 -41L-41 -66Q-82 -66 -110 -29')
+      fill(c, '#6fe3eb', 'M-60 -4Q6 -107 78 -24Q-13 -52 -60 -4')
+      disc(c, -90, -24, 5.5, cream)
+      c.rotate(tau / 5)
+    }
+    disc(c, 0, 0, 23, '#123763')
+    disc(c, -8, -8, 6, '#51cadb')
   })
 }
 
@@ -388,7 +466,7 @@ export function atlasTable(wood, scale) {
   back.receiveShadow = true
   const paper = new T.Mesh(
     new T.PlaneGeometry(30.72 * scale, 20.48 * scale),
-    new T.MeshStandardMaterial({ map: atlasSheet(), roughness: 0.95 }),
+    new T.MeshStandardMaterial({ map: atlasSheet(scale), roughness: 0.95 }),
   )
   paper.rotation.x = -Math.PI / 2
   paper.receiveShadow = true

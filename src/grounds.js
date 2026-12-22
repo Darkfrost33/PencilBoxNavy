@@ -6,6 +6,7 @@ import { t } from './i18n.js'
 
 export { deskScale }
 // Width is world X, depth is Z. Measurements are in 5 cm desk units.
+export const NAVAL_CELL = 10
 const books = (x, z, h, w, d) => ({ x, z, w, d, h, kind: 'books' })
 // A curled drawing sheet, sampled in local X and -Z for Cannon's heightfield.
 function pad(x, z, width, depth, h, cover = 0) {
@@ -31,6 +32,10 @@ const pencil = (x, z) => ({ x, z, w: 0.68, d: 3.42, h: 0.68, kind: 'pencil' })
 // Level recipes extend a base board. Every object is expressed in desk units
 // and enters the same model, minimap, collision and path checks.
 const sceneryParts = {
+  island: (x, z, w, d, h) => ({ kind: 'island', x, z, w, d, h }),
+  reef: (x, z, w, d, h) => ({ kind: 'reef', x, z, w, d, h }),
+  beacon: (x, z, w, h) => ({ kind: 'beacon', x, z, w, d: w, h }),
+  whirlpool: (x, z, w) => ({ kind: 'whirlpool', x, z, w, d: w, h: 0.06, fixed: true }),
   dock: (x, z, w, d) => ({ x, z, w, d, h: 1.42, kind: 'dock' }),
   board: (x, z, w = 4.45, d = 1.12, h = 3.54) => ({ kind: 'board', x, z, w, d, h }),
   supply: (x, z, side) => ({ x, z, side }),
@@ -50,21 +55,26 @@ export function layout(id, recipe = {}) {
 
 // World events opt into a separate set of boards. Existing maps, online slots
 // and campaign recipes retain their original dimensions and launch profiles.
-export const ARENAS = checkIds(arenas, 'arena').map(({ id, map, ...recipe }) => {
+export const WORLD_ARENAS = checkIds(arenas, 'arena').map(({ id, map, tournament, startsFrom, ...recipe }) => {
   const base = indexById(MAPS, map)
+  if (startsFrom !== undefined) recipe.starts = arenas[indexById(arenas, startsFrom)].starts
+  // Projectile range grows with speed squared. Keep explicit tuning for
+  // existing charts, otherwise match the board's linear enlargement.
+  if (recipe.launchSpeed === undefined) recipe.launchSpeed = Math.sqrt(recipe.scale)
   if (![recipe.launchSpeed, recipe.mobility, recipe.scale, recipe.sightDistance].every((value) => Number.isFinite(value) && value > 0) ||
       !Number.isFinite(recipe.wind ?? 0) || !Object.keys(recipe.starts ?? {}).length)
     throw new Error('Invalid arena settings for ' + id)
   for (const [count, spawns] of Object.entries(recipe.starts)) checkSpawns(count, spawns)
   return {
-    id, base,
+    id, base, tournament: !!tournament,
     ground: layout(base, {
       ...recipe, arena: id, name: t('arena.' + id + '.name'), hint: t('arena.' + id + '.hint'),
     }),
   }
 })
 
-export const arenaById = (id) => ARENAS[indexById(ARENAS, id)]
+export const ARENAS = WORLD_ARENAS.filter((arena) => !arena.tournament)
+export const arenaById = (id) => WORLD_ARENAS[indexById(WORLD_ARENAS, id)]
 
 function buildMap(base, recipe) {
   const { place = [], ...options } = recipe
@@ -81,7 +91,7 @@ function buildMap(base, recipe) {
     const part = sceneryParts[kind](...args)
     if (kind === 'supply') map.drops = { ...map.drops, [part.side]: part }
     else if (kind === 'pad') map.hills = [...(map.hills || []), part]
-    else if (kind === 'pencil' || kind === 'gum') map.props.push(part)
+    else if (kind === 'pencil' || kind === 'gum' || kind === 'whirlpool') map.props.push(part)
     else map.blocks.push(part)
   }
   for (const { x, z, w, d, h } of [...map.blocks, ...map.props, ...(map.hills || [])]) {
@@ -195,6 +205,15 @@ export function mapSketch(id, boats, ground = MAPS[id]) {
   if (!ground.arena) {
     for (let j = -75 * scale; j < 92 * scale; j += 36)
       art += '<path d="M' + -145 * scale + ' ' + j + 'h' + 290 * scale + '" stroke="#a76834" opacity=".55"/>'
+  } else {
+    art += '<g stroke="#ffffff" opacity=".48" stroke-width="3">'
+    for (let x = 0; x <= 145 * scale; x += NAVAL_CELL * 10) {
+      for (const sign of [-1, 1]) {
+        art += `<path d="M${sign * x} ${-95.5 * scale}v${191 * scale}"/>`
+        if (x <= 95.5 * scale) art += `<path d="M${-145 * scale} ${sign * x}h${290 * scale}"/>`
+      }
+    }
+    art += '</g>'
   }
   if (gap) art += mark({ x: 0, z: 0, w: gap, d: 22 * scale }, 'rift', '#274059', 0)
   if (bridge) {
@@ -220,13 +239,20 @@ export function mapSketch(id, boats, ground = MAPS[id]) {
         tower: '#265c71',
         post: '#c74332',
         beam: '#ffda57',
+        island: '#90b442',
+        reef: '#38506d',
+        beacon: '#f05233',
       }[o.kind],
     )
   if (ground.wind)
     art +=
       '<path transform="scale(' + (ground.arena ? 0.57 * scale : 1) +
       ')" fill="none" stroke="#fdfae5" stroke-width="4" d="M-25 -20v32m-10 -10 10 10 10 -10M25 20v-32m-10 10 10 -10 10 10"/>'
-  for (const o of props) art += mark(o, o.kind, '#fe5442', 3, 'stroke="#fff8d3" stroke-width="2"')
+  for (const o of props) {
+    if (o.kind === 'whirlpool')
+      art += `<circle cx="${o.x * 10}" cy="${o.z * 10}" r="${o.w * 5}" fill="#12578b" stroke="#d9ffff" stroke-width="6"/>`
+    else art += mark(o, o.kind, '#fe5442', 3, 'stroke="#fff8d3" stroke-width="2"')
+  }
   for (const o of Object.values(ground.drops || {})) {
     art +=
       '<circle cx="' +
@@ -268,7 +294,7 @@ export function mapSketch(id, boats, ground = MAPS[id]) {
     '<svg class="miniMap' + (ground.arena ? ' ocean' : '') + '" role="img" aria-label="' +
     t('map.preview', { name: ground.name }) +
     '" viewBox="' +
-    [-145, -92, 290, 184].map((n) => n * scale).join(' ') +
+    (ground.arena ? [-145, -95.5, 290, 191] : [-145, -92, 290, 184]).map((n) => n * scale).join(' ') +
     '" stroke="#553c2b" stroke-width="1.6">' +
     art +
     '</svg>'
