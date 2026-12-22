@@ -1,3 +1,4 @@
+import { detected, observeFleet, homeChart } from './recon.js'
 import { startMatch } from './matches.js'
 import practice from '../data/practice.json' with { type: 'json' }
 import { localSetup } from './local-setup.js'
@@ -13,12 +14,12 @@ import { cpuPlan, cpuArc, cpuRuler } from './tactics.js'
 import { lobby } from './network.js'
 import { mapFor } from './grounds.js'
 import {
-  prizeAt, ROUTE, STAGES, stageNumber, rookie, previewSeason, readSeason, schoolMatch, graduate, saveSeason,
+  prizeAt, ROUTE, STAGES, campaignWon, stageNumber, rookie, previewSeason, readSeason, schoolMatch, graduate, saveSeason,
 } from './season.js'
 import { clubhouse, championAlbum, defeat } from './club.js'
 import { lastRoster, saveRoster, copyRoster, roster } from './loadouts.js'
 import { advance, HEAVY } from './effects.js'
-import { CLASS, portrait } from './roster.js'
+import { CLASS, boatPortrait, portrait } from './roster.js'
 import { notebook } from './notebook.js'
 import { choose, opening } from './menus.js'
 import { Board } from './scene.js'
@@ -97,7 +98,7 @@ const labels = sides.map((_, i) => {
     '<button class="pilot" aria-haspopup="dialog"></button><div class="nameplate">' +
     '<span></span><b></b></div><div class="hp"><em></em><div></div><i class="patch"></i><i class="barrier"></i></div><aside class="condition"></aside><aside class="skillPop" hidden></aside>'
   node.querySelector('.pilot').onclick = () => {
-    if (menu || held || controls.pointer || !g.boats[i]?.hp) return
+    if (menu || held || controls.pointer || !g.boats[i]?.hp || !detected(g, g.boats[i])) return
     traits.open(g, i)
     audio.play('key')
   }
@@ -145,6 +146,7 @@ function reset(next = request) {
   }
   board.reset(g)
   ids.game.classList.toggle('localMatch', !!g.local)
+  ids.game.classList.toggle('naval', !!g.naval)
   ids.game.classList.toggle('worldArena', !!g.ground?.arena)
   controls.reset()
   ids.labels.classList.toggle('melee', g.boats.length > 2)
@@ -160,7 +162,7 @@ function reset(next = request) {
     o.style.setProperty('--team', seatColors[g.boats[i].teamSlot])
     o.querySelector('.skillPop').hidden = true
     o.dataset.conditions = ''
-    o.querySelector('.pilot').innerHTML = portrait(g.boats[i].pilot)
+    o.querySelector('.pilot').innerHTML = boatPortrait(g.boats[i])
     const btn = o.querySelector('.pilot')
     btn.title = btn.ariaLabel = t('hud.pilot', { side: seatLabel(g.boats[i]), pilot: g.boats[i].perk.name })
     o.dataset.sprinted = ''
@@ -231,6 +233,7 @@ ids.arc.oninput = () => {
   announce(ids.arc.ariaValueText, 1.2)
 }
 function refresh() {
+  if (g.recon && g.phase === 'aim' && !board.voyage) observeFleet(g)
   renderHud(g, ids, labels, { board, duel, remote: remote(), stage, testing, healthTween, flight, skillPop })
   syncScope(g, ids, board)
   controls?.sync()
@@ -238,6 +241,7 @@ function refresh() {
   updateAP()
 }
 function skillPop(i, text, type = 'skill') {
+  if (!detected(g, g.boats[i])) return
   const badge = labels[i].querySelector('.pilot')
   badge.animate(
     reduce
@@ -431,7 +435,7 @@ function aiStep(dt) {
       a.action = propose(g, 'ruler', { value: clamp(v, old - g.ap / AP_UNIT, old + g.ap / AP_UNIT) })
     }
     if (a.action.mode !== 'aim' && !a.action.issue && a.action.effort > 0.015) {
-      board.ghost = a.action
+      if (!g.recon || b.teamSlot === 0) board.ghost = a.action
       a.wait = 0.31
       dirty = true
       return
@@ -469,7 +473,7 @@ function scoreBounce(first) {
 function onImpact(result) {
   hit = true
   learn(g, result)
-  result.scoreSide = board.screen(g.boats[result.victim]).x > innerWidth / 2 ? -1 : 1
+  result.scoreSide = board.screen(g.recon ? result.hit : g.boats[result.victim]).x > innerWidth / 2 ? -1 : 1
   g.foe = result.victim
   const victim = target(g)
   if (result.damage) {
@@ -563,14 +567,14 @@ function onImpact(result) {
     burst.dataset.fall = result.fall
     burst.innerHTML =
       '<div class="finisher">' +
-      portrait(active(g).pilot) +
+      boatPortrait(active(g)) +
       '<div><small>' +
       (result.fall === 'in' ? t('pop.in') : t('pop.out')) +
       '</small><span>' + t('pop.ko') + '</span></div><b>−' +
       result.damage +
       '</b></div>'
-    ids.koLines.hidden = !closeups
-    if (closeups) flight.stop = 0.17
+    ids.koLines.hidden = !closeups || !!g.naval
+    if (closeups && !g.naval) flight.stop = 0.17
   }
   burst.hidden = false
   summary = result.fall
@@ -669,7 +673,7 @@ function loop() {
       kick = Math.min(1, elapsed / 0.085) ** 2
       if (elapsed >= 0.085) {
         g.phase = 'flight'
-        flight = launch(g, force, closeups)
+        flight = launch(g, force, closeups && !g.recon)
         if (flight.pierce) {
           skillPop(g.turn, t('play.pierce'))
           announce(t('play.pierceOn'), 1.5)
@@ -678,7 +682,12 @@ function loop() {
       board.shadows()
     } else if (g.phase === 'flight') {
       const before = flight.result
-      const result = advance(flight, dt, !closeups)
+      const result = advance(flight, dt, !closeups || g.naval)
+      if (g.recon) {
+        const contacts = homeChart(g).visible
+        observeFleet(g, flight)
+        if (g.boats.some((b) => detected(g, b) !== contacts.has(b.side))) refresh()
+      }
       g.shieldTime = (flight.startClock + flight.elapsed) % period
       if (flight.rabbit && !flight.bounceFX) {
         flight.bounceFX = true
@@ -766,7 +775,14 @@ function loop() {
   )
     return
   currentTime = stamp
-  const anchors = board.frame(g, dt, age, flight, kick, impact)
+  // Observe the water being crossed, never a hidden CPU ship's destination.
+  const display = board.displayState(g)
+  if (g.recon && board.voyage?.mode === 'move') {
+    const prior = homeChart(g).visible
+    observeFleet(display)
+    if (g.boats.some((b) => detected(g, b) !== prior.has(b.side))) refresh()
+  }
+  const anchors = board.frame(display, dt, age, flight, kick, impact)
   for (let i = 0; i < g.boats.length; i++) statusPlate(g, i, labels[i], board.pickup)
   coach(g, ids, board)
   if (!board.scope) positionLabels(g, board, ids, labels, anchors)
@@ -801,6 +817,7 @@ function resume() {
   }
   if (menu === 'intro' && duel)
     announce(t('play.network', { side: sides[duel.side], map: mapFor(g).name }), 2.8)
+  else if (menu === 'intro' && g.naval) announce(t('world.brief'), 4)
   else if (menu === 'intro' && g.local) announce(localTurn(g), 2.75)
   else if (menu === 'intro' && g.boats[1].boss)
     announce(g.boats[1].boss.name + ' · ' + g.boats[1].boss.desc, 3.6)
@@ -996,7 +1013,7 @@ function show(kind, origin = '', mode = g.cpu) {
     action(t('menu.resume'), resume, true)
 
     action(t('home.rules'), () => show('help', 'pause'))
-    if (!reduce) {
+    if (!reduce && !g.naval) {
       action(t('menu.closeups', { state: closeups ? t('menu.on') : t('menu.off') }), () => {
         closeups = !closeups
         if (!closeups && flight) {
@@ -1011,7 +1028,7 @@ function show(kind, origin = '', mode = g.cpu) {
       show('pause')
     })
     if (window.chrome?.webview) action(t('menu.fullscreen'), () => window.chrome.webview.postMessage('fullscreen'))
-    if (g.local) action(t('local.adjust'), () => show('local', 'pause'))
+    if (g.local && !g.naval) action(t('local.adjust'), () => show('local', 'pause'))
     if (!duel) action(t('menu.restart'), reset)
     if (__DEV__ && testing) {
       if (stage !== null)
@@ -1020,7 +1037,7 @@ function show(kind, origin = '', mode = g.cpu) {
           g.gun = 0
           g.phase = 'over'
           g.foe = 1
-          g.boats.slice(1).forEach((b) => (b.hp = 0))
+          g.boats.filter((b) => b.team !== g.boats[0].team).forEach((b) => (b.hp = 0))
           flight = null
           summary = t('dev.mock')
           reward = graduate(run, g)
@@ -1031,7 +1048,27 @@ function show(kind, origin = '', mode = g.cpu) {
     }
     action(t('menu.home'), goHome)
   }
-  if (kind === 'over' && g.local) {
+  if (kind === 'over' && g.naval) {
+    const won = campaignWon(g), finale = stage === STAGES.length - 1
+    panel.className = 'finish localFinish cupReport'
+    panel.innerHTML = localResults(g, stats)
+    if (won && finale) panel.querySelector('h2').textContent = t('international.won')
+    if (reward) {
+      const unlock = t('result.unlock', { trait: CLASS[STAGES[stage].pilot].trait })
+      panel.insertAdjacentHTML('beforeend', '<div class="reward">' + unlock +
+        (storedRun ? '' : ' · ' + t('result.temp')) + '</div>')
+    }
+    const backToCup = () => show('international', testing ? 'developer' : 'home')
+    if (won) {
+      if (finale) action(t('international.album'), () => showEnding(true), true)
+      else action(t(reward ? 'result.next' : 'result.club'), backToCup, true)
+      action(t('result.replay'), reset)
+    } else {
+      action(t('result.replay'), reset, true)
+      action(t('result.gear'), backToCup)
+    }
+    action(t('menu.home'), goHome)
+  } else if (kind === 'over' && g.local) {
     panel.className = 'finish localFinish'
     panel.innerHTML = localResults(g, stats)
     action(t('result.again'), reset, true)
@@ -1040,19 +1077,18 @@ function show(kind, origin = '', mode = g.cpu) {
   } else if (kind === 'over') {
     const loser = target(g),
       winner = active(g),
-      cup = stage >= ROUTE.length,
-      finale = stage === (cup ? STAGES : ROUTE).length - 1
+      finale = stage === ROUTE.length - 1
     if (stage !== null)
       panel.querySelector('h2').textContent = g.turn
         ? t('result.retry')
         : finale
-          ? t(cup ? 'international.won' : 'result.graduate')
+          ? t('result.graduate')
           : t('result.cleared', { stage: stageNumber(stage) })
     const line = reward
       ? '<div class="reward">' +
         t('result.unlock', { trait: CLASS[STAGES[stage].pilot].trait }) +
-        (!cup && finale ? '<br>' + t('international.unlock') : '') +
-        (!cup && !testing && prizeAt(run.cleared) ? '<br>' + t('result.prize', { item: prizeAt(run.cleared) }) : '') +
+        (finale ? '<br>' + t('international.unlock') : '') +
+        (!testing && prizeAt(run.cleared) ? '<br>' + t('result.prize', { item: prizeAt(run.cleared) }) : '') +
         (storedRun ? '' : ' · ' + t('result.temp')) +
         '</div>'
       : ''
@@ -1075,11 +1111,11 @@ function show(kind, origin = '', mode = g.cpu) {
             ? t('result.back')
             : t('result.gear')
           : finale
-            ? t(cup ? 'international.album' : 'result.photo')
+            ? t('result.photo')
             : reward
               ? t('result.next')
               : t('result.club'),
-        () => (!g.turn && finale ? showEnding(cup) : show(chapter(stage), testing ? 'developer' : 'home')),
+        () => (!g.turn && finale ? showEnding(false) : show(chapter(stage), testing ? 'developer' : 'home')),
         !g.turn,
       )
     } else if (duel) {

@@ -6,6 +6,8 @@ import { caseShape, trayLoop, clayLayer } from './case-shape.js'
 import { worldCases } from './world-cases.js'
 import { mapFor, seatBoat } from './grounds.js'
 import { scenery } from './scenery.js'
+import { seaMist } from './sea-mist.js'
+import { detected, homeChart, inView } from './recon.js'
 import { lightTable, sightCamera } from './arena-camera.js'
 import { atlasSky } from './arena-art.js'
 import { imagination, comic } from './fantasy.js'
@@ -812,6 +814,7 @@ export class Board {
     this.desk = desk(scene)
     this.scenery = scenery(scene, this.desk, { group, box, rod, flat, mesh, book })
     this.satchel = supplies(scene)
+    this.mist = seaMist(scene)
     this.status = []
     this.balls = AMMO.map((a, i) => (a.spread || [0]).map((_, j) => rubber(scene, i, j)))
     this.balls.flat().forEach((ball) => (ball.visible = false))
@@ -985,17 +988,7 @@ export class Board {
     ray.setFromCamera({ x: (x / this.w) * 2 - 1, y: 1 - (y / this.h) * 2 }, this.camera)
     return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -height), new T.Vector3())
   }
-  frame(g, dt, time, flight, kick = 0, impact = 0) {
-    const cam = this.camera,
-      w = this.w,
-      h = this.h
-    if (!this.locked) this.high += ((this.top ? 1 : 0) - this.high) * (1 - Math.exp(-dt * 9))
-    const high = this.high,
-      elev = 0.808 + high * 0.69,
-      portrait = w / h < 1.18
-    const map = mapFor(g), arena = !!map.arena, scoped = arena && this.scope && !flight
-    const yaw = (this.yaw = portrait && !this.home ? (arena ? -Math.PI / 2 : -1.115) : (map.cameraYaw ?? 0)),
-      dist = 40 * this.arenaScale
+  displayState(g) {
     if (this.voyage) {
       const { age, duration, side, from, pose } = this.voyage
       const k = clamp((age / duration - 0.06) / 0.88, 0, 1),
@@ -1010,8 +1003,23 @@ export class Board {
       seatBoat(display, mapFor(g))
       g = { ...g, boats: g.boats.map((b, i) => (side === i ? display : b)) }
     }
+    return g
+  }
+  frame(g, dt, time, flight, kick = 0, impact = 0) {
+    const cam = this.camera,
+      w = this.w,
+      h = this.h
+    if (!this.locked) this.high += ((this.top ? 1 : 0) - this.high) * (1 - Math.exp(-dt * 9))
+    const high = this.high,
+      elev = 0.808 + high * 0.69,
+      portrait = w / h < 1.18
+    const map = mapFor(g), arena = !!map.arena, scoped = arena && this.scope && !flight
+    const yaw = (this.yaw = portrait && !this.home ? (arena ? -Math.PI / 2 : -1.115) : (map.cameraYaw ?? 0)),
+      dist = 40 * this.arenaScale
     const mid = g.boats.map(silhouette)
-    const shown = (i) => boatVisible(g.boats[i], flight)
+    const chartView = homeChart(g)
+    this.mist(chartView, time, this.reduced)
+    const shown = (i) => detected(g, g.boats[i]) && boatVisible(g.boats[i], flight)
     const live = mid.filter((_, i) => shown(i))
     const xs = live.map((o) => o.x),
       zs = live.map((o) => o.z)
@@ -1020,7 +1028,7 @@ export class Board {
       0.35,
       (Math.max(...zs) + Math.min(...zs)) / 2 + 0.22,
     )
-    if (arena) focus.multiplyScalar(1 - high)
+    if (arena) focus.multiplyScalar(chartView ? 0 : 1 - high)
     const axis = new T.Vector3(Math.sin(yaw) * Math.cos(elev), Math.sin(elev), Math.cos(yaw) * Math.cos(elev))
     cam.position.copy(focus).addScaledVector(axis, dist)
     cam.lookAt(focus)
@@ -1076,7 +1084,8 @@ export class Board {
       const across = portrait ? 19.1 : 29
       const along = portrait ? 29 : 19.1
       const chart = 1.19 * map.scale * Math.max(along, across * h / w)
-      visibleH = Math.max(visibleH, Math.min(32, chart), chart * high)
+      // A camera framed on the hidden fleet would betray its position.
+      visibleH = chartView ? chart * (.86 + .14 * high) : Math.max(visibleH, Math.min(32, chart), chart * high)
     }
     if (!portrait && h <= 560) visibleH *= 1.065
     if (this.home) {
@@ -1143,6 +1152,13 @@ export class Board {
     this.models.forEach((m, i) => {
       const current = g.turn === i,
         b = scoped && current ? sight : g.boats[i]
+      if (!detected(g, b)) {
+        m.base.visible = false
+        m.ghost(null)
+        this.imagine(b, null, null, time, true)
+        this.status[i](null)
+        return
+      }
       const victim = flight?.result?.victim === i
       const r = victim ? flight.result : flight?.result?.others?.find((o) => o.victim === i)
       const effectAge = r ? flight.elapsed - flight.impactTime - (flight.fallen ? 0.82 : 0) : 0
@@ -1217,6 +1233,7 @@ export class Board {
         const body = i === flight?.ammo && flight.balls[j]
         ball.visible =
           !!body &&
+          (!chartView || actor.teamSlot === 0 || inView(g, body.position)) &&
           flight.relay?.ball !== body &&
           !(flight.sinkAge > 0.35) &&
           !(flight.result?.part === 'desk' && flight.elapsed - flight.impactTime > 0.08)
@@ -1248,7 +1265,7 @@ export class Board {
     )
     const guide = document.getElementById('guide')
     const a = this.ghost
-    const move = a?.mode === 'move' && a.effort > 0.08
+    const move = a?.mode === 'move' && a.effort > 0.08 && detected(g, actor)
     guide.style.display = move ? 'block' : 'none'
     guide.classList.toggle('denied', !!a?.issue)
     if (move) {

@@ -1,4 +1,5 @@
 import { active, isCPU, rivals, RAD } from './game.js'
+import { detected } from './recon.js'
 import { wind } from './grounds.js'
 import { t } from './i18n.js'
 
@@ -15,6 +16,7 @@ export function sightRange(g, pose, board) {
   let nearest = Infinity, range
   const { x, y } = board.scopeCenter
   for (const other of rivals(g)) {
+    if (!detected(g, other)) continue
     const dx = other.x - pose.x, dz = other.z - pose.z
     if (dx * Math.cos(pose.angle) - dz * Math.sin(pose.angle) <= 0) continue
     const p = board.screen({ ...other, y: other.y + other.h * 0.5 })

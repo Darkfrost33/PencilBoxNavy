@@ -596,6 +596,11 @@ club.restart,重新闯关,Restart
 club.replay,重温本关,Replay
 club.start,开始挑战,Start
 international.title,世界赛,World Cup
+world.unit,{country} · {role},{country} · {role}
+world.commitMove,移动探雾 · 不可撤销,Scout move · No undo
+world.turn,轮到主炮舰 · 移动和转向二选一,Your flagship · Move or turn this turn
+world.charges,拦截 ×{count},Guard ×{count}
+world.brief,每格 0.5 米 · 向波纹试射，照亮落点,0.5 m per square · Fire at ripples to scout the water
 international.inspect,查看对手的三维装备,Inspect rival equipment in 3D
 international.drag,拖动旋转 · 上下改变视角,Drag to rotate and tilt
 international.rotate,旋转 45°,Rotate 45°
@@ -804,3 +809,27 @@ naval.jammer.desc,干扰敌方侦察。侦测本舰和 {jamRadius} 格内友舰�
 naval.intercept,护卫舰拦截,Frigate interception
 naval.moveLock,主炮舰本回合已转向，无法移动,Already turned this turn. Main guns cannot move now.
 naval.turnLock,主炮舰本回合已移动，无法转向,Already moved this turn. Main guns cannot turn now.
+cup.chapter1,第一章,Chapter 1
+cup.chapter2,第二章,Chapter 2
+cup.schoolSkill,第一章特性,Chapter 1 skill
+cup.mainSkill,主炮舰特性,Flagship skill
+cup.skillHint,两章特性分开装备,Each chapter has its own skill slot
+cup.squad,{country}队 · 3V3,Team {country} · 3v3
+cup.opposition,对阵{country}队,Team {country}
+cup.upgrades,主炮舰加点 · 两章共用,Flagship upgrades · Shared points
+cup.crewTitle,选择{role}队友,Pick a teammate · {role}
+cup.crewNote,队友保留自己的被动特性，不带首领技能。,Teammates keep their own passive skills. Boss abilities stay in Chapter 1.
+cup.assigned,已上阵,Assigned
+cup.changePilot,更换{role}队友 · {name},Change teammate · {role} · {name}
+cup.changeShip,更换{role}舰种 · {name},Change ship · {role} · {name}
+cup.pickShip,选择舰种 · {role},Choose ship · {role}
+cup.shipHint,基础数值 · 移动、转向按每 {ap} 点体力计算,Base stats · Move and turn per {ap} AP
+cup.sight,视野,Sight
+cup.shellSight,炮弹视野,Shell sight
+cup.cells,{n} 格,{n} cells
+cup.cell,1 格,1 cell
+cup.grid,每格 {meters} 米,{meters} m per cell
+cup.fog,深蓝未探，浅蓝是上次看见的海域。双方视野规则相同。,Dark blue is uncharted. Pale blue shows the last known area. Both teams have the same visibility rules.
+cup.scan,炮弹照亮落点，迷雾里的涟漪只提示大致方位。,Shells reveal the landing area. Ripples in fog only hint at a position.
+cup.view,{hp} 耐久 · {range}视野,{hp} HP · Sight {range}
+cup.shipStats,{hp} 耐久 · {shots} · 视野 {range},{hp} HP · {shots} · Sight {range}

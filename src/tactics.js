@@ -1,6 +1,7 @@
 import {
-  AP_UNIT, orbitMove, inSupply, active, target, propose, bearing, plan, distance, arenaAim, clamp,
+  AP_UNIT, RAD, orbitMove, inSupply, active, target, fireOrder, propose, bearing, plan, distance, arenaAim, clamp,
 } from './game.js'
+import { fireContact, observeFleet } from './recon.js'
 import { mapFor, wind } from './grounds.js'
 
 // Look down a lane at desk height, without predicting a hit or a charge.
@@ -28,13 +29,53 @@ function rulerSetting(boat, range, random) {
   return clamp(0.98 - range * 0.032 + variation, 0.08, 0.94)
 }
 export function cpuRuler(g, random = Math.random) {
-  return rulerSetting(active(g), distance(g), random)
+  const b = active(g), pin = fireOrder(g)
+  return rulerSetting(b, Math.hypot(pin.x - b.x, pin.z - b.z), random)
 }
 function arcSetting(map, boat, enemy, range) {
   if (obstruction(map, boat, enemy) > 0) return 1
   return range < 9 ? -0.66 : Math.min(0.8, Math.max(-0.7, -boat.grade * 2.7)) || 0
 }
+// Plot a single firing solution from the team's chart, even for the second
+// barrel. Never refine a blind shot using the collision engine's real victim.
+function navalPlan(g, random) {
+  observeFleet(g)
+  const b = active(g), map = mapFor(g)
+  const pin = fireContact(g, random) ?? { x: -b.x, z: 0, h: 1, y: 0 }
+  g.recon.order = { x: pin.x, y: pin.y, z: pin.z, h: pin.h, evaded: pin.evaded }
+  const solution = (pose) => {
+    const d = Math.hypot(pin.x - pose.x, pin.z - pose.z)
+    const extensions = [...b.extensions], shims = [...b.shims]
+    if (!b.detained) extensions[g.gun] = rulerSetting(b, d, random)
+    shims[g.gun] = arcSetting(map, pose, pin, d)
+    return arenaAim({ ...pose, extensions, shims }, pin, g.gun, wind(g)).angle
+  }
+  const error = (random() - .5) * .075 * (b.teamSlot ? g.aimError : 1)
+  let move = propose(g, 'move', {})
+  if (b.ship.role !== 'main' && !g.followUp) {
+    const leader = g.boats.find((o) => o.hp && o.team === b.team && o.ship.role === 'main')
+    // Escorts shadow the flagship. Scouts close aggressively until their
+    // own sensors cover the contact, then leave room to fire and maneuver.
+    const guarding = leader && (b.ship.intercepts || b.ship.concealment)
+    const destination = guarding ? leader : pin
+    const dx = destination.x - b.x, dz = destination.z - b.z
+    const stop = guarding ? 11 : b.ship.sight * .66
+    const d = Math.hypot(dx, dz)
+    const step = Math.min(Math.max(0, d - stop), b.speed * 3.4)
+    for (const a of [0, .65, -.65, 1.2, -1.2]) {
+      const yaw = Math.atan2(dz, dx) + a
+      const trial = propose(g, 'move', { dx: step * Math.cos(yaw), dz: step * Math.sin(yaw) })
+      if (trial.issue || Math.abs(solution(trial.pose) + error) > b.turn * RAD * (g.ap - trial.cost - AP_UNIT) / AP_UNIT)
+        continue
+      move = trial
+      break
+    }
+  }
+  return { move, angle: solution(move.pose) + error }
+}
+
 export function cpuPlan(g, random = Math.random) {
+  if (g.recon) return navalPlan(g, random)
   const draft = plan(g, random),
     b = active(g),
     t = target(g),
@@ -104,5 +145,6 @@ export function cpuPlan(g, random = Math.random) {
   return { move, angle: rotation(move.pose) }
 }
 export function cpuArc(g) {
-  return arcSetting(mapFor(g), active(g), target(g), distance(g))
+  const b = active(g), pin = fireOrder(g)
+  return arcSetting(mapFor(g), b, pin, Math.hypot(pin.x - b.x, pin.z - b.z))
 }

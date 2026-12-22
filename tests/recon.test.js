@@ -1,0 +1,252 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import practice from '../data/practice.json' with { type: 'json' }
+import {
+  accept, active, applyImpact, arenaAim, commitPosition, createLocalMatch, createMatch, createMatchFromSpec,
+  estimate, finishShot, prepareTurn, propose, target,
+} from '../src/game.js'
+import { wind } from '../src/grounds.js'
+import { makeRoom, matchSpec } from '../src/local-room.js'
+import { launch } from '../src/physics.js'
+import {
+  advanceRecon, detected, fireContact, homeChart, inView, observeFleet, recordSalvo,
+} from '../src/recon.js'
+import { sightRange } from '../src/scope.js'
+import { INTERNATIONAL, STAGES, cupLoadout, previewSeason, rookie, schoolMatch } from '../src/season.js'
+import { cpuArc, cpuPlan, cpuRuler } from '../src/tactics.js'
+
+const middle = () => 0.5
+const point = ({ x, z }) => ({ x, z })
+const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
+function cup(id = 'sumi', kit = {}, random) {
+  const run = previewSeason(STAGES.length)
+  run.cup = { ...cupLoadout(run), ...kit }
+  const g = schoolMatch(run, id, random)
+  g.shotSeed = 0.5
+  return g
+}
+
+test('each fleet starts with only its own positions and anonymous wakes on every international chart', () => {
+  for (const stage of INTERNATIONAL) {
+    for (const random of [undefined, () => 0.85]) {
+      const g = cup(stage.id, {}, random)
+      assert.equal(homeChart(g), g.recon.charts[0])
+      for (const chart of g.recon.charts) {
+        const friends = g.boats.filter((b) => b.team === chart.team)
+        const enemies = g.boats.filter((b) => b.team !== chart.team)
+        assert.deepEqual(chart.visible, new Set(friends.map((b) => b.side)))
+        assert.deepEqual(chart.circles, friends.map((b) => ({ ...point(b), r: b.ship.sight })))
+        assert.equal(chart.seen.size, 0)
+        assert.equal(chart.memory.length, 0)
+        assert.ok(chart.waves.length >= enemies.length)
+        for (const wake of chart.waves) {
+          assert.deepEqual(Object.keys(wake).sort(), ['x', 'z'])
+          assert.ok(enemies.every((b) => distance(b, wake) > 0))
+        }
+      }
+      const before = structuredClone(g.recon)
+      observeFleet(g)
+      assert.deepEqual(g.recon, before)
+      for (const b of g.boats) assert.equal(detected(g, b), b.team === active(g).team)
+    }
+  }
+})
+
+test('the scope never projects hidden hulls or measures a stale fix, even under the reticle', () => {
+  const g = cup()
+  const seen = g.boats[3]
+  const board = {
+    scopeCenter: { x: 200, y: 100 },
+    screen(b) {
+      assert.equal(b.side, seen.side)
+      return { x: 208, y: 100 }
+    },
+  }
+  const range = () => sightRange(g, active(g), board)
+  const foe = g.foe
+  assert.equal(range(), undefined)
+  recordSalvo(g, { hit: seen })
+  assert.equal(range(), distance(active(g), seen))
+  for (let i = 0; i < 3; i++) advanceRecon(g)
+  assert.deepEqual(homeChart(g).memory, [point(seen)])
+  assert.equal(range(), undefined)
+  assert.equal(g.foe, foe)
+  g.phase = 'over'
+  assert.ok(g.boats.every((b) => detected(g, b)))
+})
+
+function launchScout(g) {
+  g.turn = 2
+  prepareTurn(g)
+  const { angle, power } = arenaAim(active(g), g.boats[1], g.gun, wind(g))
+  assert.ok(accept(g, propose(g, 'aim', { angle })))
+  commitPosition(g)
+  const before = structuredClone(g.recon)
+  const f = launch(g, power, true, middle)
+  assert.deepEqual(g.recon, before, 'cinematic prediction cannot discover water or ships')
+  assert.equal(f.balls.length, 3)
+  return f
+}
+
+test('three live pellets reveal their paths only to their fleet, then light all landings including misses', () => {
+  const g = cup()
+  const f = launchScout(g)
+  const [home, away] = g.recon.charts
+  const enemy = g.boats[1], radius = active(g).ship.shellSight
+  const baseline = home.explored.length
+  const opponentChart = structuredClone(away)
+  let sightedBeforeImpact = false, hit
+  while (!hit && f.elapsed < 8) {
+    hit = f.tick(0.05)
+    observeFleet(g, f)
+    if (!f.contacts.length && detected(g, enemy)) sightedBeforeImpact = true
+    for (const [i, ball] of f.balls.entries()) {
+      const contact = f.contacts.find((r) => r.pellet === i)
+      const center = contact?.hit ?? ball.position
+      assert.ok(home.circles.some((c) => c.r === radius && distance(c, center) === 0))
+    }
+    assert.equal(home.flares.length, 0)
+  }
+  assert.ok(sightedBeforeImpact && hit)
+  assert.deepEqual(away, opponentChart)
+  assert.ok(home.explored.length > baseline)
+  assert.ok(f.contacts.some((item) => item.damage) && f.contacts.some((item) => !item.damage))
+  applyImpact(g, hit)
+  assert.deepEqual(home.flares.map(point), f.contacts.map((c) => point(c.hit)))
+  assert.ok(home.flares.every((c) => c.r === radius))
+  assert.equal(away.flares.length, 0)
+  for (let i = 0; i < 5; i++) {
+    finishShot(g)
+    assert.ok(detected(g, enemy) && inView(g, enemy))
+  }
+  finishShot(g)
+  assert.ok(!detected(g, enemy) && !inView(g, enemy))
+  assert.equal(home.flares.length, 0)
+  assert.ok(home.memory.some((p) => distance(p, enemy) === 0))
+  assert.ok(home.explored.length > baseline)
+})
+
+test('a split salvo still records every landing when an interception changes the primary result', () => {
+  const g = cup('aegean')
+  const captain = g.boats[1], escort = g.boats[5]
+  Object.assign(escort, { x: captain.x, z: captain.z + 8.5, angle: captain.angle, intercepts: 1 })
+  const f = launchScout(g)
+  let hit
+  while (!hit && f.elapsed < 8) hit = f.tick(0.05)
+  assert.equal(hit.victim, escort.side)
+  assert.ok(hit.damage && hit.others.some((c) => c.victim === captain.side && c.blocked))
+  assert.equal(f.contacts.length, 3)
+  applyImpact(g, hit)
+  assert.deepEqual(homeChart(g).flares.map(point), f.contacts.map((c) => point(c.hit)))
+  assert.equal(escort.intercepts, 0)
+})
+
+test('a lost contact stays at the last observed point until an empty sweep clears it', () => {
+  const g = cup()
+  const chart = homeChart(g), enemy = g.boats[1], last = point(enemy)
+  recordSalvo(g, { hit: { x: 999, z: 999 } })
+  assert.equal(chart.flares.length, 0)
+  recordSalvo(g, { hit: last })
+  assert.equal(fireContact(g, middle), enemy)
+  for (let i = 0; i < 2; i++) {
+    advanceRecon(g)
+    assert.ok(detected(g, enemy))
+  }
+  advanceRecon(g)
+  assert.equal(chart.flares.length, 0)
+  enemy.x += 16
+  observeFleet(g)
+  assert.ok(!detected(g, enemy))
+  assert.deepEqual(chart.memory, [last])
+  assert.deepEqual(point(fireContact(g, () => 0)), last)
+  recordSalvo(g, { hit: last })
+  assert.ok(!detected(g, enemy))
+  assert.equal(chart.seen.has(enemy.side), false)
+  assert.deepEqual(chart.memory, [])
+})
+
+test('a jammer hides a ship inside a lighted patch until the jammer leaves or the sweep gets closer', () => {
+  const g = cup('ice')
+  const enemy = g.boats[1], jammer = g.boats[5]
+  const radius = active(g).ship.shellSight
+  const light = (fraction) => recordSalvo(g, { hit: { x: enemy.x - radius * fraction, z: enemy.z } })
+  assert.ok(distance(jammer, enemy) < jammer.ship.jamRadius)
+  light(0.8)
+  assert.ok(inView(g, enemy) && !detected(g, enemy))
+  const original = point(jammer)
+  jammer.z = enemy.z - jammer.ship.jamRadius - 1
+  observeFleet(g)
+  assert.ok(detected(g, enemy))
+  Object.assign(jammer, original)
+  observeFleet(g)
+  assert.ok(!detected(g, enemy))
+  light(0.5)
+  assert.ok(detected(g, enemy))
+})
+
+test('sweeping a decoy removes that false wake until the next round, without exposing its owner', () => {
+  const g = cup('samba')
+  const chart = homeChart(g), owner = g.boats.find((b) => b.ship.decoy)
+  assert.equal(chart.waves.length, 4)
+  const fake = chart.waves.at(-1)
+  assert.ok(distance(fake, owner) > active(g).ship.shellSight)
+  recordSalvo(g, { hit: fake })
+  assert.ok(chart.swept.has(owner.side) && !detected(g, owner))
+  for (let i = 0; i < 3; i++) advanceRecon(g)
+  assert.equal(chart.waves.length, 3)
+  g.round++
+  advanceRecon(g)
+  assert.equal(chart.waves.length, 4)
+  assert.ok(!chart.swept.has(owner.side))
+  owner.hp = 0
+  observeFleet(g)
+  assert.equal(chart.waves.length, 2)
+})
+
+test('both CPU barrels aim and charge from anonymous chart data, even when a decoy attracts fire', () => {
+  const g = cup('sumi', { support: 'decoy' })
+  finishShot(g)
+  const shooter = active(g), chart = g.recon.charts[1]
+  assert.equal(shooter.guns.length, 2)
+  assert.equal(chart.waves.length, 4)
+  for (const gun of shooter.guns.keys()) {
+    assert.equal(g.gun, gun)
+    const choose = gun === 0 ? 0.99 : 0.01
+    const clue = fireContact(g, () => choose)
+    assert.deepEqual(point(clue), chart.waves[gun === 0 ? 3 : 0])
+    assert.equal(clue.side, undefined)
+    assert.notDeepEqual(point(clue), point(target(g)))
+    const draws = [choose]
+    const plan = cpuPlan(g, () => draws.shift() ?? middle())
+    assert.deepEqual(point(g.recon.order), point(clue))
+    shooter.shims[gun] = cpuArc(g)
+    assert.ok(accept(g, propose(g, 'ruler', { value: cpuRuler(g, middle) })))
+    const aim = arenaAim(shooter, clue, gun, wind(g))
+    assert.equal(plan.angle, aim.angle)
+    if (!g.followUp) assert.ok(accept(g, propose(g, 'aim', { angle: plan.angle })))
+    const power = estimate(g, middle)
+    assert.equal(power, arenaAim(shooter, clue, gun, wind(g)).power)
+    // Collision targeting must not leak a later correction into the selected charge.
+    const actual = target(g), before = { x: actual.x, h: actual.h, evaded: actual.evaded }
+    const noisy = estimate(g, () => 0.7)
+    Object.assign(actual, { x: actual.x + 20, h: actual.h + 2, evaded: true })
+    assert.equal(estimate(g, middle), power)
+    assert.equal(estimate(g, () => 0.7), noisy)
+    Object.assign(actual, before)
+    finishShot(g)
+    assert.equal(g.recon.order, null)
+  }
+})
+
+test('recon hooks are inert outside the international campaign, including open-water practice', () => {
+  const local = createLocalMatch(matchSpec({ ...makeRoom('3v3'), arena: 'atlas' }))
+  for (const g of [createMatch(), schoolMatch(rookie()), createMatchFromSpec(practice.worldSquads), local]) {
+    const before = structuredClone(g)
+    observeFleet(g)
+    recordSalvo(g, { hit: target(g) })
+    advanceRecon(g)
+    assert.equal(homeChart(g), undefined)
+    assert.ok(g.boats.every((b) => detected(g, b) && inView(g, b)))
+    assert.deepEqual(g, before)
+  }
+})

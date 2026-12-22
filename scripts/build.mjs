@@ -15,6 +15,7 @@ export const output = folder + '/' + name + '.html'
 const rules = [
   'src/game.js', 'src/physics.js', 'src/guard.js', 'src/roster.js', 'src/match-sync.js',
   'src/fleet.js', 'src/impact-skills.js', 'src/grounds.js', 'src/formations.js', 'src/network.js',
+  'src/naval.js', 'src/recon.js', 'data/naval.json',
   'src/matches.js', 'src/catalog.js', 'src/loadouts.js', 'src/ballistics.js',
   'data/roster.json', 'data/combat.json', 'data/fleet.json', 'data/maps.json', 'data/formations.json', 'data/arenas.json',
 ]
@@ -58,7 +59,7 @@ const arcade = (await readFile('src/arcade.css', 'utf8')).replace(
 const ending = await sharp('assets/ending.png').webp({ quality: 90 }).toBuffer()
 const selection = (await readFile('src/album.css', 'utf8')) + '\n' + (await readFile('src/book.css', 'utf8'))
 const extraCss = (await Promise.all(
-  ['language', 'local-setup', 'local-hud', 'retro'].map((name) => readFile('src/' + name + '.css', 'utf8')),
+  ['language', 'local-setup', 'local-hud', 'retro', 'cup', 'recon'].map((name) => readFile('src/' + name + '.css', 'utf8')),
 )).join('\n')
 const portraits = await pilotCss()
 let html = (await readFile('src/index.html', 'utf8'))

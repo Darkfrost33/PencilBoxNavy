@@ -1,5 +1,6 @@
 import combat from '../data/combat.json' with { type: 'json' }
 import { applyImpactSkills } from './impact-skills.js'
+import { advanceRecon, observeFleet, recordSalvo } from './recon.js'
 import { prepareNavalHit, spendInterception } from './naval.js'
 import { MAPS, arenaById, mapFor, setupGround, seatBoat, surface, wind } from './grounds.js'
 import { descendingArc, gravity } from './ballistics.js'
@@ -204,6 +205,7 @@ export function inSupply(g, pose = active(g)) {
 }
 export const repairAmount = (b) => Math.min(b.max - b.hp, combat.tapeHeal)
 export function commitPosition(g) {
+  if (g.recon) observeFleet(g)
   if (g.followUp) return ''
   const b = active(g)
   b.evaded = Math.hypot(b.x - g.start.x, b.z - g.start.z) >= 2
@@ -229,6 +231,7 @@ export function applyBounce(g, hit) {
   applyContact(g, hit, false)
 }
 export function applyImpact(g, result) {
+  if (g.recon) recordSalvo(g, result)
   applyBounce(g, result.opening)
   // A spread can shatter a plate and hit a hull in the same volley.
   for (const side of new Set(result.breaks?.map((o) => o.victim))) {
@@ -324,6 +327,7 @@ export function finishShot(g) {
   }
   g.phase = 'aim'
   if (!g.followUp) prepareTurn(g)
+  if (g.recon) advanceRecon(g)
 }
 export function point(b, x, z) {
   const s = Math.sin(b.angle),
@@ -607,7 +611,8 @@ export function multiplier(d, p) {
   return 0.74 + 0.4 * range + (0.12 + 0.26 * range) * clamp(p, 0, 1)
 }
 export function aimError(g) {
-  const skill = g.aimError ?? 1
+  const skill = g.naval && active(g).teamSlot === 0 ? 1 : g.aimError ?? 1
+  if (g.recon) return skill * (g.recon.order?.evaded ? 1.4 : 1)
   const correction = g.followUp ? active(g).boss?.aimError ?? 1 : 1
   return skill * correction * (target(g).evaded ? 1.4 : 1)
 }
@@ -646,10 +651,16 @@ export function plan(g, random = Math.random) {
     side: (random() - 0.5) * 0.96,
   }
 }
+// A caller that has not issued a reconnaissance order may only range the
+// opposite starting zone, never the engine's collision target.
+export function fireOrder(g) {
+  if (!g.recon) return target(g)
+  return g.recon.order ?? { x: -active(g).x, z: 0, y: 0, h: 1.2 }
+}
 export function estimate(g, random = Math.random) {
   const b = active(g),
-    t = target(g),
-    d = distance(g)
+    t = fireOrder(g),
+    d = Math.hypot(t.x - b.x, t.z - b.z)
   if (b.launchSpeed) {
     const bias = (random() - 0.5) * Math.min(7, 0.095 * d + 3.65) * aimError(g)
     return arenaAim(b, t, g.gun, wind(g), bias).power

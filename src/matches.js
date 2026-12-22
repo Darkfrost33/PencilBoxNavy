@@ -12,7 +12,7 @@ export function startMatch(request, run) {
       return g
     }
     case 'campaign':
-      return schoolMatch(run, request.stage)
+      return schoolMatch(run, request.stage, Math.random)
     case 'local':
       return createLocalMatch(request.spec)
     case 'lineup': {

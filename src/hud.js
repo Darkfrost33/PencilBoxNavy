@@ -1,3 +1,4 @@
+import { detected } from './recon.js'
 import { seatLabel } from './formations.js'
 import palettes from '../data/palettes.json' with { type: 'json' }
 import { t } from './i18n.js'
@@ -15,7 +16,8 @@ import {
 const player = (b) => t('local.player', { number: b.side + 1 })
 const controller = (b) => t(b.controller === 'cpu' ? 'local.cpu' : 'local.human')
 export const seatCaption = (g, b) =>
-  g.local ? [seatLabel(b), player(b), controller(b)].join(' · ') : seatLabel(b)
+  g.naval ? [t('country.' + b.perk.country), t('naval.role.' + b.ship.role)].join(' · ') :
+    g.local ? [seatLabel(b), player(b), controller(b)].join(' · ') : seatLabel(b)
 
 export function spectating(g, duel) {
   if (g.local) return !g.boats.some((b) => isLocalPlayer(g, b) && b.hp > 0)
@@ -115,7 +117,7 @@ export function renderHud(g, ids, labels, { board, duel, remote, stage, testing,
       a = g.boats[i]
     if (a.sprinted && !o.dataset.sprinted) skillPop(i, t('hud.sprint'), 'heal')
     o.dataset.sprinted = a.sprinted ? 'yes' : ''
-    o.hidden = !boatVisible(a, g.phase === 'flight' ? flight : null)
+    o.hidden = !detected(g, a) || !boatVisible(a, g.phase === 'flight' ? flight : null)
     const name = o.querySelector('.nameplate')
     name.dataset.name = a.perk.name
     if (g.local) {
@@ -123,8 +125,8 @@ export function renderHud(g, ids, labels, { board, duel, remote, stage, testing,
       o.classList.toggle('cpu', a.controller === 'cpu')
       o.style.setProperty('--trim', palettes[a.teamSlot].trim)
       const badge = name.querySelector('em') ?? name.appendChild(document.createElement('em'))
-      badge.textContent = controller(a)
-      name.querySelector('span').textContent = seatLabel(a) + ' · ' + player(a)
+      badge.textContent = g.naval ? t('naval.role.' + a.ship.role) : controller(a)
+      name.querySelector('span').textContent = g.naval ? a.perk.name : seatLabel(a) + ' · ' + player(a)
       const btn = o.querySelector('.pilot')
       btn.title = btn.ariaLabel = t('hud.pilot', { side: seatCaption(g, a), pilot: a.perk.name })
     } else {
@@ -164,6 +166,7 @@ export function statusPlate(g, i, o, pickup) {
   const heal = preview === 'repair' ? repairAmount(b) : 0
   const key = [
     b.hp,
+    b.intercepts,
     b.max,
     b.side,
     b.shield,
@@ -191,6 +194,7 @@ export function statusPlate(g, i, o, pickup) {
   function tag(cls, text) {
     states.push('<span class="' + cls + '">' + text + '</span>')
   }
+  if (b.intercepts) tag('guard', t('world.charges', { count: b.intercepts }))
   if (g.local && b.disabled.length) tag('lock', t('hud.single'))
   if (b.shield) tag('guard', t('hud.shields', { count: b.shield }))
   if (preview === 'shield') tag('trial', t('hud.shieldPreview', { count: shieldGain(b) }))

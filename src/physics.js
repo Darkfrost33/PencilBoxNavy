@@ -614,6 +614,8 @@ export class Flight {
           contacts.sort((a, b) => priority(b) - priority(a))
           this.result = { ...contacts[0], hits: total, others: contacts.slice(1) }
         }
+        // Preserve every splash even when an interception changes the primary hit.
+        if (this.naval && this.count > 1) this.result.landings = this.contacts.map(({ hit }) => ({ hit }))
         if (this.breaks.length) this.result.breaks = this.breaks
         this.target = boatFor(this.result)
         this.rulers = this.racks.get(this.target)

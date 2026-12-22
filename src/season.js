@@ -4,6 +4,8 @@ import { checkIds, indexById, savedId, savedSlot } from './catalog.js'
 import { setupGround, layout, MAPS } from './grounds.js'
 import { createMatchFromSeats, resolveSeat, prepareTurn, RAD, FLEET } from './game.js'
 import { CLASS, AMMO, HERO, captain, captainPerk, defaultSkin } from './roster.js'
+import { compileCup, cupMatch } from './world-cup.js'
+import { SHIPS } from './naval.js'
 import { editions } from './editions.js'
 import { t } from './i18n.js'
 
@@ -56,7 +58,7 @@ export function compileRoute(stages) {
   })
 }
 export const ROUTE = compileRoute(campaign.stages)
-export const INTERNATIONAL = compileRoute(campaign.international.stages)
+export const INTERNATIONAL = compileCup(campaign.international.stages)
 export const STAGES = checkIds([...ROUTE, ...INTERNATIONAL], 'stage')
 export const bosses = Object.fromEntries(STAGES.flatMap((row, i) => row.boss ? [[i, row.boss]] : []))
 // Match requests use a single stage index. Save files and the two albums keep
@@ -91,6 +93,27 @@ export const prizeAt = (cleared) =>
 export const unlocked = (s) => [...new Set(STAGES.slice(0, totalCleared(s)).map((x) => x.pilot))]
 export const unlockedSkins = (s) => [...new Set(unlocked(s).map(defaultSkin).filter((id) => id !== -1))]
 export const balance = (s) => totalCleared(s) - s.levels.reduce((a, b) => a + b, 0)
+export function teammates(s) {
+  return [...new Set(ROUTE.slice(0, s.cleared).map((row) => row.pilot))]
+    .filter((i) => CLASS[i].division !== 'staff')
+}
+function cupReferences(kit, convert) {
+  return {
+    ...kit, scoutPilot: convert(CLASS, kit.scoutPilot), supportPilot: convert(CLASS, kit.supportPilot),
+    trait: convert(CLASS, kit.trait),
+  }
+}
+const defaults = cupReferences({ ...campaign.international.starter, trait: -1 }, savedSlot)
+export const cupLoadout = (s) => ({ ...(s.cup ?? defaults) })
+function validCup(s) {
+  const { cup } = s
+  if (cup === undefined) return true
+  if (!cup || s.cleared !== ROUTE.length) return false
+  const eligible = teammates(s)
+  return ['main', 'scout', 'support'].every((role) => SHIPS.some((ship) => ship.role === role && ship.id === cup[role])) &&
+    eligible.includes(cup.scoutPilot) && eligible.includes(cup.supportPilot) && cup.scoutPilot !== cup.supportPilot &&
+    (cup.trait === -1 || unlocked(s).includes(cup.trait))
+}
 export function validSeason(s) {
   const range = (n, max) => Number.isInteger(n) && n >= 0 && n <= max
   return (
@@ -102,7 +125,7 @@ export function validSeason(s) {
     Array.isArray(s.levels) &&
     s.levels.length === 4 &&
     s.levels.every((n) => range(n, upgrades.limit)) &&
-    balance(s) >= 0 &&
+    balance(s) >= 0 && validCup(s) &&
     (s.skin == null || s.skin === -1 || unlockedSkins(s).includes(s.skin)) &&
     (s.trait === -1 || unlocked(s).includes(s.trait))
   )
@@ -114,6 +137,7 @@ function references(s, convert) {
     trait: convert(CLASS, s.trait),
   }
   if ('skin' in s) fields.skin = convert(editions, s.skin)
+  if (s.cup) fields.cup = cupReferences(s.cup, convert)
   return fields
 }
 export function saveSeason(s) {
@@ -134,8 +158,14 @@ export function readSeason() {
     const { ids, ...s } = JSON.parse(localStorage.getItem(key)) ?? {}
     if (ids) {
       if (ids.campaign !== campaign.id) return rookie()
-      Object.assign(s, references(ids, savedSlot))
+      const { cup, ...base } = ids
+      Object.assign(s, references(base, savedSlot))
+      if (cup) {
+        try { s.cup = cupReferences(cup, savedSlot) } catch { delete s.cup }
+      }
     }
+    // A removed variant invalidates the fleet, not the earned campaign progress.
+    if (s.cup !== undefined && Number.isInteger(s.cleared) && !validCup(s)) delete s.cup
     if (validSeason(s)) {
       const gear = availableGear(s.cleared)
       if (!gear.types.includes(s.hull)) s.hull = starter.hull
@@ -145,14 +175,21 @@ export function readSeason() {
   } catch {}
   return rookie()
 }
+export function campaignWon(g) {
+  if (g.phase !== 'over') return false
+  if (g.naval) {
+    const home = g.boats[0].team
+    return g.boats.length === 6 && g.boats[g.turn]?.team === home &&
+      g.boats.some((b) => b.hp > 0 && b.team === home) && !g.boats.some((b) => b.hp > 0 && b.team !== home)
+  }
+  return g.turn === 0 && g.boats[0].hp > 0 && !g.boats.some((b, i) => i > 0 && b.hp > 0)
+}
 export function graduate(s, g) {
   // No reward for a loss, duplicate result or rematch of a cleared stage.
   if (
     !validSeason(s) ||
-    g.phase !== 'over' ||
-    g.turn !== 0 ||
-    g.boats.some((b, i) => i > 0 && b.hp > 0) ||
-    !g.boats[0].hp ||
+    !campaignWon(g) ||
+    !!g.naval !== (g.stage >= ROUTE.length) ||
     g.stage !== totalCleared(s) ||
     g.campaignId !== chapterId(g.stage) ||
     g.stageId !== STAGES[g.stage]?.id ||
@@ -163,12 +200,27 @@ export function graduate(s, g) {
   else s.cleared++
   return true
 }
-export function schoolMatch(s, stage = totalCleared(s)) {
+function upgradeHero(s, hero) {
+  const [life, hit, movement, turn] = s.levels
+  hero.hp = hero.max = hero.hp + life * upgrades.hp
+  hero.speed *= 1 + movement * upgrades.move
+  hero.turn *= 1 + turn * upgrades.turn
+  hero.perk.hit = (hero.perk.hit ?? 1) * (1 + hit * upgrades.hit)
+}
+
+export function schoolMatch(s, stage = totalCleared(s), random) {
   if (typeof stage === 'string') stage = indexById(STAGES, stage)
   const rival = STAGES[stage]
   if (!rival) throw new Error('Unknown stage: ' + stage)
   if (stage >= ROUTE.length && (s.cleared !== ROUTE.length || stage > totalCleared(s)))
     throw new Error('Locked stage: ' + rival.id)
+  if (stage >= ROUTE.length) {
+    if (!validCup(s)) throw new Error('Invalid World Cup loadout')
+    const g = cupMatch(rival, cupLoadout(s), random)
+    Object.assign(g, { campaignId: chapterId(stage), stageId: rival.id, stage, aimError: rival.aimError })
+    upgradeHero(s, g.boats[0])
+    return g
+  }
   const seats = [{ pilot: HERO, hull: s.hull, ammo: s.ammo }, rival, ...rival.challengers]
   const g = createMatchFromSeats({ seats, map: rival.map, arena: rival.arena })
   g.campaignId = chapterId(stage)
@@ -177,7 +229,6 @@ export function schoolMatch(s, stage = totalCleared(s)) {
   g.aimError = rival.aimError
   if (rival.ground) g.ground = layout(rival.map, { ...g.ground, ...rival.ground })
   const [hero, foe] = g.boats
-  if (stage >= ROUTE.length) foe.name = t('pilot.' + foe.perk.id + '.gear')
   if (g.boats.length === 2 && rival.span != null) {
     Object.assign(hero, { x: -rival.span, z: rival.left, angle: rival.bearing * RAD })
     Object.assign(foe, { x: rival.span, z: rival.right, angle: rival.enemy * RAD })
@@ -188,14 +239,10 @@ export function schoolMatch(s, stage = totalCleared(s)) {
     foe.shield = foe.boss.shields ?? foe.shield
   }
   if (g.ground?.long) hero.extensions.fill(0.94)
-  const [life, hit, movement, turn] = s.levels
   const perk = (hero.perk = captainPerk(s.trait))
   hero.skin = s.skin ?? defaultSkin(s.trait)
   hero.shield = perk.shields ?? 0
-  hero.hp = hero.max = hero.hp + life * upgrades.hp
-  hero.speed *= 1 + movement * upgrades.move
-  hero.turn *= 1 + turn * upgrades.turn
-  perk.hit = 1 + hit * upgrades.hit
+  upgradeHero(s, hero)
   foe.hp = foe.max = Math.round(foe.hp * rival.rivalHealth) + rival.extraHp
   return prepareTurn(setupGround(g))
 }

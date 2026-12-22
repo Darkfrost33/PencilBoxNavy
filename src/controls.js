@@ -212,7 +212,8 @@ export class Controls {
     const tip = this.ui.dragCost
     const desc =
       mode === 'move'
-        ? inSupply(g, action.pose)
+        ? g.recon ? t('world.commitMove')
+        : inSupply(g, action.pose)
           ? t('drag.preview', { item: g.supply.label })
           : Math.hypot(action.pose.x - g.start.x, action.pose.z - g.start.z) >= 2 && g.cpu
             ? t('drag.evade')
@@ -272,7 +273,9 @@ export class Controls {
       this.feedback(t('drag.cancel', { issue: a.issue }), 0.9)
     } else if (a.cost > 1e-6 && accept(g, a)) {
       if (a.sprint) this.feedback(t('hud.sprint'), 1.4)
-      this.history.push(a.from)
+      // Exploring new water is irreversible. Keep ruler and aim undo available.
+      if (g.recon && a.mode === 'move') this.history.length = 0
+      else this.history.push(a.from)
       this.replicate?.(a)
       if (a.mode !== 'aim') this.board.travel(a)
       audio.play(a.mode === 'move' ? 'sail' : a.mode === 'ruler' ? 'click' : 'turn')
