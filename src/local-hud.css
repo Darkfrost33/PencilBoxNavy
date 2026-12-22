@@ -1,0 +1,165 @@
+/* The local room can assign any seat to any of the palette entries. */
+#game.localMatch #labels .label {
+  width: clamp(146px, 13.5vw, 186px);
+  grid-template-columns: clamp(34px, 3.45vw, 46px) minmax(0, 1fr);
+  gap: 2px 6px;
+  padding: 4px 8px 5px 4px;
+  border: 2px solid var(--team);
+  left: var(--plate-x) !important;
+  top: var(--plate-y) !important;
+}
+#game.localMatch #labels .label.current {
+  outline: 3px solid #ffe465;
+  z-index: 1;
+}
+#game.localMatch #labels .label:not(.west, .east):after {
+  left: calc(var(--tip-x) - 9px);
+}
+#game.localMatch #labels .label:after {
+  display: block;
+}
+#game.localMatch #labels .label.below:after {
+  bottom: calc(100% + var(--rack-height) + 2px);
+}
+#game.localMatch #labels .condition {
+  max-width: 100%;
+  top: auto;
+  flex-wrap: wrap;
+  bottom: 100%;
+}
+#game.localMatch #labels .condition:empty {
+  display: none;
+}
+#game.localMatch #labels .nameplate {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1px 4px;
+  font-size: clamp(12px, 1.16vw, 15px);
+  line-height: 1.12;
+}
+#game.localMatch #labels .nameplate span {
+  grid-column: 1 / 3;
+  font-size: inherit;
+}
+#game.localMatch #labels .nameplate b {
+  font-size: 1em;
+}
+#game.localMatch #labels .nameplate small {
+  font-size: .79em;
+}
+#game.localMatch #labels .nameplate em {
+  grid-area: 2 / 1;
+  justify-self: start;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-size: .83em;
+  background: var(--team);
+  color: white;
+}
+#game.localMatch #labels .label.cpu .nameplate em {
+  background: #ebe2cc;
+  color: #41495d;
+}
+#game.localMatch #labels .label .hp {
+  margin: 0 0 2px;
+  height: clamp(8px, .76vw, 11px);
+}
+#game.localMatch #labels .label .hp div {
+  background: linear-gradient(var(--trim), var(--team));
+}
+#game.localMatch #turnText {
+  max-width: min(78vw, 480px);
+  text-align: center;
+  white-space: normal;
+  letter-spacing: normal;
+  padding-inline: 12px;
+}
+#game.localMatch #fire.spectating {
+  background: linear-gradient(#346996, #24486a);
+  box-shadow: inset 0 2px #6eaacb, inset 0 -4px #122e4b, 0 3px var(--ink);
+  text-shadow: 0 1px #122e4b;
+  filter: none;
+}
+#game.localMatch #fire.spectating :is(i, kbd) {
+  display: none;
+}
+#game.localMatch #traits .identity small {
+  display: block;
+  padding-right: 22px;
+}
+#game.localMatch #traits .identity .face {
+  flex: none;
+}
+#game.localMatch #traits footer {
+  gap: clamp(6px, 2vw, 10px);
+}
+#game.localMatch #traits footer button {
+  flex-direction: column;
+  border-color: var(--ink);
+}
+#game.localMatch #traits footer .face {
+  width: min(11vw, 2.55em);
+}
+#game.localMatch #traits footer span {
+  width: 100%;
+  padding-block: 2px;
+  color: white;
+  font-size: clamp(10px, 2.6vw, 12px);
+  white-space: nowrap;
+}
+@media (max-width: 1050px), (max-height: 560px) {
+  #game.localMatch #labels .nameplate small {
+    display: none;
+  }
+}
+@media (max-width: 690px), (max-height: 500px) {
+  #game.localMatch #labels .label {
+    width: 126px;
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 1px 5px;
+    padding: 3px 5px 4px 3px;
+  }
+  #game.localMatch #labels .nameplate {
+    font-size: 11px;
+  }
+  #game.localMatch #labels .nameplate em {
+    font-size: 10px;
+  }
+  #game.localMatch .logo {
+    display: none;
+  }
+  #game.localMatch nav {
+    margin-left: auto;
+  }
+  #game.localMatch .turn {
+    left: 12px;
+    top: 0;
+    transform: scale(.78);
+    transform-origin: top left;
+  }
+  #game.localMatch #turnText {
+    max-width: calc((100vw - 157px) / .78);
+  }
+}
+@media (max-width: 380px) and (max-height: 680px) {
+  #game.localMatch #labels .condition span {
+    padding: .08em .24em;
+    border-width: 1px;
+    line-height: 1.08;
+  }
+}
+@media (max-width: 350px) {
+  #game.localMatch #labels .label {
+    width: 112px;
+    grid-template-columns: 24px minmax(0, 1fr);
+    padding: 2px 4px 3px 2px;
+    gap: 0 4px;
+  }
+  #game.localMatch #labels .nameplate {
+    font-size: 10px;
+  }
+  #game.localMatch #labels .label .hp {
+    margin: 1px 0 0;
+    height: 7px;
+  }
+}

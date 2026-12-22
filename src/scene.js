@@ -325,7 +325,7 @@ function supplies(scene) {
     shell.material = lid.material = cross.visible ? red : blue
   }
 }
-function boat(parent, b) {
+function boat(parent, b, teamPaint = false) {
   const base = group(parent),
     mount = group(base),
     g = group(mount)
@@ -336,17 +336,20 @@ function boat(parent, b) {
   if (!twin) g.rotation.y = (lidSide(b) * Math.PI) / 2
   const slot = b.teamSlot ?? side
   const palette = palettes[slot] ?? palettes[0]
+  // In a custom room, keep the pilot's illustration and hardware but repaint
+  // the entire case, including the lining visible from the overhead camera.
+  const finish = teamPaint ? palette : theme
   const team = palette.base
-  const color = theme?.base ?? (heavy ? 0xef8523 : light ? 0x148f77 : twin ? 0x784591 : team)
+  const color = finish?.base ?? (heavy ? 0xef8523 : light ? 0x148f77 : twin ? 0x784591 : team)
   const dark =
-    theme?.shade ??
+    finish?.shade ??
     (heavy ? 0x603127 : light ? 0x095959 : twin ? 0x482159 : palette.shade)
   const bright =
-    theme?.trim ??
+    finish?.trim ??
     (heavy ? 0xffc434 : light ? 0x61cdbc : twin ? 0xad73c5 : palette.trim)
   const enamel = mat('enamel' + color, color, { roughness: 0.32, metalness: 0.09 })
   const lining =
-    theme?.inside ??
+    finish?.inside ??
     (heavy ? 0xffdf93 : light ? 0xa6ead2 : twin ? 0xd1bce6 : palette.inside)
   const artMat = theme
     ? tex('edition' + b.skin + '/' + twin, () => art.editionPrint(b.skin, theme, twin), { roughness: 0.64 })
@@ -364,7 +367,7 @@ function boat(parent, b) {
     shell(p, width - 0.04, d - 0.04, r, 0, 0.02, 0.134, enamel)
     flat(p, width - 0.19, d - 0.19, lining, 0, 0.18, 0, Math.max(0.035, r - 0.095))
     shell(p, width, d, r, 0.113, 0.105, h - 0.122, enamel)
-    shell(p, width + 0.018, d + 0.018, r + 0.009, 0.073, h - 0.008, 0.04, silver)
+    shell(p, width + 0.018, d + 0.018, r + 0.009, 0.073, h - 0.008, 0.04, teamPaint ? bright : silver)
     shell(p, width + 0.015, d + 0.015, r + 0.008, 0.048, h * 0.39, 0.055, team)
     shell(p, width + 0.012, d + 0.012, r + 0.006, 0.053, 0.105, 0.056, dark)
     shell(p, width - 0.212, d - 0.212, Math.max(0.055, r - 0.104), 0.037, 0.19, h - 0.225, bright)
@@ -416,7 +419,7 @@ function boat(parent, b) {
     const cover = group(hinge, 0, 0, d * 0.5)
     shell(cover, w, d, radius, 0, -0.119, 0.125, enamel)
     shell(cover, w, d, radius, 0.065, 0, 0.106, enamel)
-    shell(cover, w, d, radius, 0.05, 0.104, 0.026, silver)
+    shell(cover, w, d, radius, 0.05, 0.104, 0.026, teamPaint ? bright : silver)
     flat(cover, w - 0.16, d - 0.16, artMat, 0, 0.026, 0, Math.max(0.06, radius - 0.08)).rotation.z = Math.PI
     contact(g, 0, d * 0.5 + lidDepth(b) * 0.5, w, lidDepth(b), 0.013, 0.22)
     for (let k of [-1, 1]) {
@@ -841,7 +844,7 @@ export class Board {
     this.imagine.reset()
     while (this.status.length < g.boats.length) this.status.push(effectsForBoat(this.scene))
     this.models = g.boats.map((b) => {
-      const m = boat(this.objects, b)
+      const m = boat(this.objects, b, g.local)
       m.ink = inkLayer(m)
       return { ...m, ghost: previewGhost(this.objects, b), ...marker(m.base, b) }
     })
@@ -889,7 +892,7 @@ export class Board {
       if (obj.userData.gun !== undefined) return { point: hit.point, gun: obj.userData.gun }
     return { point: hit.point }
   }
-  preview(spec, side, ammo = 0, skin = -1) {
+  preview(spec, side, ammo = 0, skin = -1, teamPaint = false) {
     if (!this.previewRenderer) {
       this.previewRenderer = new T.WebGLRenderer({ antialias: false, alpha: true })
       this.previewSketch = new Sketch(this.previewRenderer)
@@ -911,7 +914,7 @@ export class Board {
       const mid = lidSide({ side }) * lidDepth(spec) * 0.5
       camera.position.set(mid + (side ? -13 : 13), 15, side ? -5 : 5)
       camera.lookAt(mid, 0.63, -0.48)
-      boat(scene, { ...spec, side, skin, loads: spec.guns.map(() => ammo) })
+      boat(scene, { ...spec, side, skin, loads: spec.guns.map(() => ammo) }, teamPaint)
     } else {
       const model = rubber(scene, ammo)
       model.rotation.y = -0.41
@@ -1101,7 +1104,7 @@ export class Board {
       )
       m.ink.update(b.ink, dt, this.reduced, time)
 
-      m.base.visible = !this.imagine(b, this.voyage, flight, time, this.reduced) && shown(i)
+      m.base.visible = !this.imagine(b, this.voyage, flight, time, this.reduced, g.local) && shown(i)
       m.clay(b, this.voyage, time, this.reduced)
       m.ghost(scoped ? null : this.ghost)
       m.base.position.set(b.x, b.y, b.z)
@@ -1201,6 +1204,13 @@ export class Board {
     this.sketch.render(this.scene, cam, arena ? (scoped ? 100 : dist) : 0)
     return bounds.map((points, i) => {
       const ps = points.map((p) => this.screen(p))
+      // Keep labels clear of the playable end of each ruler and aim arrows.
+      if (g.local) this.models[i].rulers.forEach(({ r, fulcrum }, j) => {
+        if (!fulcrum.visible) return
+        const tip = -lever(g.boats[i], j).length / 2 - (i === g.turn && g.gun === j ? 1.3 : 0)
+        for (const x of [-RW / 2, RW / 2])
+          ps.push(this.screen(new T.Vector3(x, 0, tip).applyMatrix4(r.matrixWorld)))
+      })
       return {
         x: this.screen(mid[i]).x,
         leftEdge: Math.min(...ps.map((p) => p.x)),

@@ -1,4 +1,5 @@
 import { seatLabel } from './formations.js'
+import palettes from '../data/palettes.json' with { type: 'json' }
 import { t } from './i18n.js'
 import { mapFor, wind } from './grounds.js'
 import { AMMO, springStep, shieldGain } from './roster.js'
@@ -6,9 +7,19 @@ import { preview } from './menus.js'
 import { boatVisible } from './effects.js'
 import { ready } from './training.js'
 import {
-  active, combat, isCPU, seatNames, seatColors, lever, velocity, RAD,
+  active, combat, isCPU, isLocalPlayer, seatNames, seatColors, lever, velocity, RAD,
   distance, rangeClass, repairAmount, clamp,
 } from './game.js'
+
+const player = (b) => t('local.player', { number: b.side + 1 })
+const controller = (b) => t(b.controller === 'cpu' ? 'local.cpu' : 'local.human')
+export const seatCaption = (g, b) =>
+  g.local ? [seatLabel(b), player(b), controller(b)].join(' · ') : seatLabel(b)
+
+export function spectating(g, duel) {
+  if (g.local) return !g.boats.some((b) => isLocalPlayer(g, b) && b.hp > 0)
+  return duel ? !g.boats[duel.side].hp : g.cpu && !g.boats[0].hp
+}
 
 export function renderGear(g, board, ids, remote) {
   const b = active(g),
@@ -40,7 +51,7 @@ export function renderGear(g, board, ids, remote) {
 export function renderHud(g, ids, labels, { board, duel, remote, stage, testing, healthTween, flight, skillPop }) {
   const { fire } = ids
   const b = active(g),
-    side = g.phase === 'over' ? seatNames[b.teamSlot] : seatLabel(b),
+    side = g.phase === 'over' ? seatNames[b.teamSlot] : seatCaption(g, b),
     robot = isCPU(g) || remote
   document.documentElement.style.setProperty('--team', seatColors[b.teamSlot])
   ids.round.textContent = String(g.round).padStart(2, '0')
@@ -90,27 +101,45 @@ export function renderHud(g, ids, labels, { board, duel, remote, stage, testing,
           ? t('hud.charge')
           : t('hud.firingNow')
   if (!ready(g)) fire.querySelector('strong').textContent = t('hud.leaveDock')
-  if ((duel && !g.boats[duel.side].hp) || (g.cpu && !g.boats[0].hp)) fire.querySelector('strong').textContent = t('hud.spectate')
+  const watching = spectating(g, duel)
+  fire.classList.toggle('spectating', !!g.local && watching)
+  if (watching) fire.querySelector('strong').textContent = t(g.local ? 'local.spectate' : 'hud.spectate')
   renderGear(g, board, ids, remote)
   updateRange(g, fire)
+  fire.ariaLabel = t('hud.fireKey')
+  if (g.local && robot) fire.ariaLabel = fire.title = fire.querySelector('strong').textContent
   for (let i = 0; i < g.boats.length; i++) {
     const o = labels[i],
       a = g.boats[i]
     if (a.sprinted && !o.dataset.sprinted) skillPop(i, t('hud.sprint'), 'heal')
     o.dataset.sprinted = a.sprinted ? 'yes' : ''
     o.hidden = !boatVisible(a, g.phase === 'flight' ? flight : null)
-    o.classList.toggle('mine', duel?.side === i || (!!a.member && g.cpu && i === 0))
-    o.querySelector('span').textContent =
-      g.boats.length > 2
-        ? (duel?.side === i ? t('hud.me') : seatLabel(a)) + (a.disabled.length ? '·' + t('hud.single') : '')
-        : a.disabled.length
-          ? t('hud.twin')
-          : a.name
+    const name = o.querySelector('.nameplate')
+    if (g.local) {
+      o.classList.toggle('current', i === g.turn && g.phase !== 'over')
+      o.classList.toggle('cpu', a.controller === 'cpu')
+      o.style.setProperty('--trim', palettes[a.teamSlot].trim)
+      const badge = name.querySelector('em') ?? name.appendChild(document.createElement('em'))
+      badge.textContent = controller(a)
+      name.querySelector('span').textContent = seatLabel(a) + ' · ' + player(a)
+      const btn = o.querySelector('.pilot')
+      btn.title = btn.ariaLabel = t('hud.pilot', { side: seatCaption(g, a), pilot: a.perk.name })
+    } else {
+      name.querySelector('em')?.remove()
+      o.classList.toggle('mine', duel?.side === i || (!!a.member && g.cpu && i === 0))
+      name.querySelector('span').textContent =
+        g.boats.length > 2
+          ? (duel?.side === i ? t('hud.me') : seatLabel(a)) + (a.disabled.length ? '·' + t('hud.single') : '')
+          : a.disabled.length
+            ? t('hud.twin')
+            : a.name
+    }
     o.querySelector('b').innerHTML = a.hp + '<small> /' + a.max + '</small>'
     o.querySelector('.hp div').style.width = (a.hp / a.max) * 100 + '%'
     if (healthTween?.index !== i) o.querySelector('.hp em').style.width = (a.hp / a.max) * 100 + '%'
 
     o.title = [
+      g.local ? seatCaption(g, a) : '',
       a.boss?.desc,
       a.name,
       a.shield ? t('hud.shields', { count: a.shield }) : '',
@@ -159,6 +188,7 @@ export function statusPlate(g, i, o, pickup) {
   function tag(cls, text) {
     states.push('<span class="' + cls + '">' + text + '</span>')
   }
+  if (g.local && b.disabled.length) tag('lock', t('hud.single'))
   if (b.shield) tag('guard', t('hud.shields', { count: b.shield }))
   if (preview === 'shield') tag('trial', t('hud.shieldPreview', { count: shieldGain(b) }))
   if (heal) tag('mend', t('hud.repairPreview', { amount: heal }))
@@ -174,7 +204,7 @@ export function statusPlate(g, i, o, pickup) {
   const rack = o.querySelector('.condition')
   rack.innerHTML = states.join('')
   o.setAttribute('aria-label', t('hud.health', {
-    side: seatLabel(b), boat: b.name, hp: b.hp, max: b.max, status: rack.innerText,
+    side: seatCaption(g, b), boat: b.name, hp: b.hp, max: b.max, status: rack.innerText,
   }))
 }
 
@@ -182,7 +212,92 @@ function updateRange(g, fire) {
   fire.title = g.boats.length > 2 ? t('hud.freeRange') : t('hud.' + rangeClass(distance(g)))
 }
 
+// Custom formations can have up to five boats along one flank. Reserve space
+// for each visible tray and status stack, including those still to be placed.
+export function localLayout(plates, panels, w, h, turn) {
+  const placed = [], result = []
+  const visible = plates.filter(Boolean)
+  const boats = visible.map(({ leftEdge: left, rightEdge: right, y: top, bottom }) => ({ left, right, top, bottom }))
+  const gap = w < 350 ? 5 : 9
+  function overlap(a, b) {
+    const dx = Math.min(a.right, b.right) - Math.max(a.left, b.left) + gap
+    const dy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) + gap
+    return dx > 0 && dy > 0 ? dx * dy : 0
+  }
+  // The active seat gets first choice. Use the closest clear edge of the
+  // tray, then search along obstacle edges for crowded or narrow screens.
+  visible.sort((a, b) => Number(b.i === turn) - Number(a.i === turn) || b.height - a.height)
+  for (const a of visible) {
+    const { x, width, height } = a
+    const cx = x - width / 2, cy = (a.y + a.bottom - height) / 2
+    let best, cost = Infinity, blocked = true
+    function candidate(l, t) {
+      const left = Math.round(clamp(l, 6, w - width - 6))
+      const top = Math.round(clamp(t, 6, h - height - 6))
+      const r = { left, top, right: left + width, bottom: top + height }
+      const flank = visible.length > 2 && w > h && (x < w / 2 ? r.right < a.leftEdge : r.left > a.rightEdge)
+      const penalty = boats.reduce((n, b) => n + overlap(r, b), 0) * 10
+        + panels.reduce((n, b) => n + overlap(r, b), 0) * 100
+        + placed.reduce((n, b) => n + overlap(r, b), 0) * 1000
+      const score = Math.hypot((left - cx) * (flank ? 0.32 : 1), top - cy) + penalty
+      if (score < cost) {
+        best = r
+        cost = score
+        blocked = penalty > 0
+      }
+    }
+    candidate(cx, a.y - height - 15)
+    candidate(cx, a.bottom + 15)
+    candidate(a.leftEdge - width - 15, cy)
+    candidate(a.rightEdge + 15, cy)
+    if (blocked) {
+      const xs = [cx, 6, w - width - 6], ys = [cy, 6, h - height - 6]
+      for (const b of [...boats, ...panels, ...placed]) {
+        xs.push(b.left - width - gap - 1, b.right + gap + 1)
+        ys.push(b.top - height - gap - 1, b.bottom + gap + 1)
+      }
+      for (const x of xs) for (const y of ys) candidate(x, y)
+    }
+    placed.push(best)
+    result[a.i] = best
+  }
+  return result
+}
+
+function positionLocal(g, board, ids, labels, anchors) {
+  const w = innerWidth, h = innerHeight
+  const panels = [
+    ids.game.querySelector('.logo'), ids.pause.parentElement, ids.turnText.parentElement,
+    ids.fire.closest('.dock'), ids.view, ids.rangeTools, ids.power, ids.supply,
+  ]
+    .map((o) => o.getBoundingClientRect()).filter((r) => r.width && r.height)
+  const plates = anchors.map((a, i) => {
+    const o = labels[i]
+    if (o.hidden || (board.zoom > 0.05 && g.turn === i) || a.x < 0 || a.x > w || a.bottom < 0 || a.y > h)
+      return null
+    const rack = o.querySelector('.condition').offsetHeight
+    return { ...a, i, width: o.offsetWidth, height: o.offsetHeight + rack, rack }
+  })
+  const points = localLayout(plates, panels, w, h, g.turn)
+  for (const [i, a] of plates.entries()) {
+    const o = labels[i]
+    o.style.opacity = a ? '1' : '0'
+    o.style.visibility = a ? 'visible' : 'hidden'
+    if (!a) continue
+    const { left, right, top, bottom } = points[i]
+    o.style.setProperty('--plate-x', (left + right) / 2 + 'px')
+    o.style.setProperty('--plate-y', bottom + 'px')
+    const west = right < a.leftEdge, east = left > a.rightEdge
+    o.classList.toggle('west', west)
+    o.classList.toggle('east', east)
+    o.classList.toggle('below', !west && !east && top >= a.bottom)
+    o.style.setProperty('--rack-height', a.rack + 'px')
+    o.style.setProperty('--tip-x', clamp(a.x - left, 12, a.width - 12) + 'px')
+  }
+}
+
 export function positionLabels(g, board, ids, labels, anchors) {
+  if (g.local) return positionLocal(g, board, ids, labels, anchors)
   const w = innerWidth,
     h = innerHeight,
     small = w < 690,

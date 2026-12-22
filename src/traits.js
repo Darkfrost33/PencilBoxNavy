@@ -1,6 +1,7 @@
 import { editions } from './editions.js'
 import { portrait, AMMO } from './roster.js'
-import { seatLabel, seatColors } from './formations.js'
+import { seatColors } from './formations.js'
+import { seatCaption } from './hud.js'
 import { t } from './i18n.js'
 import combat from '../data/combat.json' with { type: 'json' }
 
@@ -46,25 +47,18 @@ export function traitBook(dialog) {
     dialog.style.setProperty('--inkTeam', seatColors[b.teamSlot])
     dialog.innerHTML = `<article>
    <button class="closeCard" aria-label="${t('trait.close')}">×</button>
-   <div class="identity">${portrait(b.pilot)}<div><small>${seatLabel(b)}　/　${perk.role}</small><h2 id="traitName">${perk.name}</h2><span>${editions[b.skin]?.name || b.name} · ${AMMO[b.loads[0]].name}</span></div></div>
+   <div class="identity">${portrait(b.pilot)}<div><small>${seatCaption(g, b)}　/　${perk.role}</small><h2 id="traitName">${perk.name}</h2><span>${editions[b.skin]?.name || b.name} · ${AMMO[b.loads[0]].name}</span></div></div>
    <section><div><b>★ ${perk.trait || t('trait.empty')}</b><em>${readiness(b, g.turn === selected) || ''}</em></div>
    <p>${perk.desc || t('trait.earn')}</p></section>
    ${boss ? `<section class="cheat"><div><b>${t('trait.exclusive', { name: boss.name })}</b><em>${b.bossUsed ? t('trait.used') : boss.secondShot ? (b.disabled.length ? t('trait.interrupted') : t('trait.second')) : t('trait.boss')}</em></div><p>${boss.desc}</p></section>` : ''}
    ${text ? '<div class="currentStatus">' + text + '</div>' : ''}
    <footer>${g.boats
      .filter((o) => o.hp > 0)
-     .map(
-       (o) =>
-         '<button data-view="' +
-         o.side +
-         '" aria-pressed="' +
-         (o.side === selected) +
-         '" aria-label="' +
-         t('trait.view', { name: o.perk.name }) +
-         '">' +
-         portrait(o.pilot) +
-         '</button>',
-     )
+     .map((o) => {
+       const name = g.local ? seatCaption(g, o) + ' · ' + o.perk.name : o.perk.name
+       const badge = g.local ? `<span style="background:${seatColors[o.teamSlot]}">${t('local.player', { number: o.side + 1 })}</span>` : ''
+       return `<button data-view="${o.side}" aria-pressed="${o.side === selected}" aria-label="${t('trait.view', { name })}">${portrait(o.pilot)}${badge}</button>`
+     })
      .join('')}</footer>
    </article>`
     dialog.querySelector('.closeCard').onclick = close

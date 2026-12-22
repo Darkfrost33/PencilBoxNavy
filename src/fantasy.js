@@ -46,7 +46,7 @@ function plate(points, thickness) {
   return geo
 }
 // A short, broad, toy harbour tug, bow along local -Z like the launcher.
-function tug(parent, side, { box, rod, mesh }, team, deep) {
+function tug(parent, banner, { box, rod, mesh }, team, deep) {
   const boat = layer(parent)
   const outline = [
     [0, -2.67],
@@ -102,7 +102,7 @@ function tug(parent, side, { box, rod, mesh }, team, deep) {
     ],
     0.01,
   )
-  const flag = mesh(boat, pennant, side ? 0xffcc33 : 0xe93429, 0, 2.8, -0.28)
+  const flag = mesh(boat, pennant, banner, 0, 2.8, -0.28)
   flag.rotation.set(0, -1.57, 0)
   flag.rotateX(-Math.PI / 2)
   rod(boat, 0.402, 0.47, 0.23, deep, 0, 0.93, -1.38)
@@ -116,8 +116,8 @@ function tug(parent, side, { box, rod, mesh }, team, deep) {
 }
 // One fleet per team. Hull proportions, mast, deck and guns remain recognisable
 // from the overhead camera as well as the lower, oblique view.
-function vessel(parent, side, type, tools, paint, navy) {
-  if (type === 0) return tug(parent, side, tools, paint, navy)
+function vessel(parent, banner, type, tools, paint, navy) {
+  if (type === 0) return tug(parent, banner, tools, paint, navy)
   const { box, rod, mesh } = tools,
     boat = layer(parent),
     steam = layer(boat)
@@ -185,7 +185,7 @@ function vessel(parent, side, type, tools, paint, navy) {
         ],
         0.01,
       ),
-      0xffc33a,
+      banner,
       0,
       y + 0.42,
       z,
@@ -297,7 +297,7 @@ function water(parent) {
 // These actors are allocated once. They never participate in a collision.
 export function imagination(scene, tools) {
   const ships = []
-  function makeShip(side) {
+  function makeShip() {
     const group = layer(scene),
       waves = water(group)
     const models = []
@@ -309,22 +309,24 @@ export function imagination(scene, tools) {
       veil,
       base: new T.MeshStandardMaterial(),
       shade: new T.MeshStandardMaterial(),
+      banner: new T.MeshStandardMaterial(),
     }
   }
   draw.reset = () => ships.forEach((s) => (s.group.visible = false))
   return draw
-  function draw(b, voyage, f, time, reduced) {
+  function draw(b, voyage, f, time, reduced, teamPaint = false) {
     if (ships[b.side]) ships[b.side].group.visible = false
     if (reduced) return false
     const sail = voyage?.side === b.side && voyage.mode === 'move'
     const sinking = f?.sunk?.includes(b.side)
     if (!sail && !sinking) return false
-    const { group, models, waves, veil, base, shade } = (ships[b.side] ??= makeShip(b.side))
-    const theme = editions[b.skin]
+    const { group, models, waves, veil, base, shade, banner } = (ships[b.side] ??= makeShip())
+    const theme = teamPaint ? null : editions[b.skin]
     const palette = palettes[b.teamSlot ?? b.side] ?? palettes[0]
     base.color.set(theme?.base ?? palette.ship)
     shade.color.set(theme?.shade ?? palette.keel)
-    const { boat, steam, turrets } = (models[b.art] ??= vessel(group, b.side, b.art, tools, base, shade))
+    banner.color.set(teamPaint ? palette.trim : b.art ? 0xffc33a : b.side ? 0xffcc33 : 0xe93429)
+    const { boat, steam, turrets } = (models[b.art] ??= vessel(group, banner, b.art, tools, base, shade))
     turrets.forEach((mesh, j) => (mesh.visible = !b.disabled.includes(j)))
     const u = sail ? voyage.age / voyage.duration : f.sinkAge / 1.84
     const e = sail ? smooth(u / 0.13) * smooth((1 - u) / 0.13) : smooth(u / 0.12) * smooth((1 - u) / 0.24)
