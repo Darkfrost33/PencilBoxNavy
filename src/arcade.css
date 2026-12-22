@@ -899,6 +899,205 @@ svg.miniMap.ocean {
   font-size: 1em;
   width: 12em;
 }
+/* Both albums are reachable after the Recess Cup. */
+.albumActions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 1em;
+  gap: 1em;
+}
+#panel.graduation .albumActions button {
+  margin: 0;
+}
+#switchChapter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.48em;
+  padding: 0.42em 1em;
+  background: #ffcf52;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  box-shadow: 0 0.15em var(--ink);
+  white-space: normal;
+}
+#switchChapter:disabled {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  font-size: 0.81em;
+  color: #795336;
+}
+#switchChapter svg {
+  width: 1.25em;
+  height: 1.25em;
+}
+.international .route {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.62em;
+  margin: 1em 0;
+  padding-bottom: 1em;
+}
+.international .route button {
+  display: flex;
+  align-items: center;
+  gap: 0.36em;
+  background: #ffefca;
+}
+.international .route button[aria-pressed='true'] {
+  background: #ffcc52;
+}
+.international .route .face {
+  width: 49%;
+}
+.international .route span {
+  font-size: 0.74em;
+  line-height: 1.1;
+  margin: 0 auto;
+  padding-right: 0.4em;
+  white-space: normal;
+}
+.international .matchCard .clubPerson em {
+  display: inline-block;
+  font-size: 0.76em;
+  margin-left: 0.35em;
+}
+.international .matchCard .clubPerson small {
+  font-size: 0.83em;
+}
+.international #inspectKit {
+  position: relative;
+  margin-left: auto;
+  width: 33%;
+  aspect-ratio: 460 / 312;
+}
+#inspectKit i {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  background: var(--ink);
+  color: var(--gold);
+  padding: 2px 5px;
+  font: italic 900 12px Arial;
+}
+.international .rivalKit {
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 0.22em 0.14em #5a2a2147);
+}
+.international .tactic .miniMap {
+  width: 48%;
+}
+#panel.champion {
+  width: min(790px, 100%);
+  background: repeating-linear-gradient(transparent 0 29px, #5289b425 29px 30px), #fff7dc;
+}
+.signatures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1em;
+  padding: 1em 0;
+  border-block: 2px dashed #be9056;
+}
+.signatures figure {
+  display: grid;
+  justify-items: center;
+  gap: 0.43em;
+  padding: 0.35em;
+  margin: 0;
+  background: #fffef5;
+  box-shadow: 0 0.2em 0.4em #58291142;
+  rotate: -3deg;
+}
+.signatures figure:nth-child(even) {
+  rotate: 3deg;
+}
+.signatures .face {
+  width: min(100%, 17vh);
+  border: 2px solid var(--ink);
+}
+.signatures .captain {
+  background: #ffcf52;
+}
+.signatures small {
+  display: block;
+  color: #76502b;
+}
+.champion p {
+  margin: 0.9em auto;
+  width: min(100%, 32em);
+  line-height: 1.5;
+}
+@media (max-width: 1090px) {
+  .international .route span {
+    font-size: 0.7em;
+  }
+}
+@media (max-width: 890px) {
+  .international .route button {
+    justify-content: center;
+    background: none;
+    max-width: 5em;
+    width: 100%;
+    justify-self: center;
+  }
+  .international .route .face {
+    width: 100%;
+  }
+  .international .route span {
+    display: none;
+  }
+}
+@media (max-width: 690px) {
+  .clubHeading {
+    flex-wrap: wrap;
+  }
+  #panel.club .clubHeading h2 {
+    gap: 0.36em;
+    letter-spacing: 0;
+    font-size: 1.18em;
+  }
+  #switchChapter {
+    order: 1;
+    margin-inline: auto;
+  }
+  .clubFoot button,
+  #panel.graduation .albumActions button {
+    white-space: normal;
+  }
+  .clubHeading > span {
+    white-space: nowrap;
+  }
+  .clubFoot {
+    z-index: 1;
+  }
+  .international .route {
+    gap: 0.36em;
+  }
+  .international .matchCard {
+    grid-row: 1;
+  }
+  .international .matchCard .clubPerson {
+    gap: 0.46em;
+  }
+  .international .matchCard .clubPerson b {
+    font-size: 1.18em;
+  }
+  .international .rivalTrait b {
+    max-width: 40%;
+  }
+  .signatures {
+    gap: 0.45em;
+  }
+  .signatures figcaption {
+    font-size: 0.84em;
+  }
+  .albumActions {
+    gap: 0.46em;
+  }
+}
 
 /* Physical spacers. Keep the control next to the trigger at every resolution. */
 #controls {

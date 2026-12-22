@@ -9,7 +9,7 @@ app.startError,启动失败，请检查 WebView2 运行时。也可直接打开�
 audio.cue,开场音效,Opening cue
 audio.music,课间小调,Recess tune
 home.menu,开始菜单,Main menu
-home.ribbon,四年二班　·　课间十分钟,Class 4-2 · Recess
+home.ribbon,课间十分钟,Ten Minutes of Recess
 home.arcade,单人闯关,Campaign
 home.solo,人机对战,Play vs CPU
 home.duo,同屏双人,Local duel
@@ -372,6 +372,20 @@ skill.spring.name,弹簧实验,Spring Lab
 skill.spring.desc,长短尺交替开炮，每次增伤 {springPct}%，最多{springLimit}层,"Alternate short and long shots for +{springPct}% damage per stack, up to {springLimit}."
 skill.detention.name,没收直尺,Ruler Confiscation
 skill.detention.desc,直击后，封住对手下回合调尺,A direct hit locks the enemy ruler for their next turn.
+skill.inkStroke.name,浓墨重彩,Double Stroke
+skill.inkStroke.desc,第一击留下墨点，第二击引爆，额外造成 {paintDamage} 点伤害,Mark the target with ink. The next hit detonates it for {paintDamage} extra damage.
+skill.offbeat.name,切分步,Offbeat
+skill.offbeat.desc,每回合第一次移动满 {sprintCm} 厘米，退还本次消耗,Refund the cost of the first move of at least {sprintCm} cm each turn.
+skill.buoy.name,救生浮标,Lifebuoy
+skill.buoy.desc,首次无盾时打空，升起两面环绕盾,Miss while unshielded to raise two orbiting shields.
+skill.caliper.name,弹性量规,Spring Gauge
+skill.caliper.desc,长短尺交替发射，每次增伤 {springPct}%，最多 {springLimit} 层,Alternate long and short settings for +{springPct}% damage per stack up to {springLimit} stacks.
+skill.lure.name,跳冰拟饵,Skipping Lure
+skill.lure.desc,落在桌面的橡皮会弹起一次，接着向前飞,Shots that land on the desk skip forward once.
+skill.shortbread.name,茶歇时间,Tea Break
+skill.shortbread.desc,首次降至半血且未沉没，吃块短饼回复 {snackHeal} 点,Take a biscuit break to recover {snackHeal} HP at half health or less. Cannot revive.
+skill.slugger.name,再见全垒打,Walk-off Homer
+skill.slugger.desc,力度达到 {piercePct}% 时，强打的橡皮穿过掩体,Shots at {piercePct}% power or higher punch through cover.
 pilot.lin.name,林晓晴,Lin Xiaoqing
 pilot.lin.role,班长,Class Rep
 pilot.lin.loss,下次，我一定会算准的……,I’ll get my numbers right next time…
@@ -411,6 +425,42 @@ pilot.yan.loss,下课时间到！都给我坐好！,Break’s over! Back to your
 pilot.captain.name,小船长,Little Captain
 pilot.captain.role,挑战者,Challenger
 pilot.captain.loss,再试一次，我能行！,One more try. I can do this!
+country.CN,中国,China
+country.JP,日本,Japan
+country.BR,巴西,Brazil
+country.GR,希腊,Greece
+country.RU,俄罗斯,Russia
+country.FI,芬兰,Finland
+country.GB,英国,UK
+country.US,美国,USA
+pilot.rin.name,水野凛,Rin Mizuno
+pilot.rin.role,书道家,Calligrapher
+pilot.rin.gear,书道笔盒,Calligraphy case
+pilot.rin.loss,收笔真漂亮。能在我的练习纸上签个名吗？,What a finish. Will you sign my practice sheet?
+pilot.bia.name,比娅,Bia
+pilot.bia.role,口琴手,Harmonica player
+pilot.bia.gear,口琴盒,Harmonica case
+pilot.bia.loss,刚才那一炮，正好卡在我换气的时候！,You caught me right between breaths!
+pilot.nikos.name,尼科斯,Nikos
+pilot.nikos.role,领航员,Navigator
+pilot.nikos.gear,航海仪器匣,Navigation kit
+pilot.nikos.loss,我得把你那条弧线画到海图上。,That arc deserves a place on my chart.
+pilot.misha.name,米沙,Misha
+pilot.misha.role,机械师,Mechanic
+pilot.misha.gear,工程器械箱,Engineering kit
+pilot.misha.loss,分毫不差！把你的尺子借我量量？,Dead on! May I measure that ruler of yours?
+pilot.aino.name,艾诺,Aino
+pilot.aino.role,冰钓高手,Ice angler
+pilot.aino.gear,冰钓箱,Ice fishing box
+pilot.aino.loss,我盯着浮标呢，没想到先上钩的是我。,I was watching the float and you hooked me first!
+pilot.ravi.name,拉维,Ravi
+pilot.ravi.role,短饼师,Baker
+pilot.ravi.gear,短饼罐,Shortbread tin
+pilot.ravi.loss,最后一块给你。咱们边吃边复盘？,Last biscuit’s yours. Shall we go over that shot?
+pilot.hank.name,汉克,Hank
+pilot.hank.role,棒球老将,Baseball veteran
+pilot.hank.gear,旧工具箱,Old toolbox
+pilot.hank.loss,好球！我打了这么多年，还是头一回见这条球路。,What a pitch! In all my years I’ve never seen one like it.
 ammo.cube.name,方块橡皮,Cube
 ammo.cube.desc,标准射程，威力均衡,Balanced range and damage.
 ammo.brick.name,大力砖,Brick
@@ -443,6 +493,20 @@ stage.supply.hint,第 3 回合起，进补给圈再开炮领取,"From round 3, e
 stage.lob.hint,把支点滑向高抛，越过正中的书堆,Slide the pivot to High Arc to clear the books.
 stage.twinPeaks.name,双峰书湾,Twin Peaks
 stage.twinPeaks.hint,两堆书一高一低，也能借纸坡越过,Clear the two stacks of books with help from the paper ramp.
+stage.sumi.name,墨线回廊,Ink Alley
+stage.sumi.hint,凛用镇纸压出一线空白。沿着两摞书的空隙打过去。,Rin left a sliver of white on the page. Fire between the stacks.
+stage.samba.name,逆风切分,Offbeat Breeze
+stage.samba.hint,比娅跟着口琴踏拍。风向每轮反转，朝上风偏一点。,Bia keeps time on her harmonica. Aim into the wind as it reverses each round.
+stage.aegean.name,爱琴海航线,Aegean Passage
+stage.aegean.hint,尼科斯在海图另一端等你。推回尺子，用瞄准镜修正横风。,Nikos waits across the chart. Retract the ruler and use the scope to allow for drift.
+stage.viaduct.name,钢尺高架桥,Steel Viaduct
+stage.viaduct.hint,米沙的量规越弹越猛。借桥上的铅笔追击，别拖到满层。,Misha winds up with every switch. Hit the pencil on the bridge before he builds up power.
+stage.ice.name,冰湖浮标,Frozen Lake
+stage.ice.hint,艾诺会在岸边打水漂。把船靠近冰缝，逼她把短球打进水里。,Aino skips shots off the bank. Move near the gap so short shots fall through.
+stage.tea.name,茶歇时分,High Tea
+stage.tea.hint,拉维把茶点藏在纸丘后。趁他开罐前，登上高坡瞄准尺子。,Ravi keeps his tin behind a hill. Take the high ground and aim for his ruler.
+stage.ninth.name,九局下半,Bottom of the Ninth
+stage.ninth.hint,汉克的强打能穿墙。从本垒两侧绕开书墙，或垫高反击。,Hank can hit through the wall. Flank the books or lob a shot over them.
 boss.doubleCheck.name,二次验算,Double Check
 boss.doubleCheck.desc,每回合第二炮更准，伤害提高 {bonusPct}%。打掉一门炮可打断。,A more accurate second shot deals {bonusPct}% extra damage. Disable either gun to stop it.
 boss.spare.name,备用零件,Spare Parts
@@ -531,6 +595,19 @@ club.erase,确认清空进度,Erase progress?
 club.restart,重新闯关,Restart
 club.replay,重温本关,Replay
 club.start,开始挑战,Start
+international.title,国际赛,International Cup
+international.inspect,查看对手的三维装备,Inspect rival equipment in 3D
+international.drag,拖动旋转 · 上下改变视角,Drag to rotate and tilt
+international.rotate,旋转 45°,Rotate 45°
+international.reset,复位,Reset
+international.close,关闭装备,Close equipment
+international.unlock,国际赛已解锁,International Cup unlocked
+international.locked,打通课间挑战赛后解锁国际赛,Win the Recess Cup to unlock the International Cup
+international.stage,国际赛 · 第 {number} 关,Cup · Stage {number}
+international.won,国际赛冠军！,International champion!
+international.album,冠军纪念册,Victory album
+international.finale,七位对手在凛的练习纸上签了名。汉克递来一支笔。「还差一个，冠军！」,"All seven rivals signed Rin’s calligraphy sheet. Hank hands you a pen. “One more to go, champ!”"
+international.erase,确认清空两章进度,Erase both chapters?
 hull.star.name,飞星号,Shooting Star
 hull.star.type,标准型,Standard
 hull.star.desc,圆角铁盒，移动和转向都很灵活。,A rounded tin that moves and turns easily.

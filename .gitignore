@@ -12,6 +12,7 @@ desktop/bin/
 desktop/obj/
 /分享包/
 /宣传物料/
+/docs/art-direction/
 *.exe
 *.log
 /*.html

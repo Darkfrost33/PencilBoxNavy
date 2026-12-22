@@ -37,6 +37,7 @@ export function compileRoute(stages) {
       ...resolveSeat(stage),
       ...duel,
       map: indexById(MAPS, stage.map),
+      arena: stage.arena,
       challengers: challengers.map(resolveSeat),
       rivalHealth,
       extraHp,
@@ -55,7 +56,14 @@ export function compileRoute(stages) {
   })
 }
 export const ROUTE = compileRoute(campaign.stages)
-export const bosses = Object.fromEntries(ROUTE.flatMap((row, i) => row.boss ? [[i, row.boss]] : []))
+export const INTERNATIONAL = compileRoute(campaign.international.stages)
+export const STAGES = checkIds([...ROUTE, ...INTERNATIONAL], 'stage')
+export const bosses = Object.fromEntries(STAGES.flatMap((row, i) => row.boss ? [[i, row.boss]] : []))
+// Match requests use a single stage index. Save files and the two albums keep
+// chapter-local counts so that 12/12 still means a completed Recess Cup.
+export const totalCleared = (s) => s.cleared + (s.international ?? 0)
+export const stageNumber = (index) => index + 1 - (index >= ROUTE.length ? ROUTE.length : 0)
+const chapterId = (index) => index >= ROUTE.length ? campaign.international.id : campaign.id
 // Keep the original campaign's storage key. Another division must never overwrite it.
 export const campaignKey = (id) => id === 'recess' ? 'pencilbox.arcade.v1' : 'pencilbox.arcade.v1.' + id
 const key = campaignKey(campaign.id)
@@ -64,7 +72,11 @@ const starter = {
   ammo: indexById(AMMO, campaign.starter.ammo),
 }
 export function rookie() {
-  return { cleared: 0, levels: [0, 0, 0, 0], trait: -1, skin: null, ...starter }
+  return { cleared: 0, international: 0, levels: [0, 0, 0, 0], trait: -1, skin: null, ...starter }
+}
+// Used by the developer console and offline content validation only.
+export function previewSeason(stage) {
+  return { ...rookie(), cleared: Math.min(stage, ROUTE.length), international: Math.max(0, stage - ROUTE.length) }
 }
 // Preserve the original indices in saves even when the shelves are filtered.
 export function availableGear(cleared) {
@@ -76,14 +88,15 @@ export const prizeAt = (cleared) =>
     .filter((o) => o.unlockAfter === cleared)
     .map((o) => o.name)
     .join(t('season.separator'))
-export const unlocked = (s) => [...new Set(ROUTE.slice(0, s.cleared).map((x) => x.pilot))]
+export const unlocked = (s) => [...new Set(STAGES.slice(0, totalCleared(s)).map((x) => x.pilot))]
 export const unlockedSkins = (s) => [...new Set(unlocked(s).map(defaultSkin).filter((id) => id !== -1))]
-export const balance = (s) => s.cleared - s.levels.reduce((a, b) => a + b, 0)
+export const balance = (s) => totalCleared(s) - s.levels.reduce((a, b) => a + b, 0)
 export function validSeason(s) {
   const range = (n, max) => Number.isInteger(n) && n >= 0 && n <= max
   return (
     !!s &&
     range(s.cleared, ROUTE.length) &&
+    (s.international === undefined || range(s.international, s.cleared === ROUTE.length ? INTERNATIONAL.length : 0)) &&
     range(s.hull, FLEET.length - 1) &&
     range(s.ammo, AMMO.length - 1) &&
     Array.isArray(s.levels) &&
@@ -140,27 +153,31 @@ export function graduate(s, g) {
     g.turn !== 0 ||
     g.boats.some((b, i) => i > 0 && b.hp > 0) ||
     !g.boats[0].hp ||
-    g.stage !== s.cleared ||
-    g.campaignId !== campaign.id ||
-    g.stageId !== ROUTE[g.stage]?.id ||
-    g.stage >= ROUTE.length
+    g.stage !== totalCleared(s) ||
+    g.campaignId !== chapterId(g.stage) ||
+    g.stageId !== STAGES[g.stage]?.id ||
+    g.stage >= STAGES.length
   )
     return false
-  s.cleared++
+  if (g.stage >= ROUTE.length) s.international = (s.international ?? 0) + 1
+  else s.cleared++
   return true
 }
-export function schoolMatch(s, stage = s.cleared) {
-  if (typeof stage === 'string') stage = indexById(ROUTE, stage)
-  const rival = ROUTE[stage]
+export function schoolMatch(s, stage = totalCleared(s)) {
+  if (typeof stage === 'string') stage = indexById(STAGES, stage)
+  const rival = STAGES[stage]
   if (!rival) throw new Error('Unknown stage: ' + stage)
+  if (stage >= ROUTE.length && (s.cleared !== ROUTE.length || stage > totalCleared(s)))
+    throw new Error('Locked stage: ' + rival.id)
   const seats = [{ pilot: HERO, hull: s.hull, ammo: s.ammo }, rival, ...rival.challengers]
-  const g = createMatchFromSeats({ seats, map: rival.map })
-  g.campaignId = campaign.id
+  const g = createMatchFromSeats({ seats, map: rival.map, arena: rival.arena })
+  g.campaignId = chapterId(stage)
   g.stageId = rival.id
   g.stage = stage
   g.aimError = rival.aimError
-  if (rival.ground) g.ground = layout(rival.map, rival.ground)
+  if (rival.ground) g.ground = layout(rival.map, { ...g.ground, ...rival.ground })
   const [hero, foe] = g.boats
+  if (stage >= ROUTE.length) foe.name = t('pilot.' + foe.perk.id + '.gear')
   if (g.boats.length === 2 && rival.span != null) {
     Object.assign(hero, { x: -rival.span, z: rival.left, angle: rival.bearing * RAD })
     Object.assign(foe, { x: rival.span, z: rival.right, angle: rival.enemy * RAD })

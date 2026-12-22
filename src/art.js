@@ -1,4 +1,5 @@
 import { t } from './i18n.js'
+import { flyingStar } from './enamel.js'
 import * as T from 'three'
 export function random(seed = 1) {
   return () => {
@@ -148,6 +149,8 @@ export function wood() {
   })
 }
 export function lid(art, team, palette) {
+  if (art === 0 && team < 2)
+    return paint(1024, 480, (c) => flyingStar(c, team === 1, random(189 + team)))
   return paint(1024, 480, (c, w, h) => {
     const f = random(34),
       cream = '#fff2c5',
@@ -390,16 +393,12 @@ export function scaleArt() {
 }
 export function eraserArt() {
   return paint(256, 196, (c, w, h) => {
-    c.fillStyle = '#164d9e'
+    c.fillStyle = '#233e79'
     c.fillRect(0, 0, w, h)
-    c.fillStyle = '#e83a2d'
-    c.fillRect(0, 0, w, 49)
-    c.fillStyle = '#fff9e1'
-    c.fillRect(0, 50, w, 8)
-    c.font = '900 70px Arial'
-    c.fillText('2B', 29, 142)
-    star(c, 187, 113, 39, '#ffda46')
-    c.fillRect(0, 161, 256, 12)
+    c.fillStyle = '#d13626'
+    c.fillRect(0, 0, w, 80)
+    c.fillStyle = '#f7ead2'
+    c.fillRect(0, 80, w, 36)
     grain(c, w, h, 1200)
   })
 }
@@ -550,53 +549,7 @@ export function sketches() {
     true,
   )
 }
-export function sunlight() {
-  return paint(
-    1024,
-    768,
-    (c, w, h) => {
-      const f = random(739)
-      c.filter = 'blur(11px)'
-      const dark = '#342242'
-      // Soft shadows of the window frame and leaves outside the classroom.
-      c.globalAlpha = 0.33
-      for (const x of [-410, -52, 364, 820, 1100]) line(c, [x, -50, x + 488, 845], dark, x === 364 ? 49 : 90)
-      c.globalAlpha = 0.27
-      line(c, [-10, 285, 1120, -71], dark, 56)
-      c.globalAlpha = 0.17
-      line(c, [-10, 900, 1140, 535], dark, 66)
-      for (let i = 0; i < 65; i++) {
-        let x = f() * w,
-          y = f() * h
-        if (Math.hypot((x - 520) / 408, (y - 404) / 289) < 0.86) continue
-        for (let j = 0; j < 12; j++) {
-          c.globalAlpha = 0.11 + f() * 0.18
-          c.beginPath()
-          c.ellipse(x + (f() - 0.5) * 119, y + (f() - 0.5) * 88, f() * 32 + 8, 7 + f() * 10, f() * 6, 0, 6.3)
-          c.fillStyle = dark
-          c.fill()
-        }
-      }
-      // Fade out the light mask at the edges of the sheet on ultrawide displays.
-      c.filter = 'none'
-      c.globalAlpha = 1
-      c.globalCompositeOperation = 'destination-in'
-      for (const [x, y] of [
-        [w, 0],
-        [0, h],
-      ]) {
-        const mask = c.createLinearGradient(0, 0, x, y)
-        mask.addColorStop(0, 'transparent')
-        mask.addColorStop(0.16, '#000')
-        mask.addColorStop(0.84, '#000')
-        mask.addColorStop(1, 'transparent')
-        c.fillStyle = mask
-        c.fillRect(0, 0, w, h)
-      }
-    },
-    true,
-  )
-}
+
 
 // Screen-printed tins. Turn the strip a quarter turn for the two narrow wells.
 export function editionPrint(slot, theme, twin) {

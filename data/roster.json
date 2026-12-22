@@ -12,7 +12,14 @@
     {"id": "bookmark", "trigger": "match"},
     {"id": "skip", "trigger": "desk"},
     {"id": "spring", "trigger": "spring"},
-    {"id": "detention", "trigger": "direct"}
+    {"id": "detention", "trigger": "direct"},
+    {"id": "inkStroke", "trigger": "alternate", "effect": "paint"},
+    {"id": "offbeat", "trigger": "turn", "effect": "sprint"},
+    {"id": "buoy", "trigger": "match", "effect": "review"},
+    {"id": "caliper", "trigger": "spring", "effect": "spring"},
+    {"id": "lure", "trigger": "desk", "effect": "skip"},
+    {"id": "shortbread", "trigger": "match", "effect": "snack"},
+    {"id": "slugger", "trigger": "strong", "effect": "pierce"}
   ],
   "pilots": [
     {"id": "lin", "country": "CN", "division": "primary", "skill": "review", "portrait": 0, "edition": "lin"},
@@ -26,7 +33,14 @@
     {"id": "xu", "country": "CN", "division": "primary", "skill": "bookmark", "portrait": 8, "edition": "xu"},
     {"id": "chen", "country": "CN", "division": "primary", "skill": "skip", "portrait": 9, "edition": "chen"},
     {"id": "zhou", "country": "CN", "division": "staff", "skill": "spring", "portrait": 10, "edition": "zhou"},
-    {"id": "yan", "country": "CN", "division": "staff", "skill": "detention", "portrait": 11, "edition": "yan"}
+    {"id": "yan", "country": "CN", "division": "staff", "skill": "detention", "portrait": 11, "edition": "yan"},
+    {"id": "rin", "country": "JP", "division": "open", "skill": "inkStroke", "portrait": "rin", "reaction": "rin-loss"},
+    {"id": "bia", "country": "BR", "division": "open", "skill": "offbeat", "portrait": "bia", "reaction": "bia-loss"},
+    {"id": "nikos", "country": "GR", "division": "open", "skill": "buoy", "portrait": "nikos", "reaction": "nikos-loss"},
+    {"id": "misha", "country": "RU", "division": "open", "skill": "caliper", "portrait": "misha", "reaction": "misha-loss"},
+    {"id": "aino", "country": "FI", "division": "open", "skill": "lure", "portrait": "aino", "reaction": "aino-loss"},
+    {"id": "ravi", "country": "GB", "division": "open", "skill": "shortbread", "portrait": "ravi", "reaction": "ravi-loss"},
+    {"id": "hank", "country": "US", "division": "open", "skill": "slugger", "portrait": "hank", "reaction": "hank-loss"}
   ],
   "ammo": [
     {"id": "cube", "model": "cube", "unlockAfter": 0, "speed": 1, "hit": 1, "size": [0.73,0.42,0.73], "inkArea": 0.22, "mass": 0.035},

@@ -7,7 +7,7 @@
   background-size: 400% 300%;
   background-position: calc(var(--col) * 100% / 3) calc(var(--row) * 50%);
 }
-.titleScreen #game > :not(#sea, #film) {
+.titleScreen #game > :not(#sea) {
   display: none;
 }
 #home,

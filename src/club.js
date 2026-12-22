@@ -3,6 +3,10 @@ import {
   availableGear,
   prizeAt,
   ROUTE,
+  INTERNATIONAL,
+  STAGES,
+  stageNumber,
+  totalCleared,
   balance,
   unlocked,
   unlockedSkins,
@@ -13,10 +17,12 @@ import {
 } from './season.js'
 import { AMMO, CLASS, HERO, captain, portrait, defeatedFace, expression, defaultSkin } from './roster.js'
 import { t } from './i18n.js'
+import { icon } from './icons.js'
 import { AP, FLEET, mobility } from './game.js'
 import { mapFor, mapSketch } from './grounds.js'
 import { STATS, statLabel } from './charts.js'
 import { choose, preview } from './menus.js'
+import { inspectGear } from './inspect-gear.js'
 import * as audio from './sound.js'
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -24,8 +30,25 @@ export function defeat(loser) {
   return `<div class="defeat"><div class="still">${defeatedFace(loser.pilot)}</div>
     <div><strong>${loser.perk.name}</strong><p>${loser.perk.loss}</p></div></div>`
 }
-export function clubhouse(panel, board, s, start, exit, testing, ending) {
-  let level = Math.min(s.cleared, ROUTE.length - 1)
+const country = (pilot) => t('country.' + pilot.country)
+export function championAlbum() {
+  const lineup = INTERNATIONAL.map(({ pilot }) => pilot)
+  lineup.splice(1, 0, HERO)
+  const signatures = lineup.map((pilot) => {
+    const person = pilot === HERO ? captain : CLASS[pilot]
+    return `<figure${pilot === HERO ? ' class="captain"' : ''}>${portrait(pilot)}<figcaption>${person.name}<small>${country(person)}</small></figcaption></figure>`
+  })
+  return `<h2 id="panelTitle">${t('international.won')}</h2>
+    <div class="signatures">${signatures.join('')}</div>
+    <p>${t('international.finale')}</p>
+    <footer>${t('international.title')} <strong>${INTERNATIONAL.length} / ${INTERNATIONAL.length}</strong></footer>
+    <button class="primary" id="albumBack">${t('result.club')}</button>`
+}
+export function clubhouse(panel, board, s, start, exit, testing, ending, showCup = false) {
+  const current = (cup) => cup && s.cleared === ROUTE.length
+    ? Math.min(totalCleared(s), STAGES.length - 1)
+    : Math.min(s.cleared, ROUTE.length - 1)
+  let level = current(showCup)
   let confirm = false,
     local = testing || !saveSeason(s),
     library = false
@@ -34,7 +57,7 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
   }
   function handle(selector, fn) {
     const btn = panel.querySelector(selector)
-    if (btn)
+    if (btn && !btn.disabled)
       btn.onclick = () => {
         if (selector !== '#launchStage') audio.play('key')
         fn()
@@ -47,14 +70,18 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
     draw()
   }
   function draw() {
-    const opponent = ROUTE[level],
+    const cup = level >= ROUTE.length,
+      route = cup ? INTERNATIONAL : ROUTE,
+      offset = cup ? ROUTE.length : 0,
+      cleared = cup ? s.international ?? 0 : s.cleared,
+      opponent = STAGES[level],
       rival = CLASS[opponent.pilot],
       lineup = schoolMatch(s, level),
       map = mapFor(lineup),
       hero = lineup.boats[0],
       boss = lineup.boats[1].boss,
       mode = contest(lineup)
-    const done = s.cleared === ROUTE.length,
+    const done = cleared === route.length,
       pts = balance(s)
     const actual = [hero.hp, Math.round(hero.perk.hit * 100) + '%', mobility(hero).move, mobility(hero).turn]
     const traitCard = (id) => {
@@ -105,18 +132,36 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
     const starter = !testing && !s.cleared
     const progress = __DEV__ && testing
       ? t('club.testing')
-      : local ? t('club.local') : t('club.progress', { count: s.cleared, total: ROUTE.length })
+      : local ? t('club.local') : t('club.progress', { count: cleared, total: route.length })
     const rivalInfo = boss
       ? t(boss.id === 'doubleCheck' ? 'club.rep' : 'club.boss', { hp: lineup.boats[1].hp })
       : lineup.boats.length > 2
         ? t('club.others', { names: lineup.boats.slice(2).map((b) => b.perk.name).join(t('season.separator')) })
-        : FLEET[opponent.hull].name + ' · ' + AMMO[opponent.ammo].name
+        : lineup.boats[1].name + ' · ' + AMMO[opponent.ammo].name
     const tactics = boss
       ? `<strong class="trick">${t('trait.exclusive', { name: boss.name })}</strong>${boss.desc}`
       : mode ? t('club.survivor') : map.hint
-    panel.className = 'club'
-    panel.innerHTML = `<div class="clubHeading"><h2 id="panelTitle">${done ? t('club.won') : t('club.title')}</h2><span>${progress}</span></div>
-  <nav class="route">${ROUTE.map(({ pilot }, n) => `<button data-stage="${n}" aria-label="${t('club.stageName', { number: n + 1, name: CLASS[pilot].name })}" title="${CLASS[pilot].name}" ${n > s.cleared ? 'disabled' : ''} aria-pressed="${level === n}">${portrait(pilot)}<small>${n < s.cleared ? '✓' : pad(n + 1)}</small></button>`).join('')}</nav>
+    const title = cup ? t(done ? 'international.won' : 'international.title') : t(done ? 'club.won' : 'club.title')
+    const locked = s.cleared !== ROUTE.length
+    const switcher = locked ? t('international.locked') : t(cup ? 'club.title' : 'international.title')
+    const routeButton = ({ pilot }, n) => {
+      const p = CLASS[pilot]
+      const name = cup ? country(p) + ' · ' + p.name : p.name
+      return `<button data-stage="${n + offset}" aria-label="${t('club.stageName', { number: n + 1, name })}" title="${name}" ${n > cleared ? 'disabled' : ''} aria-pressed="${level === n + offset}">
+        ${portrait(pilot)}${cup ? '<span>' + country(p) + '</span>' : ''}<small>${n < cleared ? '✓' : pad(n + 1)}</small>
+      </button>`
+    }
+    const stamp = `<em>${t('club.stage', { number: pad(stageNumber(level)) })}</em>`
+    const rivalCard = cup
+      ? `<div><b>${rival.name}</b> ${stamp}
+          <small>${country(rival)} · ${rival.role} · ${lineup.boats[1].hp} ${t('stat.hp')}</small>
+          <small>${rivalInfo}</small></div>
+         <button id="inspectKit" aria-label="${t('international.inspect')}"><img class="rivalKit" alt="${lineup.boats[1].name}" src="${preview(board, opponent.ammo, 1, opponent.hull, -1, false, opponent.pilot)}"><i>3D</i></button>`
+      : `<div><b>${rival.name}</b><small>${rivalInfo}</small></div>${stamp}`
+    panel.className = cup ? 'club international' : 'club'
+    panel.innerHTML = `<div class="clubHeading"><h2 id="panelTitle">${title}</h2>
+    <button id="switchChapter" ${locked ? 'disabled' : ''}>${icon(locked ? 'flag' : 'swap')}${switcher}</button><span>${progress}</span></div>
+  <nav class="route">${route.map(routeButton).join('')}</nav>
   <div class="clubGrid">
    ${
      starter
@@ -144,7 +189,7 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
    </section>`
    }
    <section class="matchCard">
-    <div class="clubPerson">${portrait(opponent.pilot)}<div><b>${rival.name}</b><small>${rivalInfo}</small></div><em>${t('club.stage', { number: pad(level + 1) })}</em></div>
+    <div class="clubPerson">${portrait(opponent.pilot)}${rivalCard}</div>
     <div class="rivalTrait"><b>${t('club.trait', { name: rival.trait })}</b><span>${rival.desc}</span></div>
     <div class="tactic">${mapSketch(opponent.map, lineup.boats, map)}<div><b>${mode ? mode + ' · ' : ''}${map.name}</b><small>${tactics}</small></div></div>
     ${starter ? `<div class="firstPrize">★　${t('club.prize', { name: prizeAt(1) })}</div>` : `<button id="editGear"><span>${FLEET[s.hull].name} · ${AMMO[s.ammo].name}</span><b>${allowed?.ammo.length === 1 ? t('club.hull') : t('club.gear')}　›</b></button>`}
@@ -152,11 +197,11 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
   </div>
   <div class="clubFoot">
     <button class="paper clubBack">${confirm ? t('club.cancel') : __DEV__ && testing ? t('club.console') : t('club.home')}</button>
-    ${done ? `<button id="albumEnd">★ ${t('club.album')}</button>` : ''}
-    ${s.cleared && !testing ? `<button id="restartRun">${confirm ? t('club.erase') : t('club.restart')}</button>` : ''}
-    <button id="launchStage" class="primary">${level < s.cleared ? t('club.replay') : t('club.start')}　›</button>
+    ${done ? `<button id="albumEnd">★ ${t(cup ? 'international.album' : 'club.album')}</button>` : ''}
+    ${s.cleared && !testing ? `<button id="restartRun">${confirm ? t(locked ? 'club.erase' : 'international.erase') : t('club.restart')}</button>` : ''}
+    <button id="launchStage" class="primary">${level < totalCleared(s) ? t('club.replay') : t('club.start')}　›</button>
   </div>`
-    panel.querySelectorAll('[data-stage]').forEach(
+    panel.querySelectorAll('[data-stage]:enabled').forEach(
       (b) =>
         (b.onclick = () => {
           level = +b.dataset.stage
@@ -169,7 +214,13 @@ export function clubhouse(panel, board, s, start, exit, testing, ending) {
       for (const k of ['plus', 'minus'])
         handle('[data-' + k + '="' + i + '"]', () => update(() => (s.levels[i] += k === 'plus' ? 1 : -1)))
     }
-    handle('#albumEnd', ending)
+    handle('#switchChapter', () => {
+      level = current(!cup)
+      confirm = false
+      draw()
+    })
+    handle('#albumEnd', () => ending(cup))
+    handle('#inspectKit', () => inspectGear(board, lineup.boats[1]))
     handle('#editGear', () => {
       confirm = false
       panel.className = 'assembly'

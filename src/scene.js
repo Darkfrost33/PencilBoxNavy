@@ -3,6 +3,7 @@ import palettes from '../data/palettes.json' with { type: 'json' }
 import { editions, fittings } from './editions.js'
 import { effectsForBoat, bagClearance } from './status.js'
 import { caseShape, trayLoop, clayLayer } from './case-shape.js'
+import { worldCases } from './world-cases.js'
 import { mapFor, seatBoat } from './grounds.js'
 import { scenery } from './scenery.js'
 import { lightTable, sightCamera } from './arena-camera.js'
@@ -158,25 +159,28 @@ function rubber(p, index, pellet = null) {
   }
   return g
 }
-function makeRuler(parent, b, x, j) {
-  const arm = lever(b, j)
-  const fulcrum = group(parent, x, b.h + 0.099, arm.lip)
-  fulcrum.userData.gun = j
-  const r = group(fulcrum, 0, 0, arm.center)
+function schoolRuler(r, length) {
   const plastic = mat('honey', 0xe89d29, { roughness: 0.3 })
-  box(r, RW, 0.092, arm.length, plastic, 0, 0, 0, 0.03)
+  box(r, RW, 0.092, length, plastic, 0, 0, 0, 0.03)
   const decal = flat(
     r,
-    arm.length - 0.03,
+    length - 0.03,
     RW - 0.03,
-    tex('scale', art.scaleArt, { roughness: 0.35 }),
+    tex('scale', art.scaleArt, { roughness: 0.79 }),
     0,
     0.048,
     0,
     0.035,
   )
   decal.rotation.z = Math.PI / 2
-  box(r, 0.026, 0.02, arm.length - 0.1, cream, RW / 2 - 0.035, 0.045, 0, 0.01)
+  box(r, 0.026, 0.02, length - 0.1, cream, RW / 2 - 0.035, 0.045, 0, 0.01)
+}
+function makeRuler(parent, b, x, j, build = schoolRuler) {
+  const arm = lever(b, j)
+  const fulcrum = group(parent, x, b.h + 0.099, arm.lip)
+  fulcrum.userData.gun = j
+  const r = group(fulcrum, 0, 0, arm.center)
+  build(r, arm.length)
   const erasers = AMMO.map((_, i) => {
     const eraser = rubber(r, i)
     eraser.visible = i === (b.loads?.[j] ?? 0)
@@ -325,6 +329,7 @@ function supplies(scene) {
     shell.material = lid.material = cross.visible ? red : blue
   }
 }
+const buildWorldCase = worldCases({ group, mesh, box, rod, flat, shell, contact, mat, tex })
 function boat(parent, b, teamPaint = false) {
   const base = group(parent),
     mount = group(base),
@@ -339,6 +344,16 @@ function boat(parent, b, teamPaint = false) {
   // In a custom room, keep the pilot's illustration and hardware but repaint
   // the entire case, including the lining visible from the overhead camera.
   const finish = teamPaint ? palette : theme
+  const custom = buildWorldCase(g, b, finish)
+  function assemble() {
+    const rulers = b.guns.map((x, j) => {
+      box(mount, RW + 0.118, 0.09, 0.19, custom?.pivot ?? 0xeab557, x, h + 0.024, lever(b).lip, 0.04)
+      return makeRuler(mount, b, x, j, custom?.arm)
+    })
+    const clay = clayLayer(mount, outerWidth, b.d, custom?.radius ?? radius)
+    return { base, g: mount, hull: g, rulers, clay, finish: custom?.finish }
+  }
+  if (custom) return assemble()
   const team = palette.base
   const color = finish?.base ?? (heavy ? 0xef8523 : light ? 0x148f77 : twin ? 0x784591 : team)
   const dark =
@@ -347,13 +362,13 @@ function boat(parent, b, teamPaint = false) {
   const bright =
     finish?.trim ??
     (heavy ? 0xffc434 : light ? 0x61cdbc : twin ? 0xad73c5 : palette.trim)
-  const enamel = mat('enamel' + color, color, { roughness: 0.32, metalness: 0.09 })
+  const enamel = mat('enamel' + color, color, { roughness: 0.29, metalness: 0.16 })
   const lining =
     finish?.inside ??
     (heavy ? 0xffdf93 : light ? 0xa6ead2 : twin ? 0xd1bce6 : palette.inside)
   const artMat = theme
     ? tex('edition' + b.skin + '/' + twin, () => art.editionPrint(b.skin, theme, twin), { roughness: 0.64 })
-    : tex('lid' + style + '/' + slot, () => art.lid(style, slot, palette), { roughness: 0.76 })
+    : tex('lid' + style + '/' + slot, () => art.lid(style, slot, palette), { roughness: 0.51, metalness: 0.08 })
   function hardware(p, x, y, z, angle = 0) {
     const latch = group(p, x, y, z)
     latch.rotation.y = angle
@@ -368,7 +383,7 @@ function boat(parent, b, teamPaint = false) {
     flat(p, width - 0.19, d - 0.19, lining, 0, 0.18, 0, Math.max(0.035, r - 0.095))
     shell(p, width, d, r, 0.113, 0.105, h - 0.122, enamel)
     shell(p, width + 0.018, d + 0.018, r + 0.009, 0.073, h - 0.008, 0.04, teamPaint ? bright : silver)
-    shell(p, width + 0.015, d + 0.015, r + 0.008, 0.048, h * 0.39, 0.055, team)
+    shell(p, width + 0.015, d + 0.015, r + 0.008, 0.048, h * 0.39, 0.055, !finish && style === 0 && !slot ? 0xf2782c : team)
     shell(p, width + 0.012, d + 0.012, r + 0.006, 0.053, 0.105, 0.056, dark)
     shell(p, width - 0.212, d - 0.212, Math.max(0.055, r - 0.104), 0.037, 0.19, h - 0.225, bright)
     if (heavy && theme?.art !== 10) {
@@ -437,12 +452,7 @@ function boat(parent, b, teamPaint = false) {
     if (theme?.art !== 10) stubs(rack, 0, heavy ? 2 : 1, w * 0.69)
   }
   contact(g, 0, 0.03, w, d)
-  const rulers = b.guns.map((x, j) => {
-    box(mount, RW + 0.118, 0.09, 0.19, 0xeab557, x, h + 0.024, lever(b).lip, 0.04)
-    return makeRuler(mount, b, x, j)
-  })
-  const clay = clayLayer(mount, outerWidth, b.d, radius)
-  return { base, g: mount, hull: g, rulers, clay }
+  return assemble()
 }
 function pencil(p, x, z, a, color, len = 4.3) {
   const g = group(p, x, 0.107, z)
@@ -532,13 +542,11 @@ function triangle(p, x, z, a) {
 }
 function desk(scene) {
   const g = group(scene)
-  const plank = tex('wood', art.wood, { roughness: 0.85 })
+  const plank = tex('wood', art.wood, { color: 0xe4d7d2, roughness: 0.69 })
   plank.map.wrapS = plank.map.wrapT = T.MirroredRepeatWrapping
-  plank.map.repeat.set(5, 5)
+  plank.map.repeat.set(6.45, 6.45)
   flat(g, 140, 93.33, plank, 0, 0, 0)
-  flat(g, 23.04, 15.36, tex('sketches', art.sketches, { transparent: true, depthWrite: false }), 0, 0.006, 0)
-  const shadow = new T.MeshBasicMaterial({ map: art.sunlight(), transparent: true, depthWrite: false })
-  flat(g, 24, 18, shadow, 0, 0.008, 0)
+  flat(g, 23.04, 15.36, tex('sketches', art.sketches, { transparent: true, opacity: 0.14, depthWrite: false }), 0, 0.006, 0)
   book(g, -8.21, -5.44, 0.28, 2)
   book(g, -8.26, -5.68, 0.34, 0).position.y = 0.26
   book(g, 8.97, 4.36, -0.34, 2)
@@ -791,14 +799,14 @@ export class Board {
     renderer.shadowMap.autoUpdate = false
     const scene = (this.scene = new T.Scene())
     scene.background = this.woodBackground = new T.Color(0xa67243)
-    scene.add(new T.HemisphereLight(0xfff5ee, 0xffc498, 1.78))
-    const sun = this.sun = new T.DirectionalLight(0xffefd0, 2.46)
+    scene.add(new T.HemisphereLight(0xd0deff, 0xffb47f, 1.24))
+    const sun = this.sun = new T.DirectionalLight(0xffe0b4, 3.36)
     sun.castShadow = true
     sun.shadow.mapSize.set(2048, 2048)
     sun.shadow.normalBias = 0.012
     scene.add(sun)
-    const bounce = new T.DirectionalLight(0xe2efff, 0.67)
-    bounce.position.set(2, 4, 5)
+    const bounce = new T.DirectionalLight(0xc4d9ff, 0.62)
+    bounce.position.set(3, 4, 5)
     scene.add(bounce)
     this.camera = new T.PerspectiveCamera(30, 1, 0.1, 80)
     this.desk = desk(scene)
@@ -892,29 +900,50 @@ export class Board {
       if (obj.userData.gun !== undefined) return { point: hit.point, gun: obj.userData.gun }
     return { point: hit.point }
   }
-  preview(spec, side, ammo = 0, skin = -1, teamPaint = false) {
+  previewStage(width, height, side) {
     if (!this.previewRenderer) {
       this.previewRenderer = new T.WebGLRenderer({ antialias: false, alpha: true })
       this.previewSketch = new Sketch(this.previewRenderer)
-      this.previewRenderer.setSize(460, 312)
       this.previewRenderer.shadowMap.enabled = true
       this.previewRenderer.shadowMap.type = T.PCFSoftShadowMap
     }
+    this.previewRenderer.setSize(width, height, false)
     const scene = new T.Scene()
-    scene.add(new T.HemisphereLight(0xfffaec, 0xffdacb, 2.28))
-    const sun = new T.DirectionalLight(0xffedcf, 2.3)
-    sun.position.set(3, 7, 4)
+    scene.add(new T.HemisphereLight(0xd0deff, 0xffb47f, 1.48))
+    const sun = new T.DirectionalLight(0xffe0b4, 3.36)
+    sun.position.set(side ? 13 : -13, 17, side ? 12 : -12)
     sun.castShadow = true
     sun.shadow.normalBias = 0.009
     scene.add(sun)
+    const rim = new T.DirectionalLight(0xc4d9ff, 0.62)
+    rim.position.set(3, 4, 5)
+    scene.add(rim)
+    return { scene, sun, canvas: this.previewRenderer.domElement }
+  }
+  preview(spec, side, ammo = 0, skin = -1, teamPaint = false) {
+    const { scene, sun, canvas } = this.previewStage(460, 312, side)
     const camera = new T.OrthographicCamera(-4.08, 4.08, 2.77, -2.77, 0.1, 48)
     if (spec) {
-      camera.zoom = spec.art === 1 ? 0.835 : 0.95
-      camera.updateProjectionMatrix()
       const mid = lidSide({ side }) * lidDepth(spec) * 0.5
       camera.position.set(mid + (side ? -13 : 13), 15, side ? -5 : 5)
       camera.lookAt(mid, 0.63, -0.48)
-      boat(scene, { ...spec, side, skin, loads: spec.guns.map(() => ammo) }, teamPaint)
+      const model = boat(scene, { ...spec, side, skin, loads: spec.guns.map(() => ammo) }, teamPaint)
+      // Fit the actual raised lid, tools and launcher in camera space. Exclude
+      // invisible ammo and the oversized transparent contact shadow plane.
+      const bounds = new T.Box3(), part = new T.Box3(), toCamera = new T.Matrix4()
+      camera.updateMatrixWorld()
+      model.base.updateMatrixWorld()
+      model.base.traverseVisible((o) => {
+        if (!o.isMesh || o.material.transparent) return
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox()
+        toCamera.multiplyMatrices(camera.matrixWorldInverse, o.matrixWorld)
+        bounds.union(part.copy(o.geometry.boundingBox).applyMatrix4(toCamera))
+      })
+      const center = bounds.getCenter(new T.Vector3()), size = bounds.getSize(new T.Vector3())
+      camera.translateX(center.x)
+      camera.translateY(center.y)
+      camera.zoom = 0.9 * Math.min(8.16 / size.x, 5.54 / size.y)
+      camera.updateProjectionMatrix()
     } else {
       const model = rubber(scene, ammo)
       model.rotation.y = -0.41
@@ -923,7 +952,33 @@ export class Board {
       camera.lookAt(0, 0, 0)
     }
     this.previewSketch.render(scene, camera)
-    return this.previewRenderer.domElement.toDataURL()
+    sun.shadow.dispose()
+    return canvas.toDataURL()
+  }
+  inspectCase(spec) {
+    const { scene, sun, canvas } = this.previewStage(1152, 768, 0)
+    sun.shadow.mapSize.set(1024, 1024)
+    const camera = new T.PerspectiveCamera(28, 1.5, 0.1, 110)
+    const model = boat(scene, spec)
+    const offset = lidSide(spec) * lidDepth(spec) * 0.5
+    model.base.position.x = -offset
+    const wood = tex('wood', art.wood, { color: 0xe4d7d2, roughness: 0.69 })
+    flat(scene, 140, 93.33, wood, 0, 0, 0)
+    const center = new T.Vector3(0, spec.h, -0.43)
+    // Orbit a stationary model. Sun, contact shadows and surface grain stay put.
+    const radius = spec.d * 2.43 + 2.15
+    function orbit(yaw, tilt) {
+      camera.position.setFromSphericalCoords(radius, tilt, yaw - Math.PI / 2).add(center)
+      camera.lookAt(center)
+    }
+    return {
+      canvas,
+      draw: (yaw, tilt) => {
+        orbit(yaw, tilt)
+        this.previewSketch.render(scene, camera)
+      },
+      dispose: () => sun.shadow.dispose(),
+    }
   }
   pick(x, y, height = 0) {
     const ray = new T.Raycaster()
@@ -1104,7 +1159,7 @@ export class Board {
       )
       m.ink.update(b.ink, dt, this.reduced, time)
 
-      m.base.visible = !this.imagine(b, this.voyage, flight, time, this.reduced, g.local) && shown(i)
+      m.base.visible = !this.imagine(b, this.voyage, flight, time, this.reduced, g.local, m.finish) && shown(i)
       m.clay(b, this.voyage, time, this.reduced)
       m.ghost(scoped ? null : this.ghost)
       m.base.position.set(b.x, b.y, b.z)
@@ -1201,7 +1256,7 @@ export class Board {
       const to = this.screen({ ...a.pose, y: a.pose.y + 1.15 })
       guide.querySelector('path').setAttribute('d', 'M' + from.x + ',' + from.y + ' L' + to.x + ',' + to.y)
     }
-    this.sketch.render(this.scene, cam, arena ? (scoped ? 100 : dist) : 0)
+    this.sketch.render(this.scene, cam, arena ? (scoped ? 100 : dist) : 0, !arena && !map.gap)
     return bounds.map((points, i) => {
       const ps = points.map((p) => this.screen(p))
       // Keep labels clear of the playable end of each ruler and aim arrows.

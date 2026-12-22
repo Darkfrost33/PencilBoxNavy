@@ -9,7 +9,7 @@ import { makeRoom, matchSpec, presets } from '../src/local-room.js'
 import { t } from '../src/i18n.js'
 import { startMatch } from '../src/matches.js'
 import { MAX_SHIELDS, SKILLS } from '../src/roster.js'
-import { ROUTE, availableGear, rookie, upgrades } from '../src/season.js'
+import { ROUTE, INTERNATIONAL, STAGES, availableGear, previewSeason, rookie, upgrades } from '../src/season.js'
 
 // These operate during setup, movement, charging or flight, before impact dispatch.
 const otherEffects = new Set(['vip', 'sprint', 'memory', 'pierce', 'skip'])
@@ -44,17 +44,18 @@ function checkSpawn(g, label) {
 export function checkContent() {
   checkSkills(SKILLS)
   checkCombat(combat)
-  checkIds([campaign], 'campaign')
+  checkIds([campaign, campaign.international], 'campaign')
   const player = rookie(), gear = availableGear(0)
-  if (!ROUTE.length || !gear.types.includes(player.hull) || !gear.ammo.includes(player.ammo))
+  if (!ROUTE.length || !INTERNATIONAL.length || !gear.types.includes(player.hull) || !gear.ammo.includes(player.ammo))
     throw new Error('Missing campaign stages or locked starter equipment')
   if (!Number.isInteger(upgrades.limit) || upgrades.limit < 0 || !Number.isInteger(upgrades.hp) ||
       !['hp', 'hit', 'move', 'turn'].every((k) => Number.isFinite(upgrades[k]) && upgrades[k] >= 0))
     throw new Error('Invalid campaign upgrades')
-  for (const [index, stage] of ROUTE.entries()) {
+  for (const [index, stage] of STAGES.entries()) {
     for (const [hull, spec] of FLEET.entries()) {
       if (spec.unlockAfter > index) continue
-      checkSpawn(startMatch({ kind: 'campaign', stage: stage.id }, { ...player, hull }), stage.id)
+      const run = { ...previewSeason(index), hull }
+      checkSpawn(startMatch({ kind: 'campaign', stage: stage.id }, run), stage.id)
     }
   }
   startMatch({ kind: 'home' })

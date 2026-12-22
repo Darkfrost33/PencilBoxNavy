@@ -1,13 +1,13 @@
 [
   {
     "id": "blue", "hud": "#1761a7",
-    "base": "#1352ae", "shade": "#0a346f", "trim": "#4c9ef6", "inside": "#b6dcf5",
+    "base": "#21477c", "shade": "#142950", "trim": "#528bcb", "inside": "#7f8997",
     "lid": "#1153aa", "lidShade": "#0a3274", "lidLight": "#3fa9e5", "badge": "#1661b2",
     "ship": "#1a69c6", "keel": "#173d78"
   },
   {
     "id": "red", "hud": "#bf3920",
-    "base": "#c62820", "shade": "#811f25", "trim": "#ff6949", "inside": "#ffce9b",
+    "base": "#b0211c", "shade": "#691f2a", "trim": "#f06145", "inside": "#948181",
     "lid": "#be291c", "lidShade": "#831827", "lidLight": "#f76729", "badge": "#bf3520",
     "ship": "#e34231", "keel": "#862531"
   },

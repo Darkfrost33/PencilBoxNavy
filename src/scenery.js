@@ -5,8 +5,8 @@ import { atlasTable } from './arena-art.js'
 import * as T from 'three'
 export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
   const stage = group(scene)
-  const tops = desk.children.slice(0, 3)
-  const margin = desk.children.slice(3).map((o) => ({ o, x: o.position.x, z: o.position.z }))
+  const tops = desk.children.slice(0, 2)
+  const margin = desk.children.slice(2).map((o) => ({ o, x: o.position.x, z: o.position.z }))
   const pages = [0x297ea2, 0xc35042, 0x268269, 0xe4a334]
   const halves = new Map()
   function channel(gap) {

@@ -6,6 +6,7 @@ import { AMMO, springStep, shieldGain } from './roster.js'
 import { preview } from './menus.js'
 import { boatVisible } from './effects.js'
 import { ready } from './training.js'
+import { stageNumber } from './season.js'
 import {
   active, combat, isCPU, isLocalPlayer, seatNames, seatColors, lever, velocity, RAD,
   distance, rangeClass, repairAmount, clamp,
@@ -60,8 +61,9 @@ export function renderHud(g, ids, labels, { board, duel, remote, stage, testing,
   ids.wind.hidden = !wind(g)
   ids.wind.textContent = wind(g) > 0 ? t('hud.windFront') : t('hud.windBack')
   if (__DEV__ && testing)
-    ids.round.parentElement.dataset.test = g.ground?.arena ? t(b.member ? 'dev.worldSquads' : 'dev.world')
-      : b.member ? t('dev.squads') : stage === null ? t('coach.practice') : t('hud.test', { stage: stage + 1 })
+    ids.round.parentElement.dataset.test = stage !== null ? t('hud.test', { stage: stageNumber(stage) })
+      : g.ground?.arena ? t(b.member ? 'dev.worldSquads' : 'dev.world')
+      : b.member ? t('dev.squads') : t('coach.practice')
   else delete ids.round.parentElement.dataset.test
   const action = g.phase === 'charge' ? t('hud.charging', { side })
     : g.phase === 'aim' ? t('hud.aim', { side })
@@ -115,6 +117,7 @@ export function renderHud(g, ids, labels, { board, duel, remote, stage, testing,
     o.dataset.sprinted = a.sprinted ? 'yes' : ''
     o.hidden = !boatVisible(a, g.phase === 'flight' ? flight : null)
     const name = o.querySelector('.nameplate')
+    name.dataset.name = a.perk.name
     if (g.local) {
       o.classList.toggle('current', i === g.turn && g.phase !== 'over')
       o.classList.toggle('cpu', a.controller === 'cpu')
@@ -298,11 +301,32 @@ function positionLocal(g, board, ids, labels, anchors) {
 }
 
 export function positionLabels(g, board, ids, labels, anchors) {
-  if (g.local) return positionLocal(g, board, ids, labels, anchors)
   const w = innerWidth,
     h = innerHeight,
     small = w < 690,
     flat = h < 520
+  // A two-player match on a wide screen has room to keep portraits at the
+  // top. Only the small player tags follow the boats, leaving the lids clear.
+  const pinned = !g.local && g.boats.length === 2 && w >= 1000 && h >= 600
+  ids.game.classList.toggle('scoreboard', pinned)
+  if (g.local) return positionLocal(g, board, ids, labels, anchors)
+  if (pinned) {
+    for (const [i, mark] of [ids.markBlue, ids.markRed].entries()) {
+      const label = labels[i]
+      const { x, y } = anchors[i]
+      label.style.opacity = '1'
+      label.style.visibility = 'visible'
+      label.style.top = label.style.left = ''
+      label.classList.remove('west', 'east', 'below')
+      label.querySelector('.condition').classList.add('low')
+      mark.hidden = label.hidden || board.zoom > 0.05 || y < 133 || x < 0 || x > w || (!i && !ids.harbor.hidden)
+      if (mark.hidden) continue
+      mark.textContent = isLocalPlayer(g, g.boats[i]) ? (i + 1) + 'P' : 'CPU'
+      mark.style.left = Math.round(x) + 'px'
+      mark.style.top = Math.round(y - 9) + 'px'
+    }
+    return
+  }
   const offset = flat ? 9 : small ? 17 : 21
   const sample = labels.find((o) => !o.hidden)
   const width = sample.offsetWidth,

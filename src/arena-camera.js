@@ -3,7 +3,7 @@ import { muzzle } from './game.js'
 // Keep the directional light at the same angle when the table grows. Its
 // shadow camera is orthographic and does not follow the player's camera.
 export function lightTable(sun, scale) {
-  sun.position.set(-15, 25, -14).multiplyScalar(scale)
+  sun.position.set(-13, 17, -12).multiplyScalar(scale)
   const camera = sun.shadow.camera
   Object.assign(camera, {
     left: -21 * scale,

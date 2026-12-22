@@ -31,7 +31,7 @@ function seatRow(board, seat, index, number) {
   const { pilots: [pilot], types: [hull], ammo: [ammo], skins: [skin] } = toSlots(seat)
   const pictures = [
     portrait(pilot),
-    `<img alt="" src="${preview(board, ammo, team, hull, skin ?? defaultSkin(pilot), true)}">`,
+    `<img alt="" src="${preview(board, ammo, team, hull, skin ?? defaultSkin(pilot), true, pilot)}">`,
     `<img alt="" src="${preview(board, ammo)}">`,
   ]
   const names = [CLASS[pilot].name, FLEET[hull].name, AMMO[ammo].name]

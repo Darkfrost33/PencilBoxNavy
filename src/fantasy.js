@@ -314,18 +314,18 @@ export function imagination(scene, tools) {
   }
   draw.reset = () => ships.forEach((s) => (s.group.visible = false))
   return draw
-  function draw(b, voyage, f, time, reduced, teamPaint = false) {
+  function draw(b, voyage, f, time, reduced, teamPaint = false, finish) {
     if (ships[b.side]) ships[b.side].group.visible = false
     if (reduced) return false
     const sail = voyage?.side === b.side && voyage.mode === 'move'
     const sinking = f?.sunk?.includes(b.side)
     if (!sail && !sinking) return false
     const { group, models, waves, veil, base, shade, banner } = (ships[b.side] ??= makeShip())
-    const theme = teamPaint ? null : editions[b.skin]
+    const theme = teamPaint ? null : finish ?? editions[b.skin]
     const palette = palettes[b.teamSlot ?? b.side] ?? palettes[0]
     base.color.set(theme?.base ?? palette.ship)
     shade.color.set(theme?.shade ?? palette.keel)
-    banner.color.set(teamPaint ? palette.trim : b.art ? 0xffc33a : b.side ? 0xffcc33 : 0xe93429)
+    banner.color.set(teamPaint ? palette.trim : finish?.trim ?? (b.art ? 0xffc33a : b.side ? 0xffcc33 : 0xe93429))
     const { boat, steam, turrets } = (models[b.art] ??= vessel(group, banner, b.art, tools, base, shade))
     turrets.forEach((mesh, j) => (mesh.visible = !b.disabled.includes(j)))
     const u = sail ? voyage.age / voyage.duration : f.sinkAge / 1.84

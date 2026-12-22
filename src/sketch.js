@@ -36,51 +36,60 @@ float distanceAt(vec2 p){
   return ortho ? mix(n,f,z) : n*f/(f-z*(f-n));
 }
 float tone(vec3 c){return dot(c,vec3(.28,.57,.15));}
-float lead(vec2 q,float spacing,vec2 direction,float wobble){
-  float stroke=dot(q,direction)/spacing + wobble;
-  float d=abs(fract(stroke)-.5);
-  return 1.-smoothstep(.035,.215,d);
+// Reconstruct the tabletop from the same depth buffer as the outlines. The
+// window shade then stays aligned to the physical board as the camera moves.
+uniform mat4 inverseVP;
+uniform bool deskJoin;
+float slat(float v, float center, float halfWidth, float feather) {
+  return 1.-smoothstep(halfWidth,halfWidth+feather,abs(v-center));
+}
+vec3 pigment(vec2 p) {
+  vec4 ink=texture2D(paint,p);
+  return sRGBTransferOETF(vec4(ink.rgb/max(ink.a,.01),1.)).rgb;
 }
 void main(){
-  vec2 q=gl_FragCoord.xy/widthScale;
-  vec4 noise=texture2D(paper,q/256.);
-  vec4 tooth=texture2D(paper,q/(256.*5.7));
-  vec4 fiber=texture2D(paper,q/(256.*21.));
-  vec4 ink=texture2D(paint,pos);
-  // Sample depth on both sides of each stroke. Opposite slopes cancel on
-  // the flat desk but creases, overlapping edges and silhouettes remain.
-  vec2 p=pos+pixel*((tooth.xy-.5)*.78+(noise.xy-.5)*.34)*widthScale;
-  vec2 h=pixel*max(1.,widthScale*(1.06+.34*(fiber.z-.5)));
-  // Depth textures use nearest sampling. Always sample equidistant texels
-  // on both sides of the sight line, including at fractional device scales.
-  if(chartDepthScale>0.)h=pixel*max(1.,floor(widthScale+.5));
+  vec4 grain=texture2D(paper,gl_FragCoord.xy/(widthScale*256.));
+  vec2 p=pos+(grain.yz-.5)*pixel*.39;
+  float stroke=chartDepthScale>0.?floor(widthScale+.5):1.10*widthScale;
+  vec2 h=pixel*max(1.,stroke);
   vec2 x=vec2(h.x,0.),y=vec2(0.,h.y);
   float z=distanceAt(p);
   float edges=abs(distanceAt(p-x)+distanceAt(p+x)-2.*z)
              +abs(distanceAt(p-y)+distanceAt(p+y)-2.*z);
-  float outline=smoothstep(.045,.4,edges);
-  vec3 dx=texture2D(paint,p+x).rgb-texture2D(paint,p-x).rgb;
-  vec3 dy=texture2D(paint,p+y).rgb-texture2D(paint,p-y).rgb;
-  float trace=smoothstep(.16,.62,tone(abs(dx)+abs(dy)));
-  vec3 c=sRGBTransferOETF(vec4(ink.rgb/max(ink.a,.01),1.)).rgb;
-  c=min(c,vec3(1.));
-  float l=tone(c);
-  float band=l*7.;
-  float ramp=floor(band)+smoothstep(.30,.70,fract(band));
-  c+=(ramp/7.-l)*.42;
-  // Warm off-white stock, blue-black ink and broken diagonal pencil lines.
-  c=mix(vec3(l),c,1.07);
-  c=c*vec3(.92,.902,.859)+vec3(.078,.074,.083);
-  float shade=1.-smoothstep(.22,.75,l);
-  float wobble=.16*(tooth.x-.5)+.36*(fiber.y-.5)+.065*(noise.y-.5);
-  float hatch=lead(q,5.15,vec2(.79,-.612),wobble)*shade;
-  hatch+=lead(q,6.65,vec2(.47,.883),wobble*.8)*smoothstep(.49,1.,shade)*.64;
-  float bite=.50+.35*tooth.z+.4*noise.x;
-  c=mix(c,vec3(.135,.122,.18),hatch*bite*.39);
-  float edge=max(outline*.84,trace*.29)*bite;
-  c=mix(c,vec3(.118,.122,.165),min(.94,edge));
-  c+=.048*(noise.z-.5)+.024*(tooth.w-.5)+.016*(fiber.w-.5);
-  float alpha=max(ink.a,outline*.78);
+  float outline=smoothstep(.044,.39,edges);
+  vec3 dx=pigment(p+x)-pigment(p-x),dy=pigment(p+y)-pigment(p-y);
+  float trace=smoothstep(.26,.73,tone(abs(dx)+abs(dy)));
+  vec3 c=pigment(pos);
+  float val=tone(c);
+  float shade=0., wood=0.;
+  if(!ortho && chartDepthScale==0.){
+    vec4 world=inverseVP*vec4(pos*2.-1.,texture2D(depthMap,pos).r*2.-1.,1.);
+    vec3 point=world.xyz/world.w;
+    wood=1.-smoothstep(.01,.12,point.y);
+    float seam=point.x+.003*sin(16.*point.z);
+    float feather=.45*length(fwidth(point.xz));
+    if(deskJoin && wood>.99){
+      c=mix(c,c*vec3(.30,.35,.52),slat(seam,0.,.038,.002+feather));
+      c+=vec3(.19,.14,.07)*slat(seam,.053,.008,feather);
+    }
+    vec2 plane=point.xz-point.y*vec2(.765,.706);
+    float u=plane.x-.27*plane.y, v=plane.y+.39*plane.x;
+    shade=max(slat(v,-6.8,.62,.21),slat(v,6.45,.38,.22));
+    shade=max(shade,max(slat(u,-9.68,.38,.19),slat(u,9.85,.4,.2)));
+    shade=max(shade,smoothstep(8.7,9.3,abs(u))*.65);
+  }
+  // Six cel tones on the enamel, gentler transitions on the wood grain.
+  float band=val*6.;
+  float ramp=floor(band)+smoothstep(.36,.64,fract(band));
+  c+=(ramp/6.-val)*mix(.63,.15,wood);
+  c=mix(vec3(tone(c)),c,1.10);
+  c=(c-.38)*1.09+.37;
+  c+=vec3(.018,.018,.060)*(1.-smoothstep(.12,.46,val));
+  c=mix(c,c*vec3(.49,.60,.81)+vec3(.022,.02,.063),shade*.88);
+  c=mix(c,vec3(.055,.065,.121),max(outline*.88,trace*.24));
+  c+=.037*(grain.x-.5)+.018*(grain.w-.5);
+  c*=1.-.23*smoothstep(.23,.74,length(pos-.5));
+  float alpha=max(texture2D(paint,pos).a,outline*.78);
   gl_FragColor=vec4(clamp(c,0.,1.)*alpha,alpha);
 }`
 export class Sketch {
@@ -100,6 +109,8 @@ export class Sketch {
       chartDepthScale: { value: 0 },
       clipPlane: { value: new T.Vector2() },
       ortho: { value: false },
+      inverseVP: { value: new T.Matrix4() },
+      deskJoin: { value: false },
       paper: { value: paper() },
     }
     const material = new T.ShaderMaterial({
@@ -113,7 +124,7 @@ export class Sketch {
     this.quad.frustumCulled = false
     this.camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   }
-  render(scene, camera, chartDistance = 0) {
+  render(scene, camera, chartDistance = 0, deskJoin = false) {
     const r = this.renderer
     const { x: w, y: h } = r.getDrawingBufferSize(this.size)
     this.target.setSize(w, h)
@@ -123,8 +134,10 @@ export class Sketch {
     this.uniforms.chartDepthScale.value = chartDistance ** 2 / (2 * camera.near)
     this.uniforms.ortho.value = !!camera.isOrthographicCamera
     this.uniforms.clipPlane.value.set(camera.near, camera.far)
+    this.uniforms.deskJoin.value = deskJoin
     r.setRenderTarget(this.target)
     r.render(scene, camera)
+    this.uniforms.inverseVP.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse)
     r.setRenderTarget(null)
     r.render(this.quad, this.camera)
   }

@@ -12,8 +12,10 @@ import { ready, coach, learn } from './training.js'
 import { cpuPlan, cpuArc, cpuRuler } from './tactics.js'
 import { lobby } from './network.js'
 import { mapFor } from './grounds.js'
-import { prizeAt, ROUTE, rookie, readSeason, schoolMatch, graduate, saveSeason } from './season.js'
-import { clubhouse, defeat } from './club.js'
+import {
+  prizeAt, ROUTE, STAGES, stageNumber, rookie, previewSeason, readSeason, schoolMatch, graduate, saveSeason,
+} from './season.js'
+import { clubhouse, championAlbum, defeat } from './club.js'
 import { lastRoster, saveRoster, copyRoster, roster } from './loadouts.js'
 import { advance, HEAVY } from './effects.js'
 import { CLASS, portrait } from './roster.js'
@@ -814,13 +816,15 @@ function resume() {
   dirty = true
   document.activeElement?.blur()
 }
+const chapter = (index) => index >= ROUTE.length ? 'international' : 'club'
+const showEnding = (cup) => cup ? show('champion', 'international') : show('ending', 'club')
 function back() {
   // Reuse the visible step's cancel action, including the room exit confirmation.
   const previous =
     panel.querySelector('.atlases .clubBack') || panel.querySelector('#previousStep, .clubBack, #roomExit')
   if (previous) return previous.click()
   if (menu === 'over') {
-    if (stage !== null) return show('club', testing ? 'developer' : 'home')
+    if (stage !== null) return show(chapter(stage), testing ? 'developer' : 'home')
     if (duel) return returnToLobby()
     if (__DEV__ && testing) return openConsole()
     return goHome()
@@ -834,7 +838,7 @@ function returnToLobby() {
 function closeMenu() {
   if (menu === 'developer') return goHome()
   if (__DEV__ && dialogBack === 'developer') return openConsole()
-  if (dialogBack === 'club') return show('club', testing ? 'developer' : 'home')
+  if (dialogBack === 'club' || dialogBack === 'international') return show(dialogBack, testing ? 'developer' : 'home')
   if (dialogBack === 'home') goHome()
   else if (dialogBack) show(dialogBack)
   else resume()
@@ -899,7 +903,7 @@ function show(kind, origin = '', mode = g.cpu) {
     )
     return
   }
-  if (kind === 'club') {
+  if (kind === 'club' || kind === 'international') {
     clubhouse(
       panel,
       board,
@@ -909,7 +913,8 @@ function show(kind, origin = '', mode = g.cpu) {
       },
       __DEV__ && testing ? openConsole : goHome,
       testing,
-      () => show('ending', 'club'),
+      showEnding,
+      kind === 'international',
     )
     return
   }
@@ -917,13 +922,22 @@ function show(kind, origin = '', mode = g.cpu) {
     consolePanel()
     return
   }
-  if (kind === 'ending') {
-    panel.className = 'graduation'
-    panel.innerHTML =
-      '<h2 id="panelTitle">' + t('result.graduate') + '</h2><div class="print"></div><footer>' + t('home.ribbon') + ' <strong>' + ROUTE.length + ' / ' + ROUTE.length + '</strong></footer><button class="primary" id="albumBack">' +
-      (__DEV__ && origin === 'developer' ? t('dev.back') : t('result.club')) +
-      '</button>'
-    panel.querySelector('.print').append(ids.graduation.content.cloneNode(true))
+  if (kind === 'ending' || kind === 'champion') {
+    if (kind === 'champion') {
+      panel.className = 'graduation champion'
+      panel.innerHTML = championAlbum()
+    } else {
+      panel.className = 'graduation'
+      const unlocked = run.cleared === ROUTE.length
+      panel.innerHTML = `<h2 id="panelTitle">${t('result.graduate')}</h2>
+        <div class="print"></div><footer>${t('home.ribbon')} <strong>${ROUTE.length} / ${ROUTE.length}</strong></footer>
+        <div class="albumActions">
+          <button class="${unlocked ? 'paper' : 'primary'}" id="albumBack">${__DEV__ && origin === 'developer' ? t('dev.back') : t('result.club')}</button>
+          ${unlocked ? `<button class="primary" id="enterCup">${t('international.title')}　›</button>` : ''}
+        </div>`
+      panel.querySelector('.print').append(ids.graduation.content.cloneNode(true))
+      if (unlocked) panel.querySelector('#enterCup').onclick = () => show('international', testing ? 'developer' : 'home')
+    }
     panel.querySelector('#albumBack').onclick = back
     audio.play('ending')
     panel.scrollTop = 0
@@ -965,7 +979,7 @@ function show(kind, origin = '', mode = g.cpu) {
       '<p class="summary">' + [
         t('hud.round', { round: g.round }),
         stage !== null
-          ? t('club.stage', { number: stage + 1 })
+          ? t(stage >= ROUTE.length ? 'international.stage' : 'club.stage', { number: stageNumber(stage) })
           : g.local ? mapFor(g).name
           : g.ground?.arena ? (g.boats.length > 2 ? t('dev.worldSquads') : g.ground.name)
           : request.kind === 'practice' ? t('dev.squads')
@@ -1019,17 +1033,20 @@ function show(kind, origin = '', mode = g.cpu) {
     action(t('menu.home'), goHome)
   } else if (kind === 'over') {
     const loser = target(g),
-      winner = active(g)
+      winner = active(g),
+      cup = stage >= ROUTE.length,
+      finale = stage === (cup ? STAGES : ROUTE).length - 1
     if (stage !== null)
       panel.querySelector('h2').textContent = g.turn
         ? t('result.retry')
-        : stage === ROUTE.length - 1
-          ? t('result.graduate')
-          : t('result.cleared', { stage: stage + 1 })
+        : finale
+          ? t(cup ? 'international.won' : 'result.graduate')
+          : t('result.cleared', { stage: stageNumber(stage) })
     const line = reward
       ? '<div class="reward">' +
-        t('result.unlock', { trait: CLASS[ROUTE[stage].pilot].trait }) +
-        (!testing && prizeAt(run.cleared) ? '<br>' + t('result.prize', { item: prizeAt(run.cleared) }) : '') +
+        t('result.unlock', { trait: CLASS[STAGES[stage].pilot].trait }) +
+        (!cup && finale ? '<br>' + t('international.unlock') : '') +
+        (!cup && !testing && prizeAt(run.cleared) ? '<br>' + t('result.prize', { item: prizeAt(run.cleared) }) : '') +
         (storedRun ? '' : ' · ' + t('result.temp')) +
         '</div>'
       : ''
@@ -1051,12 +1068,12 @@ function show(kind, origin = '', mode = g.cpu) {
           ? !testing && !run.cleared
             ? t('result.back')
             : t('result.gear')
-          : stage === ROUTE.length - 1
-            ? t('result.photo')
+          : finale
+            ? t(cup ? 'international.album' : 'result.photo')
             : reward
               ? t('result.next')
               : t('result.club'),
-        () => (!g.turn && stage === ROUTE.length - 1 ? show('ending', 'club') : show('club', 'home')),
+        () => (!g.turn && finale ? showEnding(cup) : show(chapter(stage), testing ? 'developer' : 'home')),
         !g.turn,
       )
     } else if (duel) {
@@ -1089,18 +1106,18 @@ function consolePanel() {
   panel.className = 'lab'
   panel.innerHTML =
     '<h2 id="panelTitle">' + t('home.developer') + '</h2><p>' + t('dev.pick') + '</p><div class="levels">' +
-    ROUTE.map(
+    STAGES.map(
       ({ pilot }, i) =>
         '<button data-test-stage="' +
         i +
         '">' +
         portrait(pilot) +
         '<span><b>' +
-        String(i + 1).padStart(2, '0') +
+        (i >= ROUTE.length ? CLASS[pilot].country + ' ' : '') + String(stageNumber(i)).padStart(2, '0') +
         '　' +
         CLASS[pilot].name +
         '</b><small>' +
-        mapFor(schoolMatch(rookie(), i)).name +
+        mapFor(schoolMatch(previewSeason(i), i)).name +
         '</small></span></button>',
     ).join('') +
     `</div><div class="labActions">
@@ -1115,9 +1132,9 @@ function consolePanel() {
   panel.querySelectorAll('[data-test-stage]').forEach(
     (btn, i) =>
       (btn.onclick = () => {
-        run = { ...rookie(), cleared: i, hull: campaign.hull, ammo: campaign.ammo }
+        run = { ...previewSeason(i), hull: campaign.hull, ammo: campaign.ammo }
         audio.play('key')
-        show('club', 'developer')
+        show(chapter(i), 'developer')
       }),
   )
   panel.querySelector('#squadTrial').onclick = () => reset({ kind: 'practice', spec: practice.squads })
@@ -1142,7 +1159,7 @@ function consolePanel() {
 if (__DEV__) ids.developer.onclick = openConsole
 ids.homeLogo.append($('.logo').cloneNode(true))
 ids.intro.onclick = resume
-ids.arcade.onclick = () => show('club', 'home')
+ids.arcade.onclick = () => show(chapter(campaign.cleared), 'home')
 ids.custom.onclick = () => show('local', 'home')
 ids.solo.onclick = () => show('setup', 'home', true)
 ids.duo.onclick = () => show('setup', 'home', false)

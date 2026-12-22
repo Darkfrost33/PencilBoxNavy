@@ -72,7 +72,6 @@ em {
 }
 #game,
 #sea,
-#film,
 #labels,
 #overlay {
   position: fixed;
@@ -81,13 +80,8 @@ em {
   height: 100%;
   overflow: hidden;
 }
-#film,
 #labels {
   pointer-events: none;
-}
-#film {
-  background: radial-gradient(ellipse at center, transparent 48%, #8d471411 72%, #451c0945 106%);
-  box-shadow: inset 0 0 90px #69320024;
 }
 header,
 #controls {

@@ -1,6 +1,7 @@
 import { t } from './i18n.js'
 import { editions } from './editions.js'
-import { ARENAS, MAPS, mapSketch } from './grounds.js'
+import { ARENAS, MAPS, mapSketch, mapFor } from './grounds.js'
+import { stageNumber } from './season.js'
 import { formation } from './formations.js'
 import { attributes } from './charts.js'
 import { copyRoster } from './loadouts.js'
@@ -10,11 +11,15 @@ import { icon } from './icons.js'
 import * as audio from './sound.js'
 
 const cache = new Map()
-export function preview(board, ammo, side = 0, type = null, skin = -1, teamPaint = false) {
-  const key = [type, side, ammo, skin, teamPaint].join('/')
+export function preview(board, ammo, side = 0, type = null, skin = -1, teamPaint = false, pilot) {
+  // International competitors bring their own case geometry, even when the
+  // underlying hull and the team paint are identical.
+  const perk = CLASS[pilot]
+  const key = [type, side, ammo, skin, teamPaint, perk?.id].join('/')
   // Bound the number of full-size data URLs when browsing large collections.
   if (cache.has(key)) return cache.get(key)
-  const image = board.preview(FLEET[type], side, ammo, skin, teamPaint)
+  const spec = perk && type != null ? { ...FLEET[type], perk } : FLEET[type]
+  const image = board.preview(spec, side, ammo, skin, teamPaint)
   if (cache.size >= 64) cache.delete(cache.keys().next().value)
   cache.set(key, image)
   return image
@@ -117,7 +122,7 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
     }
   }
   function casePreview(index) {
-    return preview(board, pending.ammo[side], edit?.team ?? side, index, chosenSkin(), !!edit)
+    return preview(board, pending.ammo[side], edit?.team ?? side, index, chosenSkin(), !!edit, pending.pilots[side])
   }
   function image(index) {
     if (!step) return portrait(index)
@@ -331,12 +336,17 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
   draw()
 }
 export function opening(g) {
+  const cup = g.campaignId === 'international'
   const cards = g.boats.map(
-    (b) => `<div>${portrait(b.pilot)}<strong>${b.perk.name}</strong><small>${b.name}</small></div>`,
+    (b) => {
+      const country = cup ? `<em>${t('country.' + b.perk.country)}</em>` : ''
+      return `<div>${portrait(b.pilot)}${country}<strong>${b.perk.name}</strong><small>${b.name}</small></div>`
+    },
   )
   const boss = g.boats[1].boss
-  const mode = boss
+  const title = cup ? t('international.stage', { number: stageNumber(g.stage) }) : t('intro.bell')
+  const mode = cup ? mapFor(g).name : boss
     ? t(boss.id === 'doubleCheck' ? 'intro.rep' : 'intro.boss', { name: boss.name })
     : g.boats.length > 2 ? t('intro.free') : t('intro.duel')
-  return `<span class="ringing">${t('intro.bell')}</span><div class="versus">${cards.join('<b>VS</b>')}</div><span class="duel">${mode}</span><small>${t('intro.skip')}</small>`
+  return `<span class="ringing">${title}</span><div class="versus">${cards.join('<b>VS</b>')}</div><span class="duel">${mode}</span><small>${t('intro.skip')}</small>`
 }
