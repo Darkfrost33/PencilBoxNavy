@@ -646,3 +646,56 @@ scope.pull,收尺 · 增加射程,Retract ruler for longer range
 scope.push,伸尺 · 增加威力,Extend ruler for a harder hit
 scope.ruler,伸尺 {value}%,Ruler {value}%
 scope.previous,上次 {power}%,Last {power}%
+home.custom,自由对战,Custom battle
+local.cpu,电脑,CPU
+local.human,本地,Local
+local.player,玩家 {number},P{number}
+local.spectate,观战中,Spectating
+local.watch,开始观战,Watch match
+local.minPlayers,请至少添加两名队员,Add at least two players
+local.minTeams,请分成至少两支队伍,Choose at least two teams
+local.invalid,请检查当前场地和配装,Check the selected map and loadouts
+local.preset.3v3,3V3,3v3
+local.preset.2v2,2V2,2v2
+local.preset.2v2v2,2V2V2,2v2v2
+local.preset.ffa,大乱斗,Free-for-all
+local.preset.1v1,1V1,1v1
+local.presets,快捷分队,Team presets
+local.size,{count} / {max} 人,{count} / {max} seats
+local.team,队伍,Team
+local.control,操控,Control
+local.pilot,角色,Pilot
+local.hull,笔盒,Case
+local.ammo,炮弹,Ammo
+local.edit,更换{player}的{item},Change {player} · {item}
+local.move,为{player}选择队伍,Team for {player}
+local.owner,为{player}选择操控方式,Control for {player}
+local.remove,移除{player},Remove {player}
+local.add,添加队员,Add player
+local.addTo,为{team}添加队员,Add a player to {team}
+local.newTeam,添加队伍,Add team
+local.split,拆出新队,Split team
+local.splitHint,从人数最多的队伍中调出末位队员,Move the last member of the largest team to a new team
+local.full,已满员，可换队或移除队员,Full · Switch teams or remove a player
+local.map,对战场地,Battlefield
+local.mapNext,下一张地图,Next map
+local.mapPrev,上一张地图,Previous map
+local.order,行动顺序,Turn order
+local.counts,{teams} 队 · {humans} 本地 · {cpus} 电脑,{teams} teams · {humans} local · {cpus} CPU
+local.start,开始对战,Start battle
+local.adjust,调整阵容,Edit teams
+local.editHint,点击头像、笔盒或炮弹更换搭配,Select a portrait or gear to change a loadout
+local.handoff,轮到{player} · {team} · {name},{player} to play · {team} · {name}
+local.standings,本局战报,Battle report
+local.fired,命中 / 开炮,Hits / Shots
+local.hp,剩余耐久,HP left
+local.victory,{team}获胜！,{team} wins!
+local.rules,各队交替行动，友船不受伤害,Teams alternate turns · No friendly fire
+local.change,更换场地,Change map
+local.confirm,完成,Done
+local.replace,以新阵容开战,Start new match
+local.replaceNote,开始新对战将结束当前对局,Starting a new match ends this one
+local.teamSize,{team} · {count} 人,{team} · {count}
+local.empty,从上方选一种分队方式，或添加队伍,Choose a preset or add a team
+local.editBack,返回自由对战,Back to setup
+local.orderLabel,第 {number} 位行动,Turn {number}

@@ -1,0 +1,18 @@
+{
+  "map": "playground",
+  "seats": [
+    { "controller": "local", "pilot": "lin",  "hull": "star",  "ammo": "cube" },
+    { "controller": "cpu",   "pilot": "wang", "hull": "sun",   "ammo": "cube" },
+    { "controller": "cpu",   "pilot": "qiu",  "hull": "fish",  "ammo": "bunny" },
+    { "controller": "cpu",   "pilot": "shen", "hull": "star",  "ammo": "spread" },
+    { "controller": "cpu",   "pilot": "gu",   "hull": "twins", "ammo": "cube" },
+    { "controller": "cpu",   "pilot": "zhao", "hull": "fish",  "ammo": "clay" }
+  ],
+  "presets": [
+    { "id": "3v3",   "teams": ["blue", "red", "blue", "red", "blue", "red"] },
+    { "id": "2v2",   "teams": ["blue", "red", "blue", "red"] },
+    { "id": "2v2v2", "teams": ["blue", "red", "green", "blue", "red", "green"] },
+    { "id": "ffa",   "teams": ["blue", "red", "green", "purple", "orange", "teal"] },
+    { "id": "1v1",   "teams": ["blue", "red"] }
+  ]
+}

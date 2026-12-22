@@ -5,6 +5,8 @@ import { AP, FLEET, combat, createMatchFromSeats, legal } from '../src/game.js'
 import { ARENAS, mapFor } from '../src/grounds.js'
 import { hasImpactEffect } from '../src/impact-skills.js'
 import { roster } from '../src/loadouts.js'
+import { makeRoom, matchSpec, presets } from '../src/local-room.js'
+import { t } from '../src/i18n.js'
 import { startMatch } from '../src/matches.js'
 import { MAX_SHIELDS, SKILLS } from '../src/roster.js'
 import { ROUTE, availableGear, rookie, upgrades } from '../src/season.js'
@@ -58,6 +60,12 @@ export function checkContent() {
   startMatch({ kind: 'home' })
   checkSpawn(startMatch({ kind: 'lineup', lineup: roster(true) }), 'duel')
   checkSpawn(startMatch({ kind: 'practice', spec: practice.squads }), 'squads')
+  if (new Set(presets.map((p) => p.id)).size !== presets.length) throw new Error('Duplicate local room preset')
+  for (const { id } of presets) {
+    t('local.preset.' + id)
+    const spec = matchSpec(makeRoom(id))
+    checkSpawn(startMatch({ kind: 'local', spec }), id)
+  }
   for (const { id, ground } of ARENAS) {
     for (const count of Object.keys(ground.starts)) {
       for (const hull of FLEET.keys()) {
