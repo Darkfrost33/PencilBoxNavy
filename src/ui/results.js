@@ -11,7 +11,7 @@ export function renderResults(app, action, { show, showEnding, chapter, returnTo
   const { stats, duel } = app.session
   const { reward, storedRun, summary } = result
   const stage = g.stage ?? null
-  if (g.naval) {
+  if (!import.meta.schoolOnly && g.naval) {
     const won = campaignWon(g)
     const finale = run.international === INTERNATIONAL.length && (reward || stage === STAGES.length - 1)
     panel.className = 'finish localFinish cupReport'
@@ -51,7 +51,7 @@ export function renderResults(app, action, { show, showEnding, chapter, returnTo
     const line = reward
       ? '<div class="reward">' +
         t('result.unlock', { trait: CLASS[STAGES[stage].pilot].trait }) +
-        (finale ? '<br>' + t('international.unlock') : '') +
+        (!import.meta.schoolOnly && finale ? '<br>' + t('international.unlock') : '') +
         (!testing && prizeAt(run.cleared) ? '<br>' + t('result.prize', { item: prizeAt(run.cleared) }) : '') +
         (storedRun ? '' : ' · ' + t('result.temp')) +
         '</div>'
@@ -84,7 +84,7 @@ export function renderResults(app, action, { show, showEnding, chapter, returnTo
       )
     } else if (duel) {
       action(t('result.room'), returnToLobby, true)
-    } else if (__DEV__ && testing) {
+    } else if (!import.meta.release && testing) {
       action(t('dev.back'), openConsole, true)
     } else {
       action(t('result.again'), reset, true)

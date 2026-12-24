@@ -84,7 +84,7 @@ export function renderHud(g, ids, labels, { board, duel, remote, stage, testing,
   ids.round.parentElement.title = mapFor(g).name
   ids.wind.hidden = !wind(g)
   ids.wind.textContent = wind(g) > 0 ? t('hud.windFront') : t('hud.windBack')
-  if (__DEV__ && testing)
+  if (!import.meta.release && testing)
     ids.round.parentElement.dataset.test = stage !== null ? t('hud.test', { stage: stageNumber(stage) })
       : g.ground?.arena ? t(b.member ? 'dev.worldSquads' : 'dev.world')
       : b.member ? t('dev.squads') : t('coach.practice')

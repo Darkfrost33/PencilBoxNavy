@@ -1,5 +1,5 @@
-// Run after npm run build and npm run build:dev. Exercise the production campaign and the
-// developer's isolated, simulated wins in a throwaway browser profile.
+// Run after both builds. Keep the school edition and the two-chapter
+// developer campaign in the same throwaway profile to check save isolation.
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
@@ -13,8 +13,10 @@ import { campaignKey, INTERNATIONAL, rookie, ROUTE, STAGES } from '../src/season
 
 const html = (folder) => pathToFileURL('build/' + folder + '/' + messages['app.name'].zh + '.html').href
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
-const key = campaignKey('recess')
+const releaseKey = campaignKey('recess', false)
+const debugKey = campaignKey('recess')
 const legacy = { cleared: ROUTE.length, levels: [4, 2, 3, 3], trait: 2, hull: 1, ammo: 0 }
+const finished = { ...legacy, international: INTERNATIONAL.length }
 try {
   const page = await browser.newPage({ viewport: { width: 1120, height: 700 }, reducedMotion: 'reduce' })
   const errors = []
@@ -25,7 +27,8 @@ try {
     if (await page.isVisible('#intro')) await page.locator('#intro').dispatchEvent('click')
     await page.waitForSelector('#game:not([inert])')
   }
-  const read = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), key)
+  let key = releaseKey
+  const read = (storageKey = key) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), storageKey)
   const closeRestart = () => page.locator('#restartDialog').waitFor({ state: 'detached' })
   const doubleRestart = async () => {
     const before = await read()
@@ -38,21 +41,29 @@ try {
     assert.ok(trigger.y >= erase.y + erase.height || trigger.x + trigger.width <= erase.x ||
       trigger.x >= erase.x + erase.width, 'erase cannot sit on top of restart')
   }
-  const setSave = async (save) => {
-    await page.evaluate(([key, save]) => localStorage.setItem(key, JSON.stringify(save)), [key, save])
+  const setSave = async (save, storageKey = key) => {
+    await page.evaluate(([key, save]) => localStorage.setItem(key, JSON.stringify(save)), [storageKey, save])
     await page.reload()
+  }
+  const schoolOnly = async () => {
+    assert.equal(await page.locator('#developer, #worldCup, #switchChapter, .chapterStamp, #enterCup').count(), 0)
+    const copy = await page.locator('#home, #panel').evaluateAll((roots) => roots.map((root) =>
+      root.textContent + [...root.querySelectorAll('[title], [aria-label]')].map((el) =>
+        [el.title, el.ariaLabel].join(' ')).join(' ')).join(' '))
+    for (const id of ['international.title', 'international.erase', 'cup.chapter2', 'cup.skillHint', 'cup.upgrades'])
+      for (const value of Object.values(messages[id])) assert.ok(!copy.includes(value), id)
   }
   const snap = async (name) => {
     if (process.env.SCREENSHOTS) await page.screenshot({ path: 'build/cup-' + name + '.png', animations: 'disabled' })
     assert.ok(await page.locator('#panel').evaluate((p) => p.scrollWidth <= p.clientWidth + 1), name)
   }
   await page.goto(html('web'))
-  assert.equal(await page.locator('#developer').count(), 0)
-  assert.ok(await page.isDisabled('#worldCup'))
+  await setSave(finished, debugKey)
+  await schoolOnly()
   await click('#arcade')
-  assert.equal(await page.innerText('.chapterStamp'), messages['cup.chapter1'].zh)
-  assert.ok(await page.isDisabled('#switchChapter'))
+  await schoolOnly()
   assert.equal(await page.locator('[data-stage]').count(), ROUTE.length)
+  assert.equal(await page.locator('[data-stage]:enabled').count(), 1)
   // After the first win the hull is the only editable step. Canceling a
   // draft on an earlier stage must preserve both the save and that selection.
   const fish = FLEET.findIndex((h) => h.id === 'fish')
@@ -85,6 +96,43 @@ try {
   await page.reload()
   assert.deepEqual(await read(), firstWin)
 
+  // All school stages can be replayed after graduation, and the same
+  // single campaign is shown on the skill, album and reset screens.
+  for (const lang of ['zh', 'en']) {
+    await page.goto(html('web') + '#lang=' + lang)
+    await setSave(legacy)
+    await schoolOnly()
+    await click('#arcade')
+    await schoolOnly()
+    assert.equal(await page.innerText('#panelTitle'), messages['club.won'][lang])
+    assert.equal(await page.locator('[data-stage]:enabled').count(), ROUTE.length)
+    await click('#slot')
+    await schoolOnly()
+    assert.equal(await page.locator('[data-trait]').count(), ROUTE.length + 1)
+    await click('.clubBack')
+    await click('#albumEnd')
+    await schoolOnly()
+    assert.ok(await page.isVisible('.print img'))
+    await click('#albumBack')
+    await doubleRestart()
+    await schoolOnly()
+    assert.equal(await page.innerText('#restartTitle'), messages['club.erase'][lang])
+    assert.equal(await page.textContent('#restartNote'),
+      translate(lang, 'club.eraseNote', { count: ROUTE.length, total: ROUTE.length }))
+    await click('#keepProgress')
+    await closeRestart()
+    assert.deepEqual(await read(), legacy)
+    assert.deepEqual(await read(debugKey), finished)
+  }
+
+  key = debugKey
+  await page.goto(html('debug') + '#lang=zh')
+  await setSave(rookie())
+  assert.ok(await page.isDisabled('#worldCup'))
+  await click('#arcade')
+  assert.equal(await page.innerText('.chapterStamp'), messages['cup.chapter1'].zh)
+  assert.ok(await page.isDisabled('#switchChapter'))
+  assert.equal(await page.locator('[data-stage]').count(), ROUTE.length)
   await setSave(legacy)
   assert.ok(await page.isEnabled('#worldCup'))
   await click('#arcade')
@@ -130,7 +178,6 @@ try {
   assert.equal(await page.locator('#panel').getByText(messages['local.adjust'].zh, { exact: true }).count(), 0)
 
   // The world fleet and skill are separate choices. Only upgrade points are shared.
-  const finished = { ...legacy, international: INTERNATIONAL.length }
   await setSave(finished)
   await click('#worldCup')
   const loadout = {}
@@ -209,7 +256,6 @@ try {
 
   // Win the last Recess duel, view the original picture, then play through
   // all seven stages in order. Developer results must leave the real save alone.
-  await page.goto(html('debug'))
   await setSave(legacy)
   await click('#developer')
   await click(`[data-test-stage="${ROUTE.length - 1}"]`)
@@ -240,12 +286,14 @@ try {
     await click('#pause')
     await page.getByText(messages['dev.win'].zh, { exact: true }).click()
     assert.ok((await page.innerText('.reward')).includes(CLASS[STAGES[i].pilot].trait))
+    if (i === ROUTE.length - 1)
+      assert.ok((await page.innerText('.reward')).includes(messages['international.unlock'].zh))
     await click('#panel .primary')
     if (i === ROUTE.length - 1) await click('#enterCup')
   }
   assert.ok(await page.isVisible('.signatures'))
   assert.deepEqual(await read(), legacy)
-  await page.goto(html('web') + '#lang=en')
+  await page.goto(html('debug') + '#lang=en')
   await setSave(finished)
   await click('#worldCup')
   await click(`[data-stage="${STAGES.length - 2}"]`)
@@ -278,8 +326,11 @@ try {
   await page.reload()
   assert.deepEqual((await read()).ids.stages, [])
   assert.ok(await page.isDisabled('#worldCup'))
+  await page.goto(html('web'))
+  assert.deepEqual(await read(releaseKey), legacy)
+  await schoolOnly()
   assert.deepEqual(errors, [])
-  console.log('Cup gate, team and ship picks, shared points, skill slots, 3D viewer, seven wins and English layouts passed.')
+  console.log('Release graduation, save isolation, debug Cup gate, loadouts, 3D viewer, seven wins and English layouts passed.')
 } finally {
   await browser.close()
 }

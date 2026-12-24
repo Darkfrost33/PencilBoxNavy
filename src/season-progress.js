@@ -49,13 +49,13 @@ export function compileRoute(stages) {
   })
 }
 export const ROUTE = compileRoute(campaign.stages)
-export const INTERNATIONAL = compileCup(campaign.international.stages)
+export const INTERNATIONAL = !import.meta.schoolOnly ? compileCup(campaign.international.stages) : []
 export const STAGES = checkIds([...ROUTE, ...INTERNATIONAL], 'stage')
 export const bosses = Object.fromEntries(STAGES.flatMap((row, i) => row.boss ? [[i, row.boss]] : []))
 // Indexes address today's schedule. Awards and replays follow stage IDs, even
 // when a new match is inserted before one the player has already beaten.
 export const totalCleared = (s) => s.cleared + (s.international ?? 0)
-export const cupUnlocked = (s) => s.cleared === ROUTE.length || s.cupUnlocked === true
+export const cupUnlocked = (s) => !import.meta.schoolOnly && (s.cleared === ROUTE.length || s.cupUnlocked === true)
 export function stageCleared(s, index) {
   if (!STAGES[index]) return false
   if (s.completed) return s.completed.includes(STAGES[index].id)
@@ -70,7 +70,7 @@ export function nextStage(s, cup) {
     (cup === undefined || cup === (i >= ROUTE.length)) && !stageCleared(s, i))
 }
 export const stageNumber = (index) => index + 1 - (index >= ROUTE.length ? ROUTE.length : 0)
-export const chapterId = (index) => index >= ROUTE.length ? campaign.international.id : campaign.id
+export const chapterId = (index) => !import.meta.schoolOnly && index >= ROUTE.length ? campaign.international.id : campaign.id
 
 const starter = {
   hull: indexById(FLEET, campaign.starter.hull),
@@ -114,7 +114,7 @@ export function cupReferences(kit, convert) {
     trait: convert(CLASS, kit.trait),
   }
 }
-const defaults = cupReferences({ ...campaign.international.starter, trait: -1 }, savedSlot)
+const defaults = !import.meta.schoolOnly ? cupReferences({ ...campaign.international.starter, trait: -1 }, savedSlot) : null
 export const cupLoadout = (s) => ({ ...(s.cup ?? defaults) })
 export function validCup(s) {
   const { cup } = s
@@ -152,8 +152,8 @@ export function restoreProgress(stages, access) {
   const count = (list) => list.filter(({ id }) => won.has(id)).length
   const s = { cleared: count(ROUTE), international: count(INTERNATIONAL) }
   // Unknown or duplicate IDs need an explicit migration before this file can be saved.
-  if (stages.length !== totalCleared(s) || (!access && s.cleared === ROUTE.length) ||
-      (access && !s.cleared)) return null
+  if (stages.length !== totalCleared(s) || (access && (import.meta.schoolOnly || !s.cleared)) ||
+      (!access && cupUnlocked(s))) return null
   if (access && s.cleared < ROUTE.length) s.cupUnlocked = true
   // The normal in-memory form is two counts. Keep exact membership if the
   // current schedule has gaps after an insertion or reorder.

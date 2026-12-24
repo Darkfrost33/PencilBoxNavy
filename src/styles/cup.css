@@ -1,3 +1,11 @@
+#home #worldCup { background: var(--red); }
+#home #worldCup:disabled { background: #49576c; }
+#worldCup small {
+  display: flex;
+  gap: .3em;
+  align-items: center;
+}
+#worldCup:disabled small { justify-self: end; font-size: .7em; }
 .international .route {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -39,12 +47,6 @@
   display: block;
   width: 100%;
   filter: drop-shadow(0 0.22em 0.14em #5a2a2147);
-}
-#panel.club:is(.international,.cupPicker,.skillLibrary) {
-  --edge: 1.3em;
-  width: min(1120px, 100%);
-  padding: var(--edge);
-  font-size: clamp(13px, min(1.53vw, 2.04vh), 18px);
 }
 #panel.international .route .face { max-width: 4em; }
 .international .clubFoot { margin-top: .88em; padding-top: .76em; }
@@ -275,10 +277,6 @@
   font-size: .88em;
 }
 .cupPicker .collection button:disabled { filter: grayscale(1); opacity: .7; }
-.cupPicker .collection small, .skillLibrary .collection small {
-  font-size: max(12px, .81em);
-}
-#panel.club:is(.cupPicker,.skillLibrary) .clubBack { position: sticky; bottom: 0; }
 
 @media (max-width: 1090px) {
   .international .route span { font-size: 0.7em; }
@@ -320,7 +318,6 @@
 }
 
 @media (max-width: 750px), (max-height: 560px) {
-  #panel.club:is(.international,.cupPicker,.skillLibrary) { --edge: .9em; }
   .international .clubFoot {
     position: sticky;
     bottom: calc(-1 * var(--edge));
@@ -332,9 +329,6 @@
 }
 
 @media (max-width: 750px) {
-  #panel.club:is(.international,.cupPicker,.skillLibrary) {
-    font-size: clamp(13px,3.5vw,16px);
-  }
   .cupLineup { grid-template-columns: 1fr; gap: 1.3em; }
   .shipChoices { grid-template-columns: 1fr; }
   .cupLineup .matchCard { grid-row: 1; }
@@ -347,14 +341,9 @@
   .cupCrew svg { width: 1em; }
   .cupRival .face { width: 4em; }
   .cupRival b { font-size: 1.16em; }
-  .skillLibrary .clubHeading > span { white-space: normal; border-radius: 3px; }
-  #panel:is(.skillLibrary,.cupPicker) .collection {
-    grid-template-columns: repeat(2,minmax(0,1fr));
-  }
 }
 
 @media (max-width: 530px) {
-  #panel:is(.skillLibrary,.cupPicker) .collection { grid-template-columns: 1fr; }
   .cupCrew .face { width: 2.45em; }
   .cupCrew img { width: 24%; }
   .cupCrew em { display: block; }

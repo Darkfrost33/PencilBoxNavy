@@ -65,7 +65,7 @@ try {
     assert.ok(depart.includes(translate(lang, 'drag.cost', { cost: 60 - left, left })))
 
     await page.evaluate(([key, save]) => localStorage.setItem(key, JSON.stringify(save)),
-      [campaignKey('recess'), { ...rookie(), cleared: 2 }])
+      [campaignKey('recess', false), { ...rookie(), cleared: 2 }])
     await page.reload()
     await launch()
     const ruler = await center('#coachPoint')

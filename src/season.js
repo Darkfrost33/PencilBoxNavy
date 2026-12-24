@@ -26,6 +26,7 @@ export const contest = (g) =>
 export function campaignWon(g) {
   if (g.phase !== 'over') return false
   if (g.naval) {
+    if (import.meta.schoolOnly) return false
     const home = g.boats[0].team
     return g.boats.length === 6 && g.boats[g.turn]?.team === home &&
       g.boats.some((b) => b.hp > 0 && b.team === home) && !g.boats.some((b) => b.hp > 0 && b.team !== home)
@@ -62,7 +63,7 @@ export function schoolMatch(s, stage = nextStage(s), random) {
   if (typeof stage === 'string') stage = indexById(STAGES, stage)
   const rival = STAGES[stage]
   if (!rival) throw new Error('Unknown stage: ' + stage)
-  if (stage >= ROUTE.length) {
+  if (!import.meta.schoolOnly && stage >= ROUTE.length) {
     if (!stageAvailable(s, stage)) throw new Error('Locked stage: ' + rival.id)
     if (!validCup(s)) throw new Error('Invalid World Cup loadout')
     const g = cupMatch(rival, cupLoadout(s), random)

@@ -27,9 +27,11 @@ try {
     await page.keyboard.up('Space')
     await page.waitForSelector('.label.current.red', { timeout: 30000 })
   }
-  const edit = async (field, index, name) => {
-    const button = page.locator(`[data-seat="0"] [data-edit="${field}"]`)
+  const edit = async (field, index, name, player = 0) => {
+    const button = page.locator(`[data-seat="${player}"] [data-edit="${field}"]`)
     await button.click()
+    if (field === 'pilot' && !await page.locator(`[data-option="${index}"]`).count())
+      await click('.shelfPager button:last-child')
     await click(`[data-option="${index}"]`)
     if (field === 'hull') await page.selectOption('.finishes select', '-1')
     await click('#nextStep')
@@ -85,9 +87,11 @@ try {
   assert.equal(await page.innerText('[data-seat="2"] .turnNumber'), '4')
   assert.equal(await page.innerText('[data-seat="3"] .turnNumber'), '3')
   const pilot = roster.pilots.findIndex((p) => p.id === 'zhao')
+  const guest = roster.pilots.findIndex((p) => p.id === 'rin')
   const hull = hulls.findIndex((h) => h.id === 'fish')
   const ammo = roster.ammo.findIndex((a) => a.id === 'clay')
   await edit('pilot', pilot, en('pilot.zhao.name'))
+  await edit('pilot', guest, en('pilot.rin.name'), 1)
   await edit('hull', hull, en('hull.fish.name'))
   await edit('ammo', ammo, en('ammo.clay.name'))
   await click('#roomMap')
@@ -98,6 +102,7 @@ try {
   assert.ok(await page.isVisible('#scopeBtn'))
   assert.deepEqual(await labels.evaluateAll((nodes) => nodes.map((el) => el.dataset.team)), ['0', '1', '2', '5'])
   assert.equal(await labels.first().getAttribute('data-pilot'), String(pilot))
+  assert.equal(await labels.nth(1).getAttribute('data-pilot'), String(guest))
   assert.equal(await labels.first().getAttribute('data-hull'), String(hulls[hull].art))
   assert.equal(await page.getAttribute('#ammo', 'data-type'), String(ammo))
   await shoot()
@@ -111,6 +116,7 @@ try {
   assert.equal(await mapName(), en('arena.atlas.name'))
   assert.equal(await seat(2, 'team-select').inputValue(), 'teal')
   assert.equal(await seat(1, 'controller').inputValue(), 'local')
+  assert.equal(await page.getAttribute('[data-seat="1"] [data-edit="pilot"]', 'title'), en('pilot.rin.name'))
   assert.deepEqual(await page.locator('[data-seat="0"] .kitItem span').allTextContents(),
     [en('pilot.zhao.name'), en('hull.fish.name'), en('ammo.clay.name')])
   await click('[data-seat="0"] [data-edit="hull"]')

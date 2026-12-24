@@ -9,8 +9,11 @@ import {
   availableGear, completedIds, cupReferences, cupUnlocked, restoreProgress, rookie, validCup, validSeason,
 } from './season-progress.js'
 
-// Keep the original campaign's storage key. Another division must never overwrite it.
-export const campaignKey = (id) => id === 'recess' ? 'pencilbox.arcade.v1' : 'pencilbox.arcade.v1.' + id
+// Keep development campaigns separate even if both builds share one origin.
+export function campaignKey(id, development = !import.meta.release) {
+  const key = development ? 'pencilbox.arcade.v1' : 'pencilbox.arcade.release'
+  return id === 'recess' ? key : key + '.' + id
+}
 
 function references(s, convert) {
   const fields = {

@@ -1,4 +1,5 @@
 import { checkContent } from './check-content.mjs'
+import { gameEdition } from './edition.mjs'
 import { pilotCss } from './pilot-art.mjs'
 import messages from './localization.mjs'
 import sharp from 'sharp'
@@ -7,6 +8,7 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 const debug = process.argv.includes('--dev')
 checkContent()
+const edition = gameEdition(debug)
 const folder = debug ? 'build/debug' : 'build/web'
 const name = messages['app.name'].zh
 if (!/^[\p{L}\d -]+$/u.test(name)) throw new Error('Invalid game filename')
@@ -29,18 +31,10 @@ version.update(lock.packages['node_modules/cannon-es'].version)
 for (const file of rules) version.update((await readFile(file, 'utf8')).replaceAll('\r\n', '\n'))
 const matchVersion = version.digest('hex').slice(0, 16)
 const result = await build({
-  define: { __DEV__: JSON.stringify(debug), __MATCH_VERSION__: JSON.stringify(matchVersion) },
+  define: { ...edition.define, __MATCH_VERSION__: JSON.stringify(matchVersion) },
   entryPoints: ['src/main.js'],
   bundle: true,
-  plugins: [{
-    name: 'localization',
-    setup(builder) {
-      builder.onLoad({ filter: /[\\/]scripts[\\/]localization\.mjs$/ }, () => ({
-        contents: JSON.stringify(messages),
-        loader: 'json',
-      }))
-    },
-  }],
+  plugins: [edition.plugin],
   write: false,
   format: 'iife',
   minify: true,
@@ -50,6 +44,7 @@ const result = await build({
 // Resolve component imports before inlining the two portrait atlases.
 const styles = await build({
   entryPoints: ['src/styles/index.css'],
+  plugins: [edition.plugin],
   bundle: true,
   write: false,
   minify: true,
@@ -62,8 +57,7 @@ const css = styles.outputFiles[0].text
   .replace('__REACTIONS__', 'data:image/webp;base64,' + reactions.toString('base64'))
 const ending = await sharp('assets/ending.png').webp({ quality: 90 }).toBuffer()
 const portraits = await pilotCss()
-let html = (await readFile('src/index.html', 'utf8'))
-  .replace(/<button id="developer">[^<]*<\/button>/, (button) => (debug ? button : ''))
+let html = edition.template(await readFile('src/index.html', 'utf8'))
   .replace('/*CSS*/', () => css + '\n' + portraits)
   .replace('__ENDING__', () => 'data:image/webp;base64,' + ending.toString('base64'))
   .replace('/*JS*/', () => result.outputFiles[0].text.replaceAll('</script', '<\\/script'))

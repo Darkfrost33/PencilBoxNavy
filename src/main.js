@@ -3,7 +3,7 @@ import { AP } from './core/state.js'
 import { startMatch } from './matches.js'
 import { BattleSession } from './runtime/battle-session.js'
 import { startLoop } from './runtime/game-loop.js'
-import { ROUTE, cupUnlocked, graduate, readSeason, saveSeason } from './season.js'
+import { graduate, readSeason, saveSeason } from './season.js'
 import { Board } from './scene.js'
 import { icon } from './icons.js'
 import { opening } from './menus.js'
@@ -46,12 +46,7 @@ function boot(board) {
     })
     if (home) {
       app.cpuRate = 1
-      const locked = !cupUnlocked(campaign)
-      ids.worldCup.disabled = locked
-      ids.worldCup.title = locked ? t('international.locked') : t('international.title')
-      ids.worldCup.querySelector('small').innerHTML = locked
-        ? icon('lock') + campaign.cleared + '/' + ROUTE.length
-        : t('local.preset.3v3')
+      app.nav.refreshHome()
     }
     app.view.reset(g, home)
     app.nav.resume()
@@ -82,7 +77,7 @@ function boot(board) {
   }
 
   function handoff(flight) {
-    if (__DEV__ && app.request.kind === 'shot' && flight.relay) {
+    if (!import.meta.release && app.request.kind === 'shot' && flight.relay) {
       ids.burst.hidden = true
       app.nav.openConsole()
       return

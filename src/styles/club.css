@@ -366,6 +366,16 @@
 }
 #panel.club button { touch-action: pan-y; }
 #panel.club button:focus-visible { outline-color: #c06514; }
+#panel.club:is(.international,.cupPicker,.skillLibrary) {
+  --edge: 1.3em;
+  width: min(1120px, 100%);
+  padding: var(--edge);
+  font-size: clamp(13px, min(1.53vw, 2.04vh), 18px);
+}
+.cupPicker .collection small, .skillLibrary .collection small {
+  font-size: max(12px, .81em);
+}
+#panel.club:is(.cupPicker,.skillLibrary) .clubBack { position: sticky; bottom: 0; }
 
 @media (max-width: 420px) {
   .clubFoot:has(#albumEnd) { display: grid; grid-template-columns: 1fr 1fr; }
@@ -472,8 +482,23 @@
   .clubGrid .starterKit img { height: 13vh; }
 }
 
+@media (max-width: 750px), (max-height: 560px) {
+  #panel.club:is(.international,.cupPicker,.skillLibrary) { --edge: .9em; }
+}
+
 @media (max-width: 750px) {
+  #panel.club:is(.international,.cupPicker,.skillLibrary) {
+    font-size: clamp(13px,3.5vw,16px);
+  }
+  .skillLibrary .clubHeading > span { white-space: normal; border-radius: 3px; }
+  #panel:is(.skillLibrary,.cupPicker) .collection {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
   #panel.club .clubHeading h2 { gap: .4em; letter-spacing: 0; }
   #panel.club .clubHeading h2:has(.chapterStamp)::after { display: none; }
   .clubHeading h2:has(.chapterStamp) { text-wrap: balance; }
+}
+
+@media (max-width: 530px) {
+  #panel:is(.skillLibrary,.cupPicker) .collection { grid-template-columns: 1fr; }
 }

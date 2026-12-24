@@ -56,8 +56,8 @@ export function bindNavigation(app) {
     document.activeElement?.blur()
   }
 
-  const chapter = (index) => index >= ROUTE.length ? 'international' : 'club'
-  const showEnding = (cup) => cup ? show('champion', 'international') : show('ending', 'club')
+  const chapter = (index) => !import.meta.schoolOnly && index >= ROUTE.length ? 'international' : 'club'
+  const showEnding = (cup) => !import.meta.schoolOnly && cup ? show('champion', 'international') : show('ending', 'club')
   function back() {
     const { menu, testing } = app
     const stage = app.g.stage ?? null
@@ -69,7 +69,7 @@ export function bindNavigation(app) {
     if (menu === 'over') {
       if (stage !== null) return show(chapter(stage), testing ? 'developer' : 'home')
       if (duel) return returnToLobby()
-      if (__DEV__ && testing) return openConsole()
+      if (!import.meta.release && testing) return openConsole()
       return goHome()
     }
     return closeMenu()
@@ -81,7 +81,7 @@ export function bindNavigation(app) {
   function closeMenu() {
     const { menu, testing } = app
     if (menu === 'developer') return goHome()
-    if (__DEV__ && dialogBack === 'developer') return openConsole()
+    if (!import.meta.release && dialogBack === 'developer') return openConsole()
     if (dialogBack === 'club' || dialogBack === 'international') return show(dialogBack, testing ? 'developer' : 'home')
     if (dialogBack === 'home') goHome()
     else if (dialogBack) show(dialogBack)
@@ -124,6 +124,7 @@ export function bindNavigation(app) {
   }
 
   function show(kind, origin = '', mode = app.g.cpu) {
+    if (import.meta.schoolOnly && (kind === 'international' || kind === 'champion')) return
     const { g, request, run, testing, session } = app
     const { duel, stats } = session
     const stage = g.stage ?? null
@@ -160,32 +161,32 @@ export function bindNavigation(app) {
         (index) => {
           reset({ kind: 'campaign', stage: index })
         },
-        __DEV__ && testing ? openConsole : goHome,
+        !import.meta.release && testing ? openConsole : goHome,
         testing,
         showEnding,
         kind === 'international',
       )
       return
     }
-    if (__DEV__ && kind === 'developer') {
+    if (!import.meta.release && kind === 'developer') {
       consolePanel(app, show, chapter, resume)
       return
     }
     if (kind === 'ending' || kind === 'champion') {
-      if (kind === 'champion') {
+      if (!import.meta.schoolOnly && kind === 'champion') {
         panel.className = 'graduation champion'
         panel.innerHTML = championAlbum()
       } else {
         panel.className = 'graduation'
-        const unlocked = cupUnlocked(run)
+        const unlocked = !import.meta.schoolOnly && cupUnlocked(run)
         panel.innerHTML = `<h2 id="panelTitle">${t('result.graduate')}</h2>
           <div class="print"></div><footer>${t('home.ribbon')} <strong>${ROUTE.length} / ${ROUTE.length}</strong></footer>
           <div class="albumActions">
-            <button class="${unlocked ? 'paper' : 'primary'}" id="albumBack">${__DEV__ && origin === 'developer' ? t('dev.back') : t('result.club')}</button>
-            ${unlocked ? `<button class="primary" id="enterCup">${t('international.title')}　›</button>` : ''}
+            <button class="${unlocked ? 'paper' : 'primary'}" id="albumBack">${!import.meta.release && origin === 'developer' ? t('dev.back') : t('result.club')}</button>
+            ${!import.meta.schoolOnly && unlocked ? `<button class="primary" id="enterCup">${t('international.title')}　›</button>` : ''}
           </div>`
         panel.querySelector('.print').append(ids.graduation.content.cloneNode(true))
-        if (unlocked) panel.querySelector('#enterCup').onclick = () => show('international', testing ? 'developer' : 'home')
+        if (!import.meta.schoolOnly && unlocked) panel.querySelector('#enterCup').onclick = () => show('international', testing ? 'developer' : 'home')
       }
       panel.querySelector('#albumBack').onclick = back
       audio.play('ending')
@@ -233,8 +234,8 @@ export function bindNavigation(app) {
           stage !== null
             ? t(stage >= ROUTE.length ? 'international.stage' : 'club.stage', { number: stageNumber(stage) })
             : g.local ? mapFor(g).name
-            : g.ground?.arena ? (g.boats.length > 2 ? t('dev.worldSquads') : g.ground.name)
-            : request.kind === 'practice' ? t('dev.squads')
+            : g.ground?.arena ? g.ground.name
+            : !import.meta.release && request.kind === 'practice' ? t('dev.squads')
             : duel ? t('menu.online', { side: sides[duel.side] }) : g.cpu ? t('home.solo') : t('home.duo'),
           t('hud.aim', { side: seatLabel(active(g)) }),
         ].join(' · ') + '</p>',
@@ -255,7 +256,7 @@ export function bindNavigation(app) {
       if (window.chrome?.webview) action(t('menu.fullscreen'), () => window.chrome.webview.postMessage('fullscreen'))
       if (g.local && !g.naval) action(t('local.adjust'), () => show('local', 'pause'))
       if (!duel) action(t('menu.restart'), reset)
-      if (__DEV__ && testing) {
+      if (!import.meta.release && testing) {
         if (stage !== null)
           action(t('dev.win'), () => {
             simulateVictory(session)
@@ -285,12 +286,23 @@ export function bindNavigation(app) {
     app.run = rookie()
     show('developer', 'home')
   }
-  if (__DEV__) ids.developer.onclick = openConsole
+  function refreshHome() {
+    if (import.meta.schoolOnly) return
+    const locked = !cupUnlocked(campaign)
+    ids.worldCup.disabled = locked
+    ids.worldCup.title = locked ? t('international.locked') : t('international.title')
+    ids.worldCup.querySelector('small').innerHTML = locked
+      ? icon('lock') + campaign.cleared + '/' + ROUTE.length
+      : t('local.preset.3v3')
+  }
+  if (!import.meta.release) ids.developer.onclick = openConsole
   ids.homeLogo.append(document.querySelector('.logo').cloneNode(true))
   ids.intro.onclick = resume
   ids.arcade.onclick = () => show('club', 'home')
-  ids.worldCup.onclick = () => {
-    if (cupUnlocked(campaign)) show('international', 'home')
+  if (!import.meta.schoolOnly) {
+    ids.worldCup.onclick = () => {
+      if (cupUnlocked(campaign)) show('international', 'home')
+    }
   }
   ids.custom.onclick = () => show('local', 'home')
   ids.solo.onclick = () => show('setup', 'home', true)
@@ -309,5 +321,5 @@ export function bindNavigation(app) {
   overlay.onclick = (e) => {
     if (e.target === overlay && app.menu !== 'over') back()
   }
-  return { show, back, resume, openConsole }
+  return { show, back, resume, openConsole, refreshHome }
 }

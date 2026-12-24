@@ -6,7 +6,8 @@ import { chromium } from 'playwright-core'
 import messages from '../scripts/localization.mjs'
 import { campaignKey, previewSeason, ROUTE } from '../src/season.js'
 
-const url = pathToFileURL('build/web/' + messages['app.name'].zh + '.html').href
+const url = (folder, lang) => pathToFileURL('build/' + folder + '/' + messages['app.name'].zh + '.html').href + '#lang=' + lang
+const menuSizes = [[1366, 768], [320, 480], [568, 320], [390, 844], [667, 375]]
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 try {
   for (const lang of ['zh', 'en']) {
@@ -34,8 +35,9 @@ try {
       if (process.env.SCREENSHOTS) await page.screenshot({ path: 'build/layout-' + id + '.png' })
       assert.deepEqual(problems, [], id)
     }
-    await page.goto(url + '#lang=' + lang)
+    await page.goto(url('web', lang))
     await tap('#arcade')
+    assert.equal(await page.locator('#switchChapter, .chapterStamp').count(), 0)
     for (const width of [667, 844]) {
       await page.setViewportSize({ width, height: width === 667 ? 375 : 390 })
       await check('briefing', ['.clubBack', '#launchStage', '.firstPrize', '.tactic'])
@@ -69,16 +71,17 @@ try {
     await check('ammo', [...footer, '#mapPicker'])
     assert.ok((await page.innerText('#mapPicker')).includes(messages['arena.atlas.name'][lang]))
     assert.ok(await page.locator('#mapPicker').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
-    // The last locked round has the widest progress label.
-    await page.evaluate(([key, save]) => localStorage.setItem(key, JSON.stringify(save)),
-      [campaignKey('recess'), previewSeason(ROUTE.length - 1)])
-    await page.reload()
-    for (const [width, height] of [[1366, 768], [320, 480], [568, 320], [390, 844], [667, 375]]) {
+    const loadLastStage = async (development) => {
+      await page.evaluate(([key, save]) => localStorage.setItem(key, JSON.stringify(save)),
+        [campaignKey('recess', development), previewSeason(ROUTE.length - 1)])
+      await page.reload()
+    }
+    const menuButtons = ['#arcade', '#custom', '#solo', '#duo', '#online', '#rules']
+    await loadLastStage(false)
+    assert.equal(await page.locator('#worldCup').count(), 0)
+    for (const [width, height] of menuSizes) {
       await page.setViewportSize({ width, height })
-      await check('menu', ['#arcade', '#custom', '#solo', '#duo', '#online', '#rules'], '#home')
-      const gap = await page.locator('#worldCup:disabled').evaluate((el) =>
-        el.getBoundingClientRect().right - el.querySelector('small').getBoundingClientRect().right)
-      assert.ok(gap >= 8, 'World Cup progress too close to the edge at ' + width)
+      await check('menu', menuButtons, '#home')
       if (height < 375 || width === 320) continue
       await tap('#arcade')
       await page.locator('#slot').focus()
@@ -86,6 +89,23 @@ try {
       assert.ok(await page.locator('#editGear:focus-visible').count())
       await check('gear', ['#editGear', '#launchStage', '.clubBack'])
       await tap('.clubBack')
+    }
+    // The last locked round has the widest World Cup progress label.
+    await page.goto(url('debug', lang))
+    await loadLastStage(true)
+    for (const [width, height] of menuSizes) {
+      await page.setViewportSize({ width, height })
+      await check('debug-menu', [...menuButtons, '#developer', '#worldCup', '#language', '#homeSound'], '#home')
+      const dev = await page.locator('#developer').boundingBox()
+      for (const selector of ['#language', '.mast']) {
+        const other = await page.locator(selector).boundingBox()
+        assert.ok(dev.x + dev.width <= other.x || other.x + other.width <= dev.x ||
+          dev.y + dev.height <= other.y || other.y + other.height <= dev.y,
+        'Developer button overlaps ' + selector + ' at ' + width)
+      }
+      const gap = await page.locator('#worldCup:disabled').evaluate((el) =>
+        el.getBoundingClientRect().right - el.querySelector('small').getBoundingClientRect().right)
+      assert.ok(gap >= 8, 'World Cup progress too close to the edge at ' + width)
     }
     assert.deepEqual(errors, [])
     await page.close()

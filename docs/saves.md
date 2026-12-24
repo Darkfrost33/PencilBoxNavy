@@ -1,14 +1,17 @@
 # 存档与迁移
 
-战役、本机编队、双人和人机配装各有自己的 localStorage 键。键名沿用开发期约定，记录内的整数 `version` 决定如何解析，各类存档独立升级。
+战役、本机编队、双人和人机配装各有自己的 localStorage 键。记录内的整数 `version` 决定如何解析，各类存档独立升级。
 
 | 内容 | 存储键 | 读写入口 |
 | --- | --- | --- |
-| 两章战役 | `pencilbox.arcade.v1` | [season-store.js](../src/season-store.js) |
+| 正式版课间挑战赛 | `pencilbox.arcade.release` | [season-store.js](../src/season-store.js) |
+| 调试版两章战役 | `pencilbox.arcade.v1` | [season-store.js](../src/season-store.js) |
 | 本机编队 | `pencilbox.local-room.v1` | [local-room.js](../src/local-room.js) |
 | 人机、同屏双人配装 | `pencilbox.lineup.v1.solo`、`pencilbox.lineup.v1.duo` | [loadouts.js](../src/loadouts.js) |
 
 ## 战役进度
+
+正式版和调试版分开保存闯关进度。正式版首次使用新键时从第一关开始，不导入开发档，也不删除原记录。正式版的 `ids.stages` 仅包含课间挑战赛的关卡，`cupUnlocked` 始终为 `false`。下文涉及世界赛的内容只适用于调试版。本机编队和自由配装在相同存储环境下仍可共用。
 
 第一关已通关、升级点已用于耐久的记录如下。
 

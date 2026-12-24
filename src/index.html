@@ -119,7 +119,7 @@
   </div>
 </main>
 <section id="home" hidden aria-label="{{home.menu}}">
-  <button id="developer">⚙　{{home.developer}}</button>
+  <button data-requires="development" id="developer">⚙　{{home.developer}}</button>
   <button id="language" class="paper" title="{{app.switch}}"></button>
   <button id="homeSound" class="square" aria-label="{{home.mute}}" data-icon="sound"></button>
   <div class="homeContent">
@@ -128,8 +128,8 @@
       <div id="homeLogo"></div>
     </div>
     <div class="startList">
-      <button class="primary" id="arcade"><i data-icon="student"></i>{{home.arcade}} <small>Ⅰ</small></button>
-      <button class="primary" id="worldCup" disabled><i data-icon="anchor"></i>{{international.title}} <small></small></button>
+      <button class="primary" id="arcade"><i data-icon="student"></i>{{home.arcade}} <small>★</small></button>
+      <button data-requires="worldCup" class="primary" id="worldCup" disabled><i data-icon="anchor"></i>{{international.title}} <small></small></button>
       <button class="primary" id="custom"><i data-icon="flag"></i>{{home.custom}} <small>{{local.preset.3v3}}</small></button>
       <button class="primary" id="solo"><i data-icon="play"></i>{{home.solo}} <small>1P</small></button>
       <button class="primary" id="duo"><i data-icon="play"></i>{{home.duo}} <small>2P</small></button>

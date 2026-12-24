@@ -722,7 +722,7 @@ hit.rim,尺子卡在盒沿,Ruler caught on the rim
 dev.squads,3V3 试赛,3v3 trial
 play.teams,你是蓝方 1 号 · 与两名电脑队友一起击沉红方,You are Blue 1 · Defeat Red with two CPU teammates
 hud.member,{team} {number},{team} {number}
-arena.atlas.name,世界赛 · 远洋图,World Cup · Open Seas
+arena.atlas.name,远洋图,Open Seas
 arena.atlas.hint,超远距离 · 交替横风,Extreme range · Shifting wind
 arena.brief,按 Z 或点瞄准镜 · 横拖微调方向，留意横风,Press Z or tap Scope · Drag sideways to aim and watch the wind
 dev.world,世界赛 1V1,World Cup 1v1

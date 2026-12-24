@@ -24,18 +24,33 @@ try {
     assert.doesNotMatch(text, /\p{Script=Han}|\{\{|\bundefined\b/u, screen)
     if (process.env.SCREENSHOTS) await page.screenshot({ path: 'build/' + screen + '.png' })
   }
+  const checkRules = async (lang) => {
+    await click('#rules')
+    const spreads = new Set()
+    for (;;) {
+      const spread = await page.innerText('.spread')
+      assert.ok(!spreads.has(spread), 'Next must turn the page')
+      spreads.add(spread)
+      for (const id of ['international.title', 'international.locked', 'cup.chapter2'])
+        assert.ok(!spread.includes(messages[id][lang]), id)
+      if (lang === 'en') await check(spreads.size === 1 ? 'rules' : 'rules-' + spreads.size)
+      if (await page.textContent('#nextLeaf') === messages['book.close'][lang]) break
+      await click('#nextLeaf')
+    }
+    assert.ok((await page.innerText('.spread')).includes(messages['book.winTip'][lang]))
+    await click('#close')
+  }
   await page.goto(url)
   await ready('zh-CN')
   assert.equal(await page.title(), messages['app.title'].zh)
+  await checkRules('zh')
   await click('#language')
   await ready('en')
   assert.equal(await page.title(), messages['app.title'].en)
   await page.reload()
   await ready('en')
   await check('home')
-  await click('#rules')
-  await check('rules')
-  await click('#close')
+  await checkRules('en')
   await click('#online')
   await check('room')
   await click('#roomExit')

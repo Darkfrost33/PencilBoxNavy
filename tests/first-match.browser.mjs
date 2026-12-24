@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 import messages from '../scripts/localization.mjs'
+import { campaignKey, ROUTE } from '../src/season.js'
 
 const url = pathToFileURL('build/web/' + messages['app.name'].zh + '.html').href
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
@@ -28,6 +29,17 @@ try {
     await frame(16)
     assert.ok(await page.isEnabled('#fire'))
     assert.ok(await page.isHidden('#harbor'))
+  }
+  const winDock = async () => {
+    await depart()
+    assert.match(await page.innerText('#lessonText'), /65%/)
+    await page.keyboard.down('Space')
+    await page.clock.fastForward(988)
+    assert.equal(await page.innerText('#powerNote'), '65%')
+    assert.ok(await page.isHidden('#lastMark'))
+    await page.keyboard.up('Space')
+    for (let n = 0; n < 60 && await page.isHidden('.reward'); n++) await frame()
+    assert.ok(await page.isVisible('.reward'))
   }
   const viewport = async (width, height, hint) => {
     await page.setViewportSize({ width, height })
@@ -71,15 +83,11 @@ try {
   assert.ok(await page.isDisabled('#fire'))
   assert.equal(await page.innerText('#ap'), '60')
   await viewport(1280, 720, '#coach')
-  await depart()
-  assert.match(await page.innerText('#lessonText'), /65%/)
-  await page.keyboard.down('Space')
-  await page.clock.fastForward(988)
-  assert.equal(await page.innerText('#powerNote'), '65%')
-  assert.ok(await page.isHidden('#lastMark'))
-  await page.keyboard.up('Space')
-  for (let n = 0; n < 60 && await page.isHidden('.reward'); n++) await frame()
-  assert.ok(await page.isVisible('.reward'))
+  await winDock()
+  const key = campaignKey('recess', false)
+  const read = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), key)
+  const firstWin = await read()
+  assert.deepEqual(firstWin.ids.stages, ['dock'])
   await click('#panel .primary')
   await click('[data-plus="0"]')
   await click('#slot')
@@ -94,6 +102,32 @@ try {
   await click('#slot')
   assert.equal(await page.getAttribute(`[data-trait="${trait}"]`, 'aria-pressed'), 'true')
 
+  // A save with a gap in the schedule lets us earn the final reward with
+  // the same deterministic shot, through the normal release victory screen.
+  firstWin.ids.stages = ROUTE.filter((stage) => stage.id !== 'dock').map((stage) => stage.id)
+  await page.evaluate(([key, save]) => localStorage.setItem(key, JSON.stringify(save)), [key, firstWin])
+  await page.reload()
+  await frame()
+  await click('#arcade')
+  await click('#launchStage')
+  await click('#intro')
+  await viewport(1280, 720, '#coach')
+  await winDock()
+  const completed = await read()
+  assert.deepEqual(completed.ids.stages, ROUTE.map((stage) => stage.id))
+  assert.equal(completed.cupUnlocked, false)
+  assert.equal(await page.innerText('#panelTitle'), messages['result.graduate'].zh)
+  const result = await page.innerText('#panel')
+  for (const id of ['international.unlock', 'international.title', 'cup.chapter2'])
+    assert.ok(!result.includes(messages[id].zh), id)
+  await click('#panel .primary')
+  assert.ok(await page.isVisible('.print img'))
+  assert.equal(await page.locator('#enterCup').count(), 0)
+  assert.ok(!(await page.innerText('#panel')).includes(messages['international.title'].zh))
+  await click('#albumBack')
+  assert.equal(await page.innerText('#panelTitle'), messages['club.won'].zh)
+  assert.equal(await page.locator('#switchChapter').count(), 0)
+
   await page.goto(url + '#lang=en')
   await page.reload()
   await frame()
@@ -105,7 +139,7 @@ try {
     assert.ok(await page.isVisible('#notice.show'))
   }
   assert.deepEqual(errors, [])
-  console.log('Dock, undo, live victory, reward, loadout persistence and compact battle HUD passed.')
+  console.log('Dock, undo, first and final rewards, graduation, loadout persistence and compact battle HUD passed.')
 } finally {
   await browser.close()
 }

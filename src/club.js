@@ -39,6 +39,7 @@ export function defeat(loser) {
 }
 const country = (pilot) => t('country.' + pilot.country)
 export function championAlbum() {
+  if (import.meta.schoolOnly) return ''
   const lineup = INTERNATIONAL.map(({ pilot }) => pilot)
   lineup.splice(1, 0, HERO)
   const signatures = lineup.map((pilot) => {
@@ -66,7 +67,7 @@ function captainControls(s, hero, cup, stamp) {
   const damage = (hero.perk.hit ?? 1) * (hero.ship?.power ?? 1)
   const actual = [hero.hp, Math.round(damage * 100) + '%', mobility(hero).move, mobility(hero).turn]
   const trait = cup ? cupLoadout(s).trait : s.trait
-  const slotName = t(cup ? 'cup.mainSkill' : 'cup.schoolSkill')
+  const slotName = !import.meta.schoolOnly ? t(cup ? 'cup.mainSkill' : 'cup.schoolSkill') : t('club.equip')
   const points = `<div class="points">${STATS.map(({ name, step }, i) => {
     const marks = Array.from({ length: upgrades.limit },
       (_, j) => '<i class="' + (j < s.levels[i] ? 'on' : '') + '"></i>')
@@ -120,6 +121,17 @@ function schoolBriefing(board, s, lineup, { points, pts, slot, stamp }, allowed,
     ${starter ? `<div class="firstPrize">★　${t('club.prize', { name: prizeAt(1) })}</div>` : `<button id="editGear"><span>${FLEET[s.hull].name} · ${AMMO[s.ammo].name}</span><b>${allowed?.ammo.length === 1 ? t('club.hull') : t('club.gear')}　›</b></button>`}
    </section>
   </div>`
+}
+
+function campaignHeading(s, cup, title, progress) {
+  let stamp = '', switcher = ''
+  if (!import.meta.schoolOnly) {
+    const locked = !cupUnlocked(s)
+    const label = locked ? t('international.locked') : t(cup ? 'club.title' : 'international.title')
+    stamp = `<small class="chapterStamp">${t(cup ? 'cup.chapter2' : 'cup.chapter1')}</small>`
+    switcher = `<button id="switchChapter" ${locked ? 'disabled' : ''}>${icon(locked ? 'flag' : 'swap')}${label}</button>`
+  }
+  return `<div class="clubHeading"><h2 id="panelTitle">${stamp}${title}</h2>${switcher}<span>${progress}</span></div>`
 }
 
 export function clubhouse(panel, board, s, start, exit, testing, ending, showCup = false) {
@@ -183,7 +195,7 @@ export function clubhouse(panel, board, s, start, exit, testing, ending, showCup
     const scroll = panel.scrollTop
     panel.className = 'club skillLibrary'
     panel.innerHTML = `<div class="clubHeading"><h2 id="panelTitle">${slotName}</h2>
-      <span>${t('cup.skillHint')}</span></div>
+      <span>${t(!import.meta.schoolOnly ? 'cup.skillHint' : 'club.one')}</span></div>
       <section class="collection">${[-1, ...unlocked(s)].map((id) =>
         `<button data-trait="${id}" aria-pressed="${id === trait}">${traitCard(id)}</button>`
       ).join('')}</section><button class="paper clubBack">${t('club.back')}</button>`
@@ -205,19 +217,17 @@ export function clubhouse(panel, board, s, start, exit, testing, ending, showCup
     panel.scrollTop = 0
   }
   function draw() {
-    const cup = level >= ROUTE.length
+    const cup = !import.meta.schoolOnly && level >= ROUTE.length
     const route = cup ? INTERNATIONAL : ROUTE
     const offset = cup ? ROUTE.length : 0
     const cleared = cup ? s.international ?? 0 : s.cleared
     const done = cleared === route.length
     const lineup = schoolMatch(s, level)
     const allowed = cup || testing ? null : availableGear(s.cleared)
-    const progress = __DEV__ && testing
+    const progress = !import.meta.release && testing
       ? t('club.testing')
       : seasonSessionOnly() ? t('club.local') : t('club.progress', { count: cleared, total: route.length })
     const title = cup ? t(done ? 'international.won' : 'international.title') : t(done ? 'club.won' : 'club.title')
-    const locked = !cupUnlocked(s)
-    const switcher = locked ? t('international.locked') : t(cup ? 'club.title' : 'international.title')
     const routeButton = ({ pilot }, n) => {
       const p = CLASS[pilot]
       const name = cup ? country(p) + ' · ' + p.name : p.name
@@ -228,15 +238,14 @@ export function clubhouse(panel, board, s, start, exit, testing, ending, showCup
     }
     const stamp = `<em>${t('club.stage', { number: pad(stageNumber(level)) })}</em>`
     const controls = captainControls(s, lineup.boats[0], cup, stamp)
-    const briefing = cup ? cupBriefing(board, lineup, controls)
+    const briefing = !import.meta.schoolOnly && cup ? cupBriefing(board, lineup, controls)
       : schoolBriefing(board, s, lineup, controls, allowed, testing)
     panel.className = cup ? 'club international' : 'club'
-    panel.innerHTML = `<div class="clubHeading"><h2 id="panelTitle"><small class="chapterStamp">${t(cup ? 'cup.chapter2' : 'cup.chapter1')}</small>${title}</h2>
-    <button id="switchChapter" ${locked ? 'disabled' : ''}>${icon(locked ? 'flag' : 'swap')}${switcher}</button><span>${progress}</span></div>
+    panel.innerHTML = `${campaignHeading(s, cup, title, progress)}
   <nav class="route">${route.map(routeButton).join('')}</nav>
   ${briefing}
   <div class="clubFoot">
-    <button class="paper clubBack">${__DEV__ && testing ? t('club.console') : t('club.home')}</button>
+    <button class="paper clubBack">${!import.meta.release && testing ? t('club.console') : t('club.home')}</button>
     ${done ? `<button id="albumEnd">★ ${t(cup ? 'international.album' : 'club.album')}</button>` : ''}
     ${s.cleared && !testing ? `<button id="restartRun" aria-haspopup="dialog">${t('club.restart')}</button>` : ''}
     <button id="launchStage" class="primary">${stageCleared(s, level) ? t('club.replay') : t('club.start')}　›</button>
@@ -253,12 +262,12 @@ export function clubhouse(panel, board, s, start, exit, testing, ending, showCup
       for (const k of ['plus', 'minus'])
         handle('[data-' + k + '="' + i + '"]', () => update(() => (s.levels[i] += k === 'plus' ? 1 : -1)))
     }
-    handle('#switchChapter', () => {
+    if (!import.meta.schoolOnly) handle('#switchChapter', () => {
       level = current(!cup)
       draw()
     })
     handle('#albumEnd', () => ending(cup))
-    if (cup) bindCup(panel, board, s, lineup, { handle, update, draw })
+    if (!import.meta.schoolOnly && cup) bindCup(panel, board, s, lineup, { handle, update, draw })
     else handle('#editGear', () => {
       panel.className = 'assembly'
       const opponent = STAGES[level]

@@ -64,7 +64,7 @@
   margin-top: 0.44em;
   border-radius: 0;
 }
-/* Equal side columns keep each label centred beside the World Cup lock. */
+/* Equal side columns keep labels centred beside icons and badges. */
 .startList {
   display: grid;
   justify-items: center;
@@ -135,14 +135,6 @@ html:lang(en) .ribbon, html:lang(en) .startList button { letter-spacing: .015em;
   box-shadow: inset 0 3px #ffe898, inset 0 -4px #d88b1b, var(--shadow);
 }
 #home #arcade :is(svg,small) { color: inherit; }
-#home #worldCup { background: var(--red); }
-#home #worldCup:disabled { background: #49576c; }
-#worldCup small {
-  display: flex;
-  gap: .3em;
-  align-items: center;
-}
-#worldCup:disabled small { justify-self: end; font-size: .7em; }
 #home :is(#solo,#custom,#duo):hover { background: #244a77; }
 #home button:focus-visible { outline-color: var(--cream); outline-offset: 3px; }
 

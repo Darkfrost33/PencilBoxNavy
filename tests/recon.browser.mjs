@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 import messages from '../scripts/localization.mjs'
+import { campaignKey, previewSeason, ROUTE } from '../src/season.js'
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 const errors = []
@@ -17,10 +18,9 @@ try {
   }
   const now = new Date('2026-02-01T00:00:00Z')
   await page.clock.install({ time: now })
-  await page.goto(pathToFileURL('build/web/' + messages['app.name'].zh + '.html').href + '#lang=zh')
-  await page.evaluate(() => localStorage.setItem('pencilbox.arcade.v1', JSON.stringify({
-    cleared: 12, hull: 0, ammo: 0, levels: [3, 3, 3, 3], trait: -1,
-  })))
+  await page.goto(pathToFileURL('build/debug/' + messages['app.name'].zh + '.html').href + '#lang=zh')
+  await page.evaluate(([key, save]) => localStorage.setItem(key, JSON.stringify(save)),
+    [campaignKey('recess'), { ...previewSeason(ROUTE.length), levels: [3, 3, 3, 3] }])
   await page.reload()
   await click('#worldCup')
   assert.ok((await page.innerText('.cupFog')).includes(messages['stage.sumi.hint'].zh))

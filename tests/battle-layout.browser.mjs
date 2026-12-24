@@ -123,7 +123,7 @@ try {
     await page.goto(url + '#lang=' + lang)
     const last = ROUTE.length - 1
     await page.evaluate(([key, save]) => localStorage.setItem(key, JSON.stringify(save)),
-      [campaignKey('recess'), { ...rookie(), cleared: last }])
+      [campaignKey('recess', false), { ...rookie(), cleared: last }])
     for (const [stage, w, h] of [[0, 1300, 800], [last, 1200, 760]]) {
       await page.setViewportSize({ width: w, height: h })
       await page.reload()

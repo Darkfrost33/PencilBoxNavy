@@ -1,7 +1,6 @@
 import { t } from './i18n.js'
 import { editions } from './editions.js'
-import { ARENAS, MAPS, mapSketch, mapFor } from './grounds.js'
-import { stageNumber } from './season.js'
+import { ARENAS, MAPS, mapSketch } from './grounds.js'
 import { formation } from './formations.js'
 import { attributes } from './charts.js'
 import { copyRoster } from './loadouts.js'
@@ -336,16 +335,12 @@ export function choose(panel, board, pending, { saved, warn, start, cancel, seat
   draw()
 }
 export function opening(g) {
-  const cup = g.campaignId === 'international'
   const cards = g.boats.map(
-    (b) => {
-      const country = cup ? `<em>${t('country.' + b.perk.country)}</em>` : ''
-      return `<div>${portrait(b.pilot)}${country}<strong>${b.perk.name}</strong><small>${b.name}</small></div>`
-    },
+    (b) => `<div>${portrait(b.pilot)}<strong>${b.perk.name}</strong><small>${b.name}</small></div>`,
   )
   const boss = g.boats[1].boss
-  const title = cup ? t('international.stage', { number: stageNumber(g.stage) }) : t('intro.bell')
-  const mode = cup ? mapFor(g).name : boss
+  const title = t('intro.bell')
+  const mode = boss
     ? t(boss.id === 'doubleCheck' ? 'intro.rep' : 'intro.boss', { name: boss.name })
     : g.boats.length > 2 ? t('intro.free') : t('intro.duel')
   return `<span class="ringing">${title}</span><div class="versus">${cards.join('<b>VS</b>')}</div><span class="duel">${mode}</span><small>${t('intro.skip')}</small>`
