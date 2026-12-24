@@ -54,10 +54,7 @@
   <div id="gestureHint" hidden><div id="dragCost" hidden></div><aside id="cancelTip" hidden><i aria-hidden="true"></i>{{hud.cancel}}</aside></div>
   <div id="hitLight"></div>
   <div id="supply" hidden><b></b></div>
-  <div id="labels">
-    <i id="markBlue" class="playerMark" aria-hidden="true"></i>
-    <i id="markRed" class="playerMark" aria-hidden="true"></i>
-  </div>
+  <div id="labels"></div>
   <dialog id="traits" aria-labelledby="traitName"></dialog>
   <div id="koLines" hidden></div>
   <div id="burst" hidden></div>
@@ -96,13 +93,25 @@
       </label>
       <div class="trigger">
 
-        <aside id="power" data-memory="{{hud.memory}}" hidden>
-          <b id="powerNote" hidden></b>
-          <div class="meter"><div id="fill"></div><div class="ticks"></div><div id="tip"></div></div>
+        <aside id="power" hidden>
+          <span id="chargeHint"></span>
+          <b id="memoryPower">{{hud.memory}}</b>
+          <b id="powerNote"></b>
+          <div class="meter">
+            <div id="fill"></div><div class="ticks"></div>
+            <i id="lastMark" aria-hidden="true" hidden></i>
+            <i id="pierceMark" aria-hidden="true" hidden></i>
+            <div id="tip"></div>
+          </div>
+          <small id="lastPower" hidden></small>
+          <small id="piercePower" hidden></small>
 
         </aside>
         <button id="fire" aria-label="{{hud.fireKey}}">
           <i data-icon="blast"></i><strong>{{hud.charge}}</strong><kbd>{{hud.space}}</kbd>
+        </button>
+        <button id="cpuSpeed" type="button" aria-pressed="false" hidden>
+          <strong></strong><b></b><small></small>
         </button>
       </div>
     </div>

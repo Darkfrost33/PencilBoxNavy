@@ -1,0 +1,267 @@
+/* Keep the paper backing within the existing anchors. Only the portrait
+   captures taps, and the whole silhouette casts a single shadow. */
+#labels .label {
+  --portrait: clamp(54px, 5.35vw, 70px);
+  --rail: 22px;
+  --frame: 12px;
+  --rim: 10px;
+  --lip: 5px;
+  --base: calc(var(--rail) + 2 * var(--rim));
+  --shield: min(28px, var(--portrait) + var(--lip) - var(--rail) - var(--rim) - 4px);
+  position: absolute;
+  left: var(--plate-x);
+  top: var(--plate-y);
+  transform: translate(-50%, -100%);
+  display: flex;
+  align-items: flex-end;
+  width: clamp(174px, 16.5vw, 242px);
+  filter: drop-shadow(0 1px var(--ink)) drop-shadow(0 3px 3px #071b3659);
+}
+#labels .label::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--base);
+  background: linear-gradient(115deg, #fff2c9, #fff8e5 55%, #ffe9b8);
+  border-radius: var(--frame);
+  border: 2px solid var(--ink);
+  box-shadow: inset 0 2px #fffdf0, inset 0 -2px #dca962;
+  box-sizing: border-box;
+}
+#labels.melee .label {
+  --portrait: clamp(48px, 4.5vw, 58px);
+  --rail: 19px;
+  --frame: 10px;
+  width: clamp(140px, 13vw, 176px);
+}
+#labels .pilot {
+  position: relative;
+  z-index: 1;
+  margin: 0 var(--lip) var(--lip);
+  flex: none;
+  width: var(--portrait);
+  height: var(--portrait);
+  border-radius: var(--frame);
+  border: 2px solid var(--ink);
+  overflow: hidden;
+  background: var(--team);
+}
+/* Crop the printed cell, not the atlas, so neighbouring cells never bleed. */
+#labels .pilot .face {
+  display: block;
+  width: 100%;
+  height: 100%;
+  scale: 1.24;
+  transform-origin: 50% 38%;
+}
+#labels .pilot .crewBadge {
+  display: grid;
+  background: var(--team);
+  scale: 1;
+}
+#labels .pilot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--frame) - 2px);
+  border: 2px solid var(--trim);
+  box-shadow: inset 0 0 0 1px #10203c9e;
+}
+#labels :is(.current, .mine) .pilot::after { border-color: #ffdb56; border-width: 3px; }
+#labels .pilot:hover::after { border-color: #fff6c2; }
+#labels .pilot:focus-visible { outline: 3px solid #fff3a3; outline-offset: 2px; }
+#labels .painted .pilot { filter: drop-shadow(0 0 4px #ff2690); }
+/* Attach the pointer to the paper edge facing the boat. */
+#labels .label::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 9px;
+  left: var(--tip-x);
+  top: calc(100% - 1px);
+  translate: -50% 0;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  background: var(--ink);
+}
+#labels .label.below::after {
+  top: auto;
+  left: clamp(var(--portrait) + 15px, var(--tip-x), var(--tip-limit, 100%));
+  bottom: calc(var(--base) - 1px);
+  rotate: 180deg;
+}
+#labels .below.shielded { --tip-limit: calc(100% - 2 * var(--shield) - 18px); }
+#labels .label:is(.west, .east)::after {
+  top: clamp( 100% - var(--base) + 9px, var(--tip-y, 100% - var(--base) / 2), 100% - 9px );
+  translate: -50% -50%;
+}
+#labels .label.west::after { left: calc(100% + 3px); rotate: -90deg; }
+#labels .label.east::after { left: -3px; rotate: 90deg; }
+#labels .hp {
+  flex: 1;
+  position: relative;
+  margin: 0 calc(var(--lip) + 2px) calc(var(--rim) + 1px) 0;
+  height: var(--rail);
+  background: #263349;
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  box-shadow: 0 1px #fffdf1;
+}
+#labels .hp > :is(div, em, .patch) {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 3px;
+}
+#labels .hp em { background: #ffe280; }
+#labels .hp div {
+  background: linear-gradient(#ffffff91 0 16%, #ffffff26 16% 33%, transparent 33%, #081b3733), linear-gradient(var(--trim), var(--team));
+}
+#labels .hp:not([aria-valuenow="0"]) div { min-width: 4px; }
+/* One cell per ten maximum HP. The mask stays put while damage drains. */
+#labels .hp::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to left, #08172acd 1px, transparent 1px) left / calc(100% / var(--segments)) 100%;
+}
+#labels .danger .hp {
+  outline: 2px solid #ffbb38;
+  box-shadow: 0 2px #801a10, 0 0 9px #c52b14;
+}
+#labels .danger .hp div { background: linear-gradient(#fff29c, #ff7841 36%, #ff4828); }
+#labels .sticky .hp { box-shadow: 0 3px #26b794; }
+/* Keep the shield on the paper edge without shifting the health cells. */
+#labels .shieldBuff {
+  position: absolute;
+  bottom: calc(var(--rail) + var(--rim) + 4px);
+  right: calc(var(--lip) + 2px);
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  pointer-events: none;
+}
+#labels .shieldBuff svg { width: var(--shield); height: var(--shield); }
+#labels .shieldBuff b {
+  color: #fff4cd;
+  font: 900 clamp(14px, var(--shield) * .72, 19px)/1 Arial, sans-serif;
+  -webkit-text-stroke: .2em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 2px var(--ink);
+}
+#labels .hp .patch { display: none; }
+#labels .preRepair .patch {
+  display: block;
+  opacity: .76;
+  background: repeating-linear-gradient(-55deg, #4ceb9f 0 5px, #cdffd4 5px 8px);
+}
+#labels .preRepair .hp { outline: 2px solid #47da8e; }
+#labels .label:has(.skillPop:not([hidden])) { z-index: 2; }
+#labels .skillPop {
+  position: absolute;
+  left: 50%;
+  top: 106%;
+  transform: translateX(-50%);
+  font-size: clamp(11px, 1.1vw, 15px);
+  font-weight: 900;
+  text-align: center;
+  width: max-content;
+  max-width: min(100%, 19em);
+  line-height: 1.3;
+  padding: .26em .5em;
+  color: #153452;
+  background: #ffdc6a;
+  box-shadow: 0 2px var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: .5em;
+}
+#labels .below .skillPop { top: auto; bottom: 106%; }
+#labels .skillPop[data-type="paint"] { background: #ff5f9d; color: #3d0a24; }
+#labels .skillPop[data-type="shield"] { background: #88edff; }
+#labels .skillPop[data-type="heal"] { background: #aff59c; }
+/* In a tight formation, put the rail below the portrait so each pair
+   can stay beside its own boat. */
+#labels.stacked .label {
+  flex-direction: column;
+  align-items: center;
+  --base: 35px;
+  --rail: 12px;
+  --shield: 20px;
+  width: 92px;
+}
+#labels.stacked.melee .label { width: clamp(68px, 21vw, 82px); }
+#labels.stacked .label::before { border-bottom-width: 1px; }
+#labels.stacked .pilot { margin: 0; }
+#labels.stacked .shielded .pilot { margin-right: var(--shield); }
+#labels.stacked .shieldBuff {
+  flex-direction: column;
+  top: calc(var(--portrait) / 2);
+  bottom: auto;
+  translate: 0 -50%;
+  right: calc((100% - var(--portrait) - var(--shield)) / 2 - 1px);
+}
+#labels.stacked .hp {
+  flex: none;
+  width: calc(100% - 8px);
+  margin: 2px 0;
+  z-index: 1;
+}
+#labels.stacked .label::after { width: 10px; height: 6px; }
+#labels.stacked .label.below::after { bottom: calc(100% - 1px); left: 50%; }
+#labels.stacked .label.west::after { left: calc(100% + 2px); }
+#labels.stacked .label.east::after { left: -2px; }
+#game .red .pilot .face:is([data-pilot-art="bia"],[data-pilot-art="misha"],[data-pilot-art="ravi"]) {
+  transform: scaleX(-1);
+}
+
+@media (min-width: 911px) and (min-height: 581px) {
+  #game.worldArena.overview #labels .label {
+    --portrait: 54px;
+    --rail: 19px;
+    --frame: 10px;
+    width: 174px;
+  }
+  #game.worldArena.overview #labels.melee .label {
+    --portrait: 49px;
+    --rail: 17px;
+    --rim: 9px;
+    width: 144px;
+  }
+}
+
+@media (max-width: 910px), (max-height: 580px) {
+  #labels .label {
+    --portrait: 50px;
+    --rail: 18px;
+    --frame: 9px;
+    --rim: 8px;
+    --lip: 4px;
+    width: 158px;
+  }
+  #labels.melee .label {
+    --portrait: 46px;
+    --rail: 16px;
+    width: 128px;
+  }
+}
+
+@media (max-width: 690px), (max-height: 500px) {
+  #labels .label {
+    --portrait: 46px;
+    --rail: 17px;
+    width: min(148px, 45vw);
+  }
+  #labels.melee .label {
+    --portrait: 44px;
+    --rail: 15px;
+    width: min(124px, 35vw);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #labels .label { transition: opacity .16s; }
+  #labels .hp div { transition: width .21s cubic-bezier(.1, .72, .35, 1); }
+  #labels .preRepair .patch { animation: trialPulse 1.1s ease-in-out infinite alternate; }
+  @keyframes trialPulse {
+    from { opacity: .48; }
+    to { opacity: 1; }
+  }
+}

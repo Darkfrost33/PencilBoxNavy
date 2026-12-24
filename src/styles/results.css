@@ -1,0 +1,164 @@
+.winner b { display: block; }
+.winner .face {
+  width: 94px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  transform: rotate(-3deg);
+  outline: 3px solid white;
+  box-shadow: 0 4px 5px #0003;
+}
+.winner { color: var(--team); font-size: 20px; }
+.defeat {
+  display: flex;
+  align-items: center;
+  gap: 0.98em;
+  margin: 0.2em auto 1.1em;
+}
+#panel.finish {
+  width: min(535px, 100%);
+  font-size: clamp(14px, 2.32vh, 19px);
+  padding: 1.19em 1.58em 1.56em;
+}
+#panel.finish h2 { margin: 0 0 0.7em; font-size: 1.56em; }
+.still {
+  width: 51%;
+  flex-shrink: 0;
+  border: 3px solid var(--ink);
+  border-radius: 0.71em;
+  box-shadow: 0 0.22em var(--ink);
+  transform: rotate(-3deg);
+  overflow: hidden;
+}
+.still .face { display: block; width: 100%; }
+.defeat > div:last-child { flex: 1; }
+.defeat strong { color: var(--red); font-size: 1.2em; }
+#panel .defeat p {
+  font-size: 1em;
+  padding: 0.55em 0.7em;
+  background: white;
+  border: 2px solid;
+  border-radius: 0.8em;
+  box-shadow: 0 0.13em var(--ink);
+  margin: 0.5em 0;
+  line-height: 1.5;
+}
+.reward {
+  margin-bottom: 0.6em;
+  padding: 0.52em 0.26em;
+  background: #ffd862;
+  border: 2px solid var(--ink);
+  border-radius: 0.37em;
+  font-size: 0.95em;
+}
+#panel.finish .summary { font-size: 0.79em; margin: 0; }
+#panel.finish button {
+  height: 2.55em;
+  margin-top: 0.68em;
+  font-size: 1em;
+}
+#panel.graduation {
+  width: min(1140px, 124vh, 100%);
+  padding: 1.1em 1.4em 1.42em;
+  font-size: clamp(13px, min(1.67vw, 2.24vh), 20px);
+}
+#panel.graduation h2 {
+  font-size: 1.6em;
+  margin: 0 0 0.57em;
+  color: #c63724;
+}
+.graduation .print {
+  padding: 0.4em;
+  background: white;
+  box-shadow: 0 0.2em 0.43em #62381854;
+  border-radius: 0.37em;
+}
+.graduation img { display: block; width: 100%; }
+.graduation footer { margin-top: 1.03em; letter-spacing: 0.09em; }
+.graduation strong {
+  background: #d24527;
+  color: #fff8d9;
+  border-radius: 0.36em;
+  padding: 0.1em 0.59em;
+  margin-left: 0.6em;
+}
+#panel.graduation button {
+  margin-inline: auto;
+  height: 2.52em;
+  font-size: 1em;
+  width: 12em;
+}
+/* Both albums are reachable after the Recess Cup. */
+.albumActions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 1em;
+  gap: 1em;
+}
+#panel.graduation .albumActions button { margin: 0; }
+#panel.champion {
+  width: min(790px, 100%);
+  background: repeating-linear-gradient(transparent 0 29px, #5289b425 29px 30px), #fff7dc;
+}
+.signatures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1em;
+  padding: 1em 0;
+  border-block: 2px dashed #be9056;
+}
+.signatures figure {
+  display: grid;
+  justify-items: center;
+  gap: 0.43em;
+  padding: 0.35em;
+  margin: 0;
+  background: #fffef5;
+  box-shadow: 0 0.2em 0.4em #58291142;
+  rotate: -3deg;
+}
+.signatures figure:nth-child(even) { rotate: 3deg; }
+.signatures .face { width: min(100%, 17vh); border: 2px solid var(--ink); }
+.signatures .captain { background: #ffcf52; }
+.signatures small { display: block; color: #76502b; }
+.champion p {
+  margin: 0.9em auto;
+  width: min(100%, 32em);
+  line-height: 1.5;
+}
+.localFinish button { touch-action: pan-y; }
+#panel.localFinish { width: min(570px, 100%); }
+.scoreSheet {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: clamp(12px, 3vw, 16px);
+}
+.scoreSheet thead { color: #735232; font-size: .8em; }
+.scoreSheet th, .scoreSheet td { padding: .28em .12em; }
+.scoreSheet tbody th {
+  border-left: .36em solid var(--squad);
+  display: flex;
+  align-items: center;
+  text-align: left;
+}
+.scoreSheet .face {
+  border-radius: 50%;
+  width: 2.45em;
+  margin-inline: .4em;
+}
+.scoreSheet small { display: block; color: var(--squad); }
+.scoreSheet tr { border-bottom: 1px solid #af804c5e; }
+.scoreSheet .won { background: #ffe2a1; }
+#panel.cupReport { width: min(620px, 100%); }
+
+@media (max-width: 690px) {
+  #panel.finish { padding: 1.12em; }
+  #panel.graduation .albumActions button { white-space: normal; }
+  .signatures { gap: 0.45em; }
+  .signatures figcaption { font-size: 0.84em; }
+  .albumActions { gap: 0.46em; }
+}
+
+@media (max-width: 619px), (max-width: 700px) and (min-height: 521px) {
+  #panel.localFinish { padding: 1em .5em; }
+}

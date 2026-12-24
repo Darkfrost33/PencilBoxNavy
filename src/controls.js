@@ -1,6 +1,7 @@
 import { t } from './i18n.js'
 import {
   active,
+  evades,
   inSupply,
   isCPU,
   RAD,
@@ -8,8 +9,6 @@ import {
   lever,
   leverPoint,
   propose,
-  accept,
-  restore,
 } from './game.js'
 import * as audio from './sound.js'
 
@@ -80,10 +79,42 @@ export function manualTurn(center, startX, startY) {
     return Math.abs(angle) < 1e-6 ? 0 : angle
   }
 }
+function moveLabel(g, pose) {
+  const map = g.ground
+  if (g.recon) return t('world.commitMove')
+  if (g.turn === 0 && map?.exit != null && !map.departed && pose.z <= map.exit) return t('drag.depart')
+  if (inSupply(g, pose)) return t('drag.preview', { item: g.supply.label })
+  if (g.cpu && evades(g, pose)) return t('drag.evade')
+  return t('drag.move')
+}
+// Measure this gesture from its snapshot. Evading uses the whole turn's displacement.
+export function dragPreview(g, { issue, cost, mode, pose, from, sprint, gun }) {
+  if (issue) {
+    const reason = issue === t('move.stamina') ? t('drag.shortage', { cost, ap: g.ap }) : issue
+    return reason + '\n' + t('drag.invalid')
+  }
+  let title
+  if (mode === 'move') {
+    const action = moveLabel(g, pose)
+    if (!cost) return action
+    const distance = Math.round(Math.hypot(pose.x - from.x, pose.z - from.z) * 50)
+    title = t('drag.distance', { action, distance })
+  } else if (mode === 'aim') {
+    if (!cost) return t('drag.turn')
+    const angle = (pose.angle - from.angle) / RAD
+    const degrees = Math.abs(angle).toFixed(Math.abs(angle) < 0.1 ? 3 : 1)
+    title = t(angle > 0 ? 'drag.ccw' : 'drag.cw', { degrees })
+  } else {
+    const value = Math.round(pose.extensions[gun] * 100)
+    if (!cost) return t('scope.ruler', { value }) + '\n' + t('drag.rulerTip')
+    title = t(pose.extensions[gun] > from.extensions[gun] ? 'drag.extend' : 'drag.retract', { value })
+  }
+  const budget = sprint ? t('drag.sprint', { left: g.ap }) : t('drag.cost', { cost, left: g.ap - cost })
+  return title + '\n' + budget
+}
 export class Controls {
-  constructor(ui, board, getGame, blocked, feedback, refresh) {
-    Object.assign(this, { ui, board, getGame, blocked, feedback, refresh })
-    this.history = []
+  constructor(ui, board, getSession, blocked, feedback, refresh) {
+    Object.assign(this, { ui, board, getSession, blocked, feedback, refresh })
     const sea = ui.sea
     // Chorded mouse buttons may produce pointermove, not a second pointerdown.
     const abort = (e) => {
@@ -108,20 +139,22 @@ export class Controls {
     sea.onpointerleave = () => (ui.objectHint.hidden = true)
     ui.undo.onclick = () => this.undo()
   }
+  getGame() {
+    return this.getSession().state
+  }
   canAct() {
     const g = this.getGame()
     return !this.blocked() && !isCPU(g) && g.phase === 'aim' && !this.board.voyage
   }
   reset() {
     this.cancel()
-    this.history = []
     this.sync()
   }
   sync() {
     const g = this.getGame()
     this.ui.undo.disabled =
       this.blocked() ||
-      !this.history.length ||
+      !this.getSession().history.length ||
       !!this.pointer ||
       !!this.board.voyage ||
       isCPU(g) ||
@@ -142,7 +175,6 @@ export class Controls {
       return
     }
     this.ui.notice.classList.remove('show')
-    this.ui.cancelTip.hidden = e.pointerType !== 'mouse'
     this.pointer = { id: e.pointerId, mode, hit, x: e.clientX, y: e.clientY }
     if (mode === 'aim') this.pointer.turn = this.board.scope
       ? (x) => (e.clientX - x) * 24 * RAD / Math.max(420, this.board.w)
@@ -210,40 +242,22 @@ export class Controls {
     }
     this.board.ghost = action
     const tip = this.ui.dragCost
-    const desc =
-      mode === 'move'
-        ? g.recon
-          ? t('world.commitMove')
-          : inSupply(g, action.pose)
-            ? t('drag.preview', { item: g.supply.label })
-            : Math.hypot(action.pose.x - g.start.x, action.pose.z - g.start.z) >= 2 && g.cpu
-              ? t('drag.evade')
-              : t('drag.move')
-        : mode === 'aim'
-          ? action.cost
-            ? action.pose.angle > b.angle
-              ? t('drag.ccw')
-              : t('drag.cw')
-            : t('drag.turn')
-          : action.pose.extensions[action.gun] === b.extensions[action.gun]
-            ? t('drag.rulerTip')
-            : action.pose.extensions[action.gun] > b.extensions[action.gun]
-              ? t('drag.extend')
-              : t('drag.retract')
-    tip.textContent = action.issue
-      ? t('drag.invalid', { issue: action.issue })
-      : action.sprint
-        ? t('drag.sprint', { action: desc })
-        : action.cost > 0 ? t('drag.cost', { action: desc, cost: action.cost }) : desc
+    tip.textContent = dragPreview(g, action)
     tip.hidden = false
     tip.classList.toggle('denied', !!action.issue)
+    this.ui.cancelTip.hidden = e.pointerType !== 'mouse' || !!action.issue || !action.cost
     const hint = this.ui.gestureHint
     hint.hidden = false
-    const gap = mode === 'ruler' || this.ui.cancelTip.hidden ? 48 : 29
+    const gap = mode === 'ruler' || e.pointerType !== 'mouse' ? 48 : 29
     const h = hint.offsetHeight,
       w = hint.offsetWidth
+    const top = this.ui.turnText.getBoundingClientRect().bottom + 6
+    const bottom = this.ui.controls.getBoundingClientRect().top - h - 6
+    const above = y - gap - h, below = y + gap
+    const target = above >= top || (above >= 6 && below > bottom)
+      ? Math.min(above, bottom) : Math.max(below, top)
     hint.style.left = Math.max(5, Math.min(innerWidth - w - 5, x - w / 2)) + 'px'
-    hint.style.top = Math.min(innerHeight - h - 6, y < gap + h + 6 ? y + gap : y - gap - h) + 'px'
+    hint.style.top = Math.max(6, Math.min(innerHeight - h - 6, target)) + 'px'
     this.refresh()
   }
   release() {
@@ -268,17 +282,11 @@ export class Controls {
     this.apply(propose(g, mode, args))
   }
   apply(a) {
-    const g = this.getGame()
     if (a.issue) {
       audio.play('deny')
       this.feedback(t('drag.cancel', { issue: a.issue }), 0.9)
-    } else if (a.cost > 1e-6 && accept(g, a)) {
+    } else if (a.cost > 1e-6 && this.getSession().apply(a)) {
       if (a.sprint) this.feedback(t('hud.sprint'), 1.4)
-      // Exploring new water is irreversible. Keep ruler and aim undo available.
-      if (g.recon && a.mode === 'move') this.history.length = 0
-      else this.history.push(a.from)
-      this.replicate?.(a)
-      if (a.mode !== 'aim') this.board.travel(a, g)
       audio.play(a.mode === 'move' ? 'sail' : a.mode === 'ruler' ? 'click' : 'turn')
     } else if (a.mode === 'aim') this.feedback(t(this.board.scope ? 'scope.drag' : 'drag.turnTip'), 1.3)
     this.board.shadows()
@@ -290,11 +298,7 @@ export class Controls {
     this.refresh()
   }
   undo() {
-    if (!this.canAct() || this.pointer || !this.history.length) return
-    const g = this.getGame(),
-      state = this.history.pop()
-    restore(g, state)
-    this.replicate?.(null)
+    if (!this.canAct() || this.pointer || !this.getSession().undo()) return
     this.board.shadows()
     audio.play('click')
     this.refresh()

@@ -37,16 +37,18 @@ hud.high,高抛,High
 hud.fireKey,按住空格蓄力，松开发射,Hold Space to charge and release to fire
 hud.charge,按住蓄力,Hold to charge
 hud.space,空格,Space
-hud.camera,切换视角,Switch view
+hud.camera,切换全局俯视和近景,Switch between overview and close view
 hud.top,俯视,Top
-hud.angle,斜视,Tilt
+hud.angle,近景,Near
 hud.memory,记住刻度,Power memory
 hud.round,第 {round} 回合,Round {round}
 hud.aim,{side}行动,{side} to move
 coach.dragSide,拖住盒边黄圈，驶出粉笔码头,Drag the yellow ring on the rim to leave the dock
 coach.dragLid,拖住盒盖黄圈，往出港圈移动,Drag the yellow ring on the lid to the exit
 coach.practice,试射,Test shot
-coach.fire,按住红钮蓄力，松开发射,Hold the red button to charge. Release to fire.
+coach.fire,按住蓄力键，松开发射,Hold to charge. Release to fire.
+coach.firstShot,按住蓄力，试试到 {power}% 松手,Hold to charge. Try releasing at {power}%.
+coach.pierce,穿透 ≥{power}%,Pierce ≥{power}%
 coach.turn,转向,Turn
 coach.turnStart,按住黄圈，绕自己的船画弧,Drag the yellow ring in an arc around your boat
 coach.turnAgain,飞燕换位了，绕船画弧调整船头,Feiyan moved. Drag around your boat to aim again.
@@ -68,18 +70,21 @@ drag.second,请拖动第二把尺子,Drag the second ruler
 drag.lock,已锁定,Locked
 drag.ruler,推拉尺子,Slide ruler
 drag.case,移动笔盒,Move case
-drag.preview,预览{item},Preview {item}
+drag.preview,开炮领{item},Fire to get {item}
+drag.depart,松手出港,Release to sail out
+drag.distance,{action} · {distance} mm,{action} · {distance} mm
 drag.evade,机动避瞄,Evade
 drag.move,移动,Move
-drag.ccw,↶ 逆时针,↶ Counterclockwise
-drag.cw,顺时针 ↷,Clockwise ↷
+drag.ccw,↶ 逆时针 {degrees}°,↶ Counterclockwise {degrees}°
+drag.cw,↷ 顺时针 {degrees}°,↷ Clockwise {degrees}°
 drag.turn,绕自己的船拖动,Drag around your boat
 drag.rulerTip,收进远射 · 伸出重击,In for range · Out for power
-drag.extend,伸尺 · 重击,Extend · Power
-drag.retract,收尺 · 远射,Retract · Range
-drag.invalid,{issue} · 松手取消,{issue} · Release to cancel
-drag.sprint,{action} · 冲刺免费,{action} · Free sprint
-drag.cost,{action}  −{cost} 点,{action}  −{cost} AP
+drag.extend,伸尺至 {value}% · 重击,Extend to {value}% · Power
+drag.retract,收尺至 {value}% · 远射,Retract to {value}% · Range
+drag.invalid,松手取消,Release to cancel
+drag.shortage,体力不足 · 需 {cost} 点，现有 {ap} 点,Need {cost} AP · {ap} available
+drag.sprint,冲刺免费 · 剩 {left} 点,Free sprint · {left} AP left
+drag.cost,−{cost} 点体力 · 剩 {left} 点,−{cost} AP · {left} left
 drag.cancel,{issue}，已取消,{issue} · Canceled
 hud.sprint,接力冲刺 · 体力已返还,Relay sprint · AP refunded
 drag.turnTip,按住桌面，绕自己的船拖动,Hold the desk and drag around your boat
@@ -115,7 +120,7 @@ book.hard,伸 · 重,Out · Hit
 book.arc,改变弧线,Change your arc
 book.arcTip,滑块往左垫尺尾，压低弧线。往右垫支点，越过掩体。,Slide left to raise the ruler’s tail for a low shot. Slide right to raise the pivot and clear cover.
 book.fire,蓄力开炮,Charge and fire
-book.fireTip,按住红钮或空格，看刻度上下跑。松手的一刻决定力度。,Hold the red button or Space. Watch the gauge rise and fall. Release at the power you want.
+book.fireTip,按住蓄力键或空格，松开发射。蓝线标出自己上一炮的力度。,Hold the charge button or Space. Release to fire. The blue line marks your last shot.
 book.hold,按住蓄力,Hold
 book.pivot,瞄准支点,Aim for the pivot
 book.pivotTip,擦边也掉耐久。越靠近尺子的支点，直击越疼。,Even a graze costs HP. Direct hits near the ruler’s pivot do the most damage.
@@ -128,7 +133,7 @@ book.propsTip,打飞带星标的文具。撞上对方，照样能造成伤害。
 book.ammo,选好橡皮,Pick your ammo
 book.ammoTip,三色散射一次飞出三颗。小白兔会乱跳一次，可塑球能黏住对手。,"Tri-Shot fires three pellets, Bunny takes a wild hop and Clay Ball sticks to the enemy."
 book.win,赢下课间赛,Win at recess
-book.winTip,过关获得属性点和特性。点头像查技能，混战要留到最后。,"Clear stages to earn points and traits. Tap a portrait to see skills. In a free-for-all, be the last boat afloat."
+book.winTip,过关获得属性点和特性。点头像查耐久和技能，混战要留到最后。,"Clear stages to earn points and traits. Tap a portrait for HP and skills. In a free-for-all, be the last boat afloat."
 book.title,课间规则,Recess rules
 book.back,‹　上一页,‹　Prev
 book.next,下一页　›,Next　›
@@ -213,7 +218,7 @@ room.service,联机服务暂时不可用，请检查网络。,Online play unavai
 room.disconnected,联机服务已断开，请重新连接。,Disconnected from online play. Reconnect to try again.
 room.browser,当前浏览器不支持直连，请使用新版浏览器。,This browser can’t connect directly. Try a newer browser.
 menu.home,返回主菜单,Main menu
-hud.pilot,查看{side} · {pilot}的特性,See skills · {side} · {pilot}
+hud.pilot,查看{side} · {pilot}的耐久和特性,View HP and skills · {side} · {pilot}
 hud.pivot,支点垫高 {height} mm,Pivot raised {height} mm
 hud.tail,尺尾垫高 {height} mm,Tail raised {height} mm
 hud.defaultPivot,标准支点,Standard pivot
@@ -238,6 +243,8 @@ hud.moving,航行中,Moving
 hud.remote,好友回合,Friend’s turn
 hud.cpu,电脑回合,CPU turn
 hud.release,松开发射,Release
+hud.slideCancel,滑出按钮可取消,Slide off to cancel
+hud.cancelCharge,松开取消,Release to cancel
 hud.firingNow,发射中,Firing
 hud.leaveDock,先出港,Sail out
 hud.spectate,出局观战,Spectating
@@ -255,7 +262,7 @@ hud.checkStopped,验算中断,Recheck stopped
 hud.detained,锁尺 · 留堂 −{clayPenalty},Locked · −{clayPenalty} AP
 hud.lock,锁尺,Locked
 hud.springBonus,弹簧 +{bonus}%,Spring +{bonus}%
-hud.health,{side}{boat} 耐久 {hp} / {max} {status},{side} {boat} · HP {hp} / {max} {status}
+hud.health,{side} · {boat} · 耐久 {hp} / {max} {status},{side} · {boat} · HP {hp} / {max} {status}
 hud.freeRange,按住空格蓄力，远距直击增伤,Hold Space to charge. Long direct hits deal extra damage.
 hud.far,远距 · 直击增伤，按住空格蓄力,Long · Direct hit bonus. Hold Space to charge.
 hud.mid,中距 · 均衡，按住空格蓄力,Medium · Balanced. Hold Space to charge.
@@ -294,6 +301,7 @@ play.skip,水漂高手 · 弹起！,Skipper · Bounce!
 play.bounce,水漂高手 · 再跳一下！,Skipper · One more hop!
 play.rebound,借力反弹！,Ricochet!
 play.collect,开炮生效,Fire to collect
+play.collectShield,开炮获盾 +{count},Fire · Shield +{count}
 play.vip,限量护套 · 环绕盾 +{count},Limited case · +{count} shields
 play.stay,强制留堂 · 环绕盾 +{count},Detention · +{count} shields
 play.network,你是{side} · {map} · 蓝方先手,You are {side} · {map} · Blue starts
@@ -587,11 +595,13 @@ club.survivor,各自为战，最后一艘船获胜,Every boat for itself. Last o
 club.prize,获胜解锁{name},Win to unlock {name}
 club.hull,更换笔盒,Change case
 club.gear,更改配装,Gear
-club.cancel,取消,Cancel
+club.keep,保留进度,Keep progress
 club.console,控制台,Console
 club.home,主菜单,Main menu
 club.album,通关纪念画,Class photo
-club.erase,确认清空进度,Erase progress?
+club.erase,清空闯关进度？,Erase campaign progress?
+club.eraseNote,已通关 {count} / {total} 关。闯关进度、加点、配装和解锁内容都会清空，无法撤销。自由对战设置会保留。,"This permanently clears your progress ({count}/{total}), upgrades, loadouts and unlocks in the campaign. Custom battle settings are kept."
+club.eraseAction,清空并重开,Erase progress
 club.restart,重新闯关,Restart
 club.replay,重温本关,Replay
 club.start,开始挑战,Start
@@ -734,6 +744,7 @@ local.cpu,电脑,CPU
 local.human,本地,Local
 local.player,玩家 {number},P{number}
 local.spectate,观战中,Spectating
+local.switchSpeed,切换至 {speed}×,Switch to {speed}×
 local.watch,开始观战,Watch match
 local.minPlayers,请至少添加两名队员,Add at least two players
 local.minTeams,请分成至少两支队伍,Choose at least two teams

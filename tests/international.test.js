@@ -177,7 +177,8 @@ test('saved fleet IDs restore student choices and invalid fleets cannot erase ea
   assert.deepEqual(saved.ids.cup, {
     ...cup, trait: 'rin', scoutPilot: CLASS[cup.scoutPilot].id, supportPilot: CLASS[cup.supportPilot].id,
   })
-  saved.cup.scoutPilot = 999
+  assert.equal(saved.cup, undefined)
+  saved.cup = { ...cup, scoutPilot: 999 }
   records.set(key, JSON.stringify(saved))
   assert.deepEqual(readSeason(), run)
   assert.ok(teammates(run).every((slot) => CLASS[slot].division !== 'staff'))
@@ -248,9 +249,10 @@ test('each opposing captain can hit a reported contact with every gun and scouts
 test('a legacy save can clear the international route with live physics and reload each reward', (context) => {
   const records = storage(context)
   const s = readSeason()
-  assert.deepEqual(s, legacy)
-  assert.ok(saveSeason(s))
+  assert.deepEqual(s, { ...legacy, international: 0 })
   assert.equal(records.get(key), JSON.stringify(legacy))
+  assert.ok(saveSeason(s))
+  assert.deepEqual(JSON.parse(records.get(key)).ids.stages, ROUTE.map(({ id }) => id))
   const skins = unlockedSkins(s)
   for (const [i, stage] of INTERNATIONAL.entries()) {
     const g = schoolMatch(s)

@@ -1,6 +1,7 @@
 import { active, isCPU, rivals, RAD } from './game.js'
 import { detected } from './recon.js'
 import { wind } from './grounds.js'
+import { previousPower } from './charge.js'
 import { t } from './i18n.js'
 
 export function toggleScope(board, ids) {
@@ -37,7 +38,6 @@ export function syncScope(g, ids, board) {
   if (!enabled) board.scope = false
   const on = board.scope
   ids.rangeTools.hidden = !enabled
-  ids.powerNote.hidden = !arena
   ids.game.classList.toggle('scoped', on)
   ids.sight.hidden = ids.scopeRig.hidden = !on
   ids.scopeBtn.setAttribute('aria-pressed', String(on))
@@ -70,7 +70,7 @@ export function renderSight(g, ids, board) {
   // Wind acts along world Z. Its direction changes on the sight as the boat turns.
   const drift = wind(g) * Math.cos(pose.angle)
   const arrow = Math.abs(drift) < 0.05 ? '↕' : drift > 0 ? '→' : '←'
-  const previous = Number.isFinite(boat.lastPower)
-    ? '   ·   ' + t('scope.previous', { power: Math.round(boat.lastPower * 100) }) : ''
-  write(ids.scopeWind, t('scope.wind', { arrow, value: Math.abs(drift).toFixed(1) }) + previous)
+  const previous = g.phase === 'charge' ? '' : previousPower(g)
+  const crosswind = t('scope.wind', { arrow, value: Math.abs(drift).toFixed(1) })
+  write(ids.scopeWind, previous ? crosswind + '   ·   ' + previous : crosswind)
 }

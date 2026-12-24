@@ -5,9 +5,11 @@ import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 import messages from '../scripts/localization.mjs'
 import { translate } from '../src/i18n.js'
-import { CLASS } from '../src/roster.js'
+import { AMMO, CLASS } from '../src/roster.js'
+import { FLEET } from '../src/fleet.js'
+import { makeRoom } from '../src/local-room.js'
 import { SHIPS } from '../src/naval.js'
-import { campaignKey, INTERNATIONAL, ROUTE, STAGES } from '../src/season.js'
+import { campaignKey, INTERNATIONAL, rookie, ROUTE, STAGES } from '../src/season.js'
 
 const html = (folder) => pathToFileURL('build/' + folder + '/' + messages['app.name'].zh + '.html').href
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
@@ -24,6 +26,18 @@ try {
     await page.waitForSelector('#game:not([inert])')
   }
   const read = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), key)
+  const closeRestart = () => page.locator('#restartDialog').waitFor({ state: 'detached' })
+  const doubleRestart = async () => {
+    const before = await read()
+    await page.locator('#restartRun').dblclick()
+    assert.ok(await page.isVisible('#restartDialog[open]'))
+    assert.ok(await page.locator('#keepProgress:focus').count())
+    assert.deepEqual(await read(), before)
+    const trigger = await page.locator('#restartRun').boundingBox()
+    const erase = await page.locator('#eraseProgress').boundingBox()
+    assert.ok(trigger.y >= erase.y + erase.height || trigger.x + trigger.width <= erase.x ||
+      trigger.x >= erase.x + erase.width, 'erase cannot sit on top of restart')
+  }
   const setSave = async (save) => {
     await page.evaluate(([key, save]) => localStorage.setItem(key, JSON.stringify(save)), [key, save])
     await page.reload()
@@ -39,6 +53,38 @@ try {
   assert.equal(await page.innerText('.chapterStamp'), messages['cup.chapter1'].zh)
   assert.ok(await page.isDisabled('#switchChapter'))
   assert.equal(await page.locator('[data-stage]').count(), ROUTE.length)
+  // After the first win the hull is the only editable step. Canceling a
+  // draft on an earlier stage must preserve both the save and that selection.
+  const fish = FLEET.findIndex((h) => h.id === 'fish')
+  const clay = AMMO.findIndex((a) => a.id === 'clay')
+  await setSave({ ...rookie(), cleared: 1 })
+  await click('#arcade')
+  await click('[data-stage="0"]')
+  const original = await read()
+  await click('#editGear')
+  assert.deepEqual(errors, [])
+  assert.equal(await page.locator('[data-option]').count(), 2)
+  await click(`[data-option="${fish}"]`)
+  await click('#previousStep')
+  assert.equal(await page.getAttribute('[data-stage="0"]', 'aria-pressed'), 'true')
+  assert.deepEqual(await read(), original)
+  await click('#editGear')
+  assert.equal(await page.getAttribute(`[data-option="${original.hull}"]`, 'aria-pressed'), 'true')
+  await click(`[data-option="${fish}"]`)
+  await click('#nextStep')
+  assert.equal((await read()).ids.hull, 'fish')
+  assert.equal((await read()).ids.ammo, 'cube')
+  const firstWin = await read()
+  await doubleRestart()
+  assert.equal(await page.innerText('#restartTitle'), messages['club.erase'].zh)
+  await page.keyboard.press('Escape')
+  await closeRestart()
+  assert.equal(await page.getAttribute('[data-stage="0"]', 'aria-pressed'), 'true')
+  assert.ok(await page.locator('#restartRun:focus').count())
+  assert.deepEqual(await read(), firstWin)
+  await page.reload()
+  assert.deepEqual(await read(), firstWin)
+
   await setSave(legacy)
   assert.ok(await page.isEnabled('#worldCup'))
   await click('#arcade')
@@ -71,8 +117,10 @@ try {
   assert.equal(await page.getAttribute('[data-trait="-1"]', 'aria-pressed'), 'true')
   await click('.clubBack')
   assert.ok(await page.isVisible('.rivalKit'))
-  await click('#restartRun')
-  await click('.clubBack')
+  await doubleRestart()
+  assert.equal(await page.innerText('#restartTitle'), messages['international.erase'].zh)
+  await click('#keepProgress')
+  await closeRestart()
   assert.deepEqual(await read(), legacy)
   await click('#launchStage')
   assert.ok((await page.textContent('#intro')).includes(translate('zh', 'country.JP')))
@@ -116,6 +164,19 @@ try {
   await click('#slot')
   assert.equal(await page.getAttribute(`[data-trait="${legacy.trait}"]`, 'aria-pressed'), 'true')
   await click('[data-trait="-1"]')
+  // A complete school loadout persists independently of the World Cup fleet.
+  await click('[data-stage="2"]')
+  await click('#editGear')
+  await click(`[data-option="${fish}"]`)
+  await click('#nextStep')
+  await click(`[data-option="${clay}"]`)
+  await click('#nextStep')
+  assert.equal(await page.getAttribute('[data-stage="2"]', 'aria-pressed'), 'true')
+  assert.equal((await read()).ids.hull, 'fish')
+  assert.equal((await read()).ids.ammo, 'clay')
+  await page.reload()
+  await click('#arcade')
+  assert.equal(await page.innerText('#editGear span'), FLEET[fish].name + ' · ' + AMMO[clay].name)
   await click('.clubBack')
   await click('#worldCup')
   assert.equal((await read()).ids.trait, -1)
@@ -132,10 +193,14 @@ try {
   await snap('album')
   assert.equal(await page.locator('.signatures figure').count(), INTERNATIONAL.length + 1)
   await click('#albumBack')
-  await click('#restartRun')
-  await click('#restartRun')
-  assert.equal((await read()).cleared, 0)
-  assert.equal((await read()).international, 0)
+  const room = makeRoom('2v2')
+  await page.evaluate((room) => localStorage.setItem('pencilbox.local-room.v1', JSON.stringify(room)), room)
+  await doubleRestart()
+  await click('#eraseProgress')
+  await closeRestart()
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('pencilbox.local-room.v1'))), room)
+  assert.deepEqual((await read()).ids.stages, [])
+  assert.equal((await read()).cupUnlocked, false)
   assert.equal((await read()).cup, undefined)
   assert.equal((await read()).ids.cup, undefined)
   assert.ok(await page.isDisabled('#switchChapter'))
@@ -196,10 +261,23 @@ try {
   await click('#albumEnd')
   await snap('en-album')
   await click('#albumBack')
-  await click('#restartRun')
+  await doubleRestart()
   await snap('en-confirm')
+  assert.doesNotMatch(await page.innerText('#restartDialog'), /\p{Script=Han}|\bundefined\b/u)
+  assert.ok(await page.locator('#restartDialog').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
+  await page.keyboard.press('Enter')
+  await closeRestart()
+  assert.deepEqual(await read(), finished)
+  await page.reload()
+  assert.deepEqual(await read(), finished)
+  await click('#worldCup')
   await click('#restartRun')
+  await click('#eraseProgress')
+  await closeRestart()
   await snap('en-locked')
+  await page.reload()
+  assert.deepEqual((await read()).ids.stages, [])
+  assert.ok(await page.isDisabled('#worldCup'))
   assert.deepEqual(errors, [])
   console.log('Cup gate, team and ship picks, shared points, skill slots, 3D viewer, seven wins and English layouts passed.')
 } finally {

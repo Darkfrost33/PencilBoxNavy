@@ -2,6 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { atlasTable } from '../src/arena-art.js'
+import { oceanPalette } from '../src/arena-palette.js'
+import { coastalLandmarks } from '../src/coastal-landmarks.js'
 import { FLEET, createLocalMatch, createMatch, createMatchFromSeats, legal, propose } from '../src/game.js'
 import { ARENAS, WORLD_ARENAS, NAVAL_CELL, arenaById, arenaRadius, deskGrid, inArena, mapSketch } from '../src/grounds.js'
 import { t } from '../src/i18n.js'
@@ -35,6 +37,17 @@ test('the sea and its preview share one unlabelled grid that stops at the circul
     const positions = lines.flatMap(([x, z, u, v]) => [x, 0, z, u, 0, v])
     assert.deepEqual([...grid.geometry.attributes.position.array], positions.map(Math.fround))
     for (const [x, z, u, v] of lines) assert.ok(preview.includes(`M${x} ${z}L${u} ${v}`))
+  }
+})
+
+test('arena previews share the Atlas ocean palette and keep each landmark at its world coordinates', () => {
+  assert.deepEqual(oceanPalette, ['#123571', '#1767b5', '#38b6dc', '#62efdb'])
+  for (const { base, ground } of WORLD_ARENAS) {
+    const chart = mapSketch(base, [], ground)
+    assert.doesNotMatch(chart, /\sid=|url\(#/)
+    for (const color of oceanPalette) assert.ok(chart.includes(color))
+    for (const { kind, x, z } of [...ground.blocks, ...ground.props])
+      assert.ok(chart.includes(`class="${kind}" transform="translate(${x} ${z})"`))
   }
 })
 
@@ -175,10 +188,13 @@ test('islands, reefs and beacons fill their footprints and reach their configure
     for (const block of ground.blocks) {
       assert.ok(['island', 'reef', 'beacon'].includes(block.kind))
       draw({ blocks: [block] }, [])
-      const bounds = new T.Box3().setFromObject(scene, true)
-      const { w, h, d, x, z } = block
-      assert.ok(bounds.min.distanceTo(new T.Vector3(x - w / 2, 0, z - d / 2)) < 1e-5)
-      assert.ok(bounds.max.distanceTo(new T.Vector3(x + w / 2, h, z + d / 2)) < 1e-5)
+      const themed = coastalLandmarks({ ...ground, blocks: [block] })
+      for (const model of [scene, themed]) {
+        const bounds = new T.Box3().setFromObject(model, true)
+        const { w, h, d, x, z } = block
+        assert.ok(bounds.min.distanceTo(new T.Vector3(x - w / 2, 0, z - d / 2)) < 1e-5)
+        assert.ok(bounds.max.distanceTo(new T.Vector3(x + w / 2, h, z + d / 2)) < 1e-5)
+      }
     }
   }
 })

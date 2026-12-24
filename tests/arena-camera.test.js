@@ -1,20 +1,30 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PerspectiveCamera, Vector3 } from 'three'
+import { Box3, PerspectiveCamera, Texture, Vector3 } from 'three'
 import { arenaFrame, sightCamera } from '../src/arena-camera.js'
 import { arenaRadius } from '../src/grounds.js'
-import { rimWidth } from '../src/tournament.js'
-import { delegationCodes } from '../src/delegations.js'
-import { captain, CLASS } from '../src/roster.js'
-import { INTERNATIONAL } from '../src/season.js'
+import { championshipRim, rimWidth } from '../src/tournament.js'
 import { createMatchFromSpec, muzzle } from '../src/game.js'
 import practice from '../data/practice.json' with { type: 'json' }
 
-test('the arena includes a flag for every delegation in the current Cup', () => {
-  const countries = [captain.country, ...INTERNATIONAL.map(({ pilot }) => CLASS[pilot].country)]
-  assert.deepEqual(delegationCodes, [...new Set(countries)])
+test('the turned wood and brass share one seam outside the sea, with a clear sight line', () => {
+  const radius = arenaRadius(5)
+  const table = championshipRim(radius, new Texture())
+  const rail = table.getObjectByName('walnut').geometry
+  const brass = table.getObjectByName('fillet').geometry
+  const profile = (geometry) => geometry.parameters.points
+  assert.ok(profile(rail).at(-1).equals(profile(brass)[0]))
+  assert.equal(rail.parameters.segments, brass.parameters.segments)
+  for (const part of [rail, brass]) {
+    for (const vertex of profile(part)) {
+      assert.ok(vertex.x >= radius && vertex.x <= radius + rimWidth)
+    }
+  }
+  assert.equal(profile(brass).at(-1).x, radius)
+  const bounds = new Box3().setFromObject(table)
+  assert.ok(bounds.max.y <= .151 && Math.abs(bounds.min.y + 15) < 1e-5)
+  assert.ok(Math.abs(bounds.max.x - radius - rimWidth) < 1e-5)
 })
-
 test('both camera angles keep the whole circular rim inside the screen and centred', () => {
   const radius = arenaRadius(5) + rimWidth, distance = 250
   for (const [w, h, pitch] of [[1360, 820, .635], [390, 844, 1.14], [844, 390, .51]]) {

@@ -76,7 +76,13 @@ try {
   await check('squads')
   const members = [1, 2, 3].flatMap((number) => ['blue', 'red'].map((color) =>
     translate('en', 'hud.member', { number, team: translate('en', 'seat.' + color) })))
-  assert.deepEqual(await page.locator('.label:not([hidden]) .nameplate span').allTextContents(), members)
+  const seats = await page.locator('.label:not([hidden])').evaluateAll((labels) =>
+    labels.map((el) => [el.ariaLabel, el.querySelector('.pilot').ariaLabel]))
+  assert.equal(seats.length, members.length)
+  seats.forEach(([status, pilot], i) => {
+    assert.ok(status.startsWith(members[i] + ' '), status)
+    assert.ok(pilot.includes(members[i]), pilot)
+  })
   await page.keyboard.down('Space')
   await page.waitForSelector('#fire.charging')
   await page.keyboard.up('Space')

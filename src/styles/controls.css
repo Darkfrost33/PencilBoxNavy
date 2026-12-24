@@ -1,0 +1,414 @@
+#controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  pointer-events: none;
+  padding: 0 clamp(18px, 2.35vw, 48px);
+  bottom: clamp(16px, 3.4vh, 48px);
+  align-items: center;
+  justify-content: center;
+}
+/* The chart also has SVG rect.dock elements. Scope the controls to the HTML strip. */
+#controls .dock {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: repeating-linear-gradient(0deg, #7c8f930f, #7c8f930f 1px, transparent 1px, transparent 19px), linear-gradient(110deg, #fff3cf, #fff8e6 60%, #ffe7b1);
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 -5px 0 #d0a265, inset 0 3px 0 white, 0 4px 0 #13273d, 0 10px 16px #53290d57;
+  position: relative;
+  gap: 16px;
+  padding: 10px 15px 14px;
+  border-radius: 13px;
+}
+.sideBtn {
+  height: 53px;
+  gap: 8px;
+  padding: 0 16px 3px;
+  font-size: 17px;
+  border-radius: 7px;
+}
+#controls .divider { border-left: 2px dashed #ab865d88; height: 43px; }
+.energy {
+  display: flex;
+  flex-direction: column;
+  width: 88px;
+  gap: 4px;
+}
+.energy > div:first-child {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  letter-spacing: 1px;
+  font-size: 17px;
+  justify-content: center;
+}
+.energy i { font-size: 18px; }
+.energy b {
+  font: 900 22px Arial;
+  letter-spacing: 0;
+}
+.energy em {
+  font-size: 15px;
+  color: #776049;
+  padding-left: 2px;
+}
+#bars {
+  display: flex;
+  transform: skew(-9deg);
+  margin: 0 4px;
+  height: 15px;
+  gap: 2px;
+}
+#bars i {
+  flex: 1;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  overflow: hidden;
+  background: #d4c4a9;
+  justify-content: flex-start;
+}
+#bars span {
+  height: 100%;
+  background: linear-gradient(#ffe07c 0 25%, #ffba23 25% 72%, #e88e1d 72%);
+  width: 100%;
+}
+.trigger { position: relative; }
+#fire {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 2.5px solid var(--ink);
+  color: #fff6de;
+  text-shadow: 0 2px #9b2d1a;
+  letter-spacing: 1px;
+  height: 52px;
+  font-size: 18px;
+  padding: 0 13px 3px;
+  border-radius: 7px;
+  background: linear-gradient(#ef613b, var(--red) 74%);
+  box-shadow: inset 0 3px #ff9b62, inset 0 -4px #942919, 0 3px var(--ink);
+}
+#fire i { font-size: 22px; }
+#fire:disabled { filter: saturate(0.52); }
+#fire.charging {
+  transform: translateY(2px);
+  color: var(--ink);
+  text-shadow: none;
+  background: linear-gradient(#ffdc6a, var(--gold));
+  box-shadow: inset 0 3px #ffefab, inset 0 -3px #c17d16, 0 2px var(--ink);
+}
+#undo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 9px 3px;
+  border: 2px solid var(--ink);
+  background: linear-gradient(#fffbeb, #ffe9b7);
+  box-shadow: inset 0 -4px #dea764, 0 2px var(--ink);
+  font-size: 15px;
+  flex-direction: column;
+  gap: 1px;
+  height: 52px;
+  border-radius: 7px;
+}
+#undo svg { width: 1.3em; height: 1.3em; }
+#undo:disabled { opacity: 0.52; }
+#ammo {
+  display: flex;
+  align-items: center;
+  position: relative;
+  width: 60px;
+  height: 52px;
+  justify-content: center;
+  border: 2px solid var(--ink);
+  pointer-events: none;
+  box-shadow: inset 0 2px #dab57d;
+  background: #efdfb8;
+  border-radius: 7px;
+}
+#ammo img {
+  width: 120%;
+  height: auto;
+  filter: drop-shadow(1px 2px 1px #431e133a);
+  margin-bottom: 4px;
+}
+#view:disabled { filter: grayscale(.65); opacity: .72; }
+#view { position: absolute; right: 2.25vw; }
+
+/* Physical spacers stay beside the trigger at every resolution. */
+#rig {
+  width: clamp(130px, 12vw, 185px);
+  display: grid;
+  gap: 2px;
+  align-items: center;
+  color: #624d34;
+  padding-inline: 2px;
+}
+#rig span {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+#rig[data-position='low'] b:first-child { color: #cb4020; }
+#rig[data-position='mid'] b:nth-child(2) { color: #165bb2; }
+#rig[data-position='high'] b:last-child { color: #017365; }
+#arc {
+  appearance: none;
+  outline-offset: 2px;
+  cursor: ew-resize;
+  touch-action: none;
+  width: 100%;
+  height: 27px;
+  margin: 0;
+  background: linear-gradient(var(--ink), var(--ink)) center/2px 98% no-repeat;
+}
+/* A real track border offsets the native pointer mapping in Chromium. */
+#arc::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 10px;
+  background: linear-gradient(to right, #fa7146, #ffe8a2 46% 54%, #22ac9a);
+  border: 0;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+#arc::-webkit-slider-thumb {
+  appearance: none;
+  background: #ffcf4e;
+  width: 22px;
+  height: 23px;
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px var(--ink), inset 0 3px #fff9cc;
+  border-radius: 8px;
+  margin-top: -7px;
+}
+#arc:disabled { opacity: 0.6; cursor: default; }
+#rig:has(input:disabled) { opacity: 0.8; }
+html:lang(en) #fire strong { font-size: .82em; }
+#game.localMatch #fire.spectating {
+  background: linear-gradient(#346996, #24486a);
+  box-shadow: inset 0 2px #6eaacb, inset 0 -4px #122e4b, 0 3px var(--ink);
+  text-shadow: 0 1px #122e4b;
+  filter: none;
+}
+#game.localMatch #fire.spectating :is(i, kbd) { display: none; }
+/* Keep the disabled trigger in the layout so the handoff doesn't move the strip. */
+#fire[aria-hidden] {
+  opacity: 0;
+  pointer-events: none;
+  min-width: 144px;
+}
+#cpuSpeed {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-content: center;
+  align-items: center;
+  gap: 2px .65em;
+  border: 2px solid var(--ink);
+  box-shadow: inset 0 2px #ffffff45, inset 0 -3px #081f3f55, 0 3px var(--ink);
+  background: #244c76;
+  color: var(--cream);
+  font-size: clamp(14px, 1.25vw, 18px);
+  line-height: 1.15;
+  border-radius: 7px;
+}
+#cpuSpeed b {
+  grid-area: 1 / 2 / 3;
+  padding: .3em;
+  color: var(--ink);
+  background: var(--cream);
+  font: 900 1.12em/1 Arial;
+}
+#cpuSpeed small { color: var(--gold); }
+#cpuSpeed[aria-pressed="true"] { background: #1b6b62; }
+#cpuSpeed[aria-pressed="true"] b { background: var(--gold); }
+#fire kbd { border-color: currentColor; }
+#fire.canceling { background: var(--red); color: #fff; }
+#fire.canceling :is(i,kbd) { display: none; }
+#fire.canceling strong {
+  white-space: normal;
+  text-wrap: balance;
+  line-height: 1.1;
+}
+
+@media (max-width: 1100px), (max-height: 710px) {
+  .energy > div:first-child { font-size: 15px; gap: 1px; }
+  .energy i { font-size: 15px; }
+  .energy b { font-size: 18px; }
+  .energy em { font-size: 13px; }
+  #fire { gap: 6px; }
+  .sideBtn {
+    height: 46px;
+    padding: 0 10px 3px;
+    font-size: 15px;
+    gap: 4px;
+  }
+}
+
+@media (max-width: 865px), (max-height: 585px) {
+  .sideBtn {
+    flex-direction: column;
+    font-size: 12px;
+    height: 54px;
+    width: 50px;
+    gap: 0;
+  }
+  .energy > div:first-child { font-size: 13px; letter-spacing: 0; }
+  .energy i { font-size: 13px; }
+  .energy em { font-size: 11px; }
+  #controls { padding-inline: 14px; }
+}
+
+@media (max-width: 1170px), (max-height: 740px) {
+  #undo { font-size: 14px; }
+}
+
+@media (max-width: 950px), (max-height: 585px) {
+  #undo i { display: block; }
+}
+
+@media (max-height: 585px) {
+  #undo { font-size: 13px; }
+}
+
+@media (max-width: 1150px) {
+  #controls .dock { gap: 10px; padding-inline: 12px; }
+  .energy { width: 76px; }
+  #fire { padding-inline: 10px; }
+  #fire kbd { display: none; }
+}
+
+@media (max-width: 1000px) {
+  #controls { padding-inline: 12px; }
+  #controls .sideBtn {
+    flex-direction: column;
+    width: 46px;
+    height: 52px;
+    font-size: 12px;
+    gap: 1px;
+  }
+  #undo { font-size: 13px; }
+  #controls .dock { gap: 8px; }
+}
+
+@media (max-width: 920px) {
+  #rig { width: 124px; }
+  #rig span { font-size: 12px; }
+}
+
+@media (max-width: 890px) {
+  #fire {
+    font-size: 15px;
+    gap: 3px;
+    height: 45px;
+  }
+  #fire i { font-size: 16px; }
+  #undo { height: 45px; }
+  #ammo { height: 45px; width: 46px; }
+  .energy { width: 66px; }
+  .energy b { font-size: 16px; }
+  .energy > div:first-child { gap: 0; }
+  #bars { margin: 0; height: 13px; }
+}
+
+@media (min-width: 691px) and (max-width: 755px) {
+  #fire i, #controls .divider { display: none; }
+}
+
+@media (max-width: 690px) {
+  #controls {
+    bottom: 16px;
+    gap: 5px;
+    padding-inline: 6px;
+  }
+  .sideBtn { align-self: center; }
+  #controls .dock {
+    display: grid;
+    padding: 8px 7px 13px;
+    justify-items: center;
+    width: min(388px, 100vw - 62px);
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 6px 4px;
+  }
+  #controls .divider { display: none; }
+  .energy {
+    justify-content: space-between;
+    grid-column: 1/3;
+    width: min(83%, 104px);
+    flex-direction: row;
+    align-items: center;
+  }
+  #bars { width: 100%; }
+  #fire {
+    height: 40px;
+    width: 100%;
+    font-size: 14px;
+    padding-inline: 2px;
+  }
+  #undo {
+    flex: 0;
+    height: 40px;
+    padding-inline: 6px;
+    min-width: 29px;
+  }
+  #controls .sideBtn { width: 40px; font-size: 11px; }
+  .energy em { display: none; }
+  #bars i { border-width: 1px; }
+  #ammo { height: 40px; }
+  .trigger {
+    width: 100%;
+    grid-column: 3/5;
+    grid-row: 2;
+  }
+  #view { position: static; }
+  #rig {
+    width: 100%;
+    grid-column: 1/3;
+    grid-row: 2;
+  }
+  #arc { height: 24px; }
+  #fire i { display: none; }
+  #rig span { font-size: 11px; }
+  #fire[aria-hidden] { min-width: 0; }
+  #cpuSpeed { font-size: 12px; column-gap: 5px; }
+  #cpuSpeed small { font-size: 11px; }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  #controls { bottom: 6px; }
+  #controls .dock { transform: scale(0.8); transform-origin: bottom; }
+}
+
+@media (max-width: 355px) {
+  #undo { font-size: 12px; }
+}
+
+@media (max-width: 690px) and (max-height: 700px) and (orientation: portrait) {
+  #controls .dock { padding-block: 6px 9px; }
+}
+
+@media (max-width: 700px) {
+  html:lang(en) #fire strong { font-size: .74em; }
+}
+
+@media (min-width: 550px) and (max-width: 690px) and (max-height: 500px) {
+  /* The sight has its own row of ruler controls. Use the full horizontal
+     strip outside it to keep the ship and its launch point in view. */
+  #game:not(.worldArena) .dock {
+    display: flex;
+    transform: none;
+    gap: 9px;
+    width: min(498px, 100vw - 126px);
+    padding: 6px 10px 10px;
+  }
+  #game:not(.worldArena) .energy { width: 56px; flex-direction: column; }
+  #game:not(.worldArena) #view { position: absolute; }
+  #game:not(.worldArena) #rig { flex: 1; }
+  #game:not(.worldArena) #undo { min-width: 38px; }
+  #game:not(.worldArena) .trigger { width: min(25vw, 148px); }
+}

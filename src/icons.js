@@ -15,6 +15,11 @@ const paths = {
   camera:
     '<path d="M3 7h4l2-3h6l2 3h4q1 0 1 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 1-2Z"/><circle cx="12" cy="13" r="3.8"/>',
   bolt: '<path d="M13 1 3 14h7l-1 9 12-14h-8l3-8Z" fill="#ffbd28" stroke="#1c3049" stroke-width="1.7"/>',
+  // The same cyan rim and gold star as the orbiting plates in status.js.
+  shield:
+    '<path d="M12 1.5 22 4v7q0 7-10 12Q2 18 2 11V4Z" fill="#80f9ff" stroke="#10233d" stroke-width="2"/>' +
+    '<path d="M12 4.5 19 6v5q0 5-7 9-7-4-7-9V6Z" fill="#0879c9" stroke="none"/>' +
+    '<path d="m12 5.4 1.9 3.8 4.2.6-3 3 .7 4.2-3.8-2-3.8 2 .7-4.2-3-3 4.2-.6Z" fill="#ffda4a" stroke="#12488f" stroke-width=".8"/>',
   a: '<path d="M19 19v-3a8 8 0 0 0-8-8H4m6-5L4 8l6 6" stroke-width="3.3"/>',
   d: '<path d="M5 19v-3a8 8 0 0 1 8-8h7m-6-5 6 5-6 6" stroke-width="3.3"/>',
   w: '<path d="M12 21V4M5 11l7-7 7 7" stroke-width="3.4"/>',

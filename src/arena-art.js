@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { paint, random } from './art.js'
 import { arenaRadius, deskGrid } from './grounds.js'
+import { oceanPalette } from './arena-palette.js'
+import { shoreline } from './coastal-landmarks.js'
 
 const tau = Math.PI * 2
 const cream = '#fff3c6'
@@ -16,93 +18,138 @@ function disc(c, x, y, r, color) {
   c.fill()
 }
 
-// Enamel inset on a rotating, fixed whirlpool token. The crescents are
-// deliberately continuous to distinguish it from a broken sonar return.
+// Open foam fingers extend beyond the obstacle. The last unbroken ring of
+// water matches the width used for movement, with no raised plastic rim.
 export function whirlpoolFace() {
-  return paint(256, 256, (c) => {
-    c.translate(128, 128)
-    disc(c, 0, 0, 128, '#164364')
-    disc(c, 0, 0, 119, '#3689bf')
-    disc(c, 0, 0, 87, '#136199')
-    for (let i = 0; i < 5; i++) {
-      fill(c, '#d9fff8', 'M-110 -29Q-26 -173 101 -60Q23 -94 -52 -41L-41 -66Q-82 -66 -110 -29')
-      fill(c, '#6fe3eb', 'M-60 -4Q6 -107 78 -24Q-13 -52 -60 -4')
-      disc(c, -90, -24, 5.5, cream)
-      c.rotate(tau / 5)
+  return paint(384, 384, (c) => {
+    c.translate(192, 192)
+    const pool = c.createRadialGradient(0, 0, 4, 0, 0, 171)
+    for (const [s, color] of [[0, '#050e34'], [.25, '#072355'], [.58, '#0967ac'], [.84, '#0d92cd'], [1, '#168fa900']])
+      pool.addColorStop(s, color)
+    disc(c, 0, 0, 172, pool)
+    for (let i = 0; i < 3; i++) {
+      fill(c, '#85f2f0', 'M-166 -57Q-94 -200 44 -125C137 -73 92 44 26 60C119 -14 50 -93 -3 -91Q-119 -94 -166 -57')
+      fill(c, '#fffbe9', 'M-181 -39Q-93 -183 26 -131L10 -130Q90 -98 81 -38C66 -92 -10 -116 -69 -92L-57 -105Q-130 -97 -181 -39')
+      fill(c, '#22bcd6', 'M-102 -52C-28 -102 66 -48 35 23Q40 -51 -102 -52')
+      fill(c, '#daeefa', 'M-100 -135Q-42 -177 11 -151Q-46 -166 -100 -135')
+      for (const [x, y, r] of [[-104,-108,7], [-140,-88,4], [-25,-168,3], [-50,-62,4], [12,-41,3]])
+        disc(c, x, y, r, cream)
+      c.rotate(tau / 3)
     }
-    disc(c, 0, 0, 23, '#123763')
-    disc(c, -8, -8, 6, '#51cadb')
-  })
+  }, true)
+}
+// The shoreline is sampled from the land outline so the foam meets the cliffs.
+function shelves(c, block, palette, rand) {
+  const { x, z, kind, w, d } = block
+  const points = shoreline(block)
+  const scale = kind === 'beacon' ? .47 : kind === 'reef' ? .72 : 1
+  const phase = rand() * tau
+  const coast = (offset) => {
+    const p = new Path2D()
+    points.forEach(([u, v], i) => {
+      const a = tau * i / points.length
+      const r = offset * (1 + .14 * Math.sin(5 * a + phase) + .09 * Math.cos(8 * a) + .29 * Math.sin(2 * a - phase))
+      p.lineTo(u + 2 * (u - x) * r / w, v + 2 * (v - z) * r / d)
+    })
+    p.closePath()
+    return p
+  }
+  // Broad overlapping sandbanks, with irregular scallops at the breaker line.
+  for (const [distance, tint] of [[9, 2], [6, 2], [4, 3], [2.5, 3], [1.4, 3]]) {
+    const edge = coast(distance * scale)
+    c.fillStyle = palette[tint] + (distance > 4 ? '2e' : '48')
+    c.fill(edge)
+    c.lineWidth = .16
+    c.strokeStyle = palette[3] + '59'
+    c.stroke(edge)
+  }
+  c.lineJoin = c.lineCap = 'round'
+  c.strokeStyle = '#dbfffb'
+  c.lineWidth = .29
+  c.stroke(coast(.09))
+  for (const [distance, width, alpha] of [[.48, .16, .92], [1, .12, .64], [1.78, .1, .47]]) {
+    c.setLineDash(Array.from({length: 8}, () => .12 + rand() * 1.7))
+    c.lineWidth = width
+    c.globalAlpha = alpha
+    c.stroke(coast(distance * scale))
+  }
+  c.setLineDash([])
+  c.globalAlpha = 1
 }
 
-// A quiet tournament watermark printed below the grid and the fog.
-function regattaSeal(c) {
-  c.save()
-  c.scale(.13, .13)
-  const ink = '#12527a'
-  c.globalAlpha = .16
-  fill(c, ink, 'M-57 -15L-18 -6L6 -46L28 -7L58 -16L30 21L-29 21ZM-42 -7L-7 13L-17 1ZM1 -27L-9 -5L1 1ZM13 13L42 -6L24 0Z')
-  fill(c, ink, 'M-49 26Q-29 32 -9 26Q1 23 12 26Q30 31 49 26Q31 38 10 33Q1 30 -10 33Q-29 38 -49 26Z')
-  for (const side of [-1, 1]) {
-    c.save()
-    c.scale(side, 1)
-    for (let i = 0; i < 9; i++) {
-      c.rotate(.185)
-      fill(c, ink, 'M-8 62Q-3 53 9 54Q3 62 -8 62M-8 64Q4 63 10 72Q-2 72 -8 64')
-    }
-    c.restore()
-  }
-  for (const x of [-23, 0, 23]) {
-    c.save()
-    c.translate(x, x ? -57 : -66)
-    c.scale(x ? .64 : 1, x ? .64 : 1)
-    fill(c, ink, 'M0 -12L3 -4H12L5 2L8 11L0 6L-8 11L-5 2L-12 -4H-3Z')
-    c.restore()
-  }
-  c.restore()
-}
-
-// The original ocean palette, without its numbered binding or scale bars.
-export function seaSurface() {
-  return paint(1536, 1536, (c, w, h) => {
+export function seaSurface({ scale = 5, blocks = [] } = {}) {
+  const colors = oceanPalette
+  const r = arenaRadius(scale)
+  return paint(1536, 1536, (c, w) => {
     const rand = random(401)
-    c.translate(w / 2, h / 2)
-    c.scale(w / 144, h / 144)
-    const sea = c.createLinearGradient(-72, -6, 72, 6)
-    for (const [step, color] of [
-      [0, '#287da5'], [.21, '#4daacb'], [.46, '#82d1d1'],
-      [.68, '#77c9c2'], [.87, '#4eb7b7'], [1, '#237e98'],
-    ]) sea.addColorStop(step, color)
+    c.translate(w / 2, w / 2)
+    c.scale(w / (2 * r), w / (2 * r))
+    const sea = c.createRadialGradient(-r * .15, -r * .18, 0, 0, 0, r)
+    for (const [step, ink] of [[0, colors[2]], [.6, colors[1]], [1, colors[0]]]) sea.addColorStop(step, ink)
     c.fillStyle = sea
-    c.fillRect(-72, -72, 144, 144)
-    for (let i = 0; i < 170; i++) {
-      const x = rand() * 144 - 72, y = rand() * 144 - 72, r = 5 + rand() * 18
-      const wash = c.createRadialGradient(x, y, 0, x, y, r)
-      const tint = i % 2 ? '#fffaca' : '#156ca0'
-      wash.addColorStop(0, tint + (i % 2 ? '32' : '27'))
+    c.fillRect(-r, -r, r * 2, r * 2)
+    // Long sunlit swells on opposing diagonals. Keep open water quieter
+    // than the moving shot reflections and the bright crests by land.
+    for (let i = 0; i < 95; i++) {
+      c.save()
+      c.translate((2 * rand() - 1) * r, (2 * rand() - 1) * r)
+      c.rotate(-.43 + rand() * .27)
+      c.scale(9 + rand() * 29, 1.7 + rand() * 9)
+      const wash = c.createRadialGradient(0, 0, 0, 0, 0, 1)
+      const tint = i % 3 ? colors[2] : colors[0]
+      wash.addColorStop(0, tint + '66')
       wash.addColorStop(1, tint + '00')
       c.fillStyle = wash
-      c.fillRect(x - r, y - r, 2 * r, 2 * r)
+      c.fillRect(-1, -1, 2, 2)
+      c.restore()
     }
-    const edge = c.createRadialGradient(0, 0, 39, 0, 0, 72)
-    edge.addColorStop(0, '#15508300')
-    edge.addColorStop(.78, '#15508320')
-    edge.addColorStop(1, '#15508344')
-    c.fillStyle = edge
-    c.fillRect(-72, -72, 144, 144)
-    for (let i = 0; i < 17000; i++) {
-      c.fillStyle = i % 2 ? '#1443521d' : '#fffbe547'
-      c.fillRect(rand() * 144 - 72, rand() * 144 - 72, .06 + rand() * .23, .07)
-    }
-    regattaSeal(c)
+    for (const block of blocks) shelves(c, block, colors, rand)
   })
 }
 
-export function atlasTable(scale, surface = seaSurface()) {
+// Two differently stretched samples of a single repeating texture turn the
+// high window light into broken, slowly moving reflections. The UVs belong
+// to the flat sea, independent of boat visibility and of the aiming camera.
+let noise
+function glints(material, tide) {
+  if (!noise) {
+    const rand = random(206)
+    const data = Uint8Array.from({ length: 128 * 128 }, () => rand() * 256)
+    noise = new T.DataTexture(data, 128, 128, T.RedFormat)
+    noise.wrapS = noise.wrapT = T.RepeatWrapping
+    noise.generateMipmaps = true
+    noise.minFilter = T.LinearMipmapLinearFilter
+    noise.magFilter = T.LinearFilter
+    noise.needsUpdate = true
+  }
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.tide = tide
+    shader.uniforms.ripple = { value: noise }
+    shader.fragmentShader = 'uniform float tide; uniform sampler2D ripple;\n' +
+      shader.fragmentShader.replace('#include <map_fragment>', `
+        #include <map_fragment>
+        vec2 p = vMapUv - .5;
+        vec2 right = vec2(viewMatrix[0].x,-viewMatrix[2].x);
+        vec2 rippleUV = vec2(dot(p,right),dot(p,vec2(-right.y,right.x)));
+        rippleUV.x += .27*rippleUV.y;
+        float a = texture2D(ripple, rippleUV * vec2(.32, 1.75) + tide * vec2(.002,.005)).r;
+        float b = texture2D(ripple, rippleUV * vec2(.74, 2.85) - tide * vec2(.001,.009)).r;
+        float wave = a * .54 + b * .46;
+        float windowLight = 1. - smoothstep(.05, .25, abs(p.x - .5 * p.y + .19));
+        float sparkle = smoothstep(.76, .94, wave);
+        float light = .024 * smoothstep(.58,.74,wave) + (.085 + .43*windowLight) * sparkle;
+        diffuseColor.rgb *= .945 + .11 * smoothstep(.22,.58,wave);
+        diffuseColor.rgb += vec3(.78,1.,1.) * light;
+      `)
+  }
+}
+
+export function atlasTable(scale, surface = seaSurface({ scale }), tide = { value: 0 }) {
   const table = new T.Group()
   const top = new T.Mesh(new T.CircleGeometry(arenaRadius(scale), 192),
     new T.MeshStandardMaterial({ map: surface, roughness: .95 }))
   top.rotation.x = -Math.PI / 2
+  glints(top.material, tide)
   top.receiveShadow = true
 
   const lines = deskGrid(scale).flatMap(([x, z, u, v]) => [x, 0, z, u, 0, v])

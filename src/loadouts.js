@@ -4,11 +4,10 @@ import { FLEET, resolveSeat } from './game.js'
 import { CLASS, AMMO } from './roster.js'
 import { editions } from './editions.js'
 import { savedId, savedSlot } from './catalog.js'
+import { createSaveStore } from './save-store.js'
 
 // Only confirmed lineups are saved. Equipment and the battlefield are locked at launch.
 const picks = { pilots: CLASS, types: FLEET, ammo: AMMO, skins: editions }
-const key = (cpu) => 'pencilbox.lineup.v1.' + (cpu ? 'solo' : 'duo')
-const memory = new Map()
 export const validSkin = (n) => n == null || (Number.isInteger(n) && n >= -1 && n < editions.length)
 
 function references(data, convert) {
@@ -40,32 +39,27 @@ export function copyRoster({ cpu, pilots, types, ammo, skins, map = 0, arena }) 
     ammo: [...ammo],
   }
 }
-export function lastRoster(cpu) {
-  if (memory.has(cpu)) return copyRoster(memory.get(cpu))
-  try {
-    const data = JSON.parse(localStorage.getItem(key(cpu)))
-    // Keep the numeric snapshot for old builds and prefer IDs on new builds.
-    if (data?.ids) Object.assign(data, references(data.ids, savedSlot))
-    const valid =
-      data?.cpu === cpu &&
-      ['pilots', 'types', 'ammo'].every(
-        (field) =>
-          Array.isArray(data[field]) &&
-          data[field].length === 2 &&
-          data[field].every((x) => Number.isInteger(x) && x >= 0 && x < picks[field].length),
-      )
-    if (valid) return copyRoster(data)
-  } catch {}
-  return null
+function lineupStore(cpu) {
+  const encode = (data) => ({ cpu: data.cpu, arena: data.arena, ids: references(data, savedId) })
+  const valid = (slots) => Number.isInteger(slots.map) && MAPS[slots.map] &&
+    Object.keys(picks).every((field) => Array.isArray(slots[field]) &&
+      slots[field].length === 2 && slots[field].every((slot) =>
+        field === 'skins' ? validSkin(slot) : Number.isInteger(slot) && picks[field][slot]))
+  return createSaveStore('pencilbox.lineup.v1.' + (cpu ? 'solo' : 'duo'), {
+    encode,
+    migrations: [(data) => {
+      if (data.ids) return data
+      return valid(data) ? encode(data) : null
+    }],
+    decode(data) {
+      if (data?.cpu !== cpu) return null
+      const slots = references(data.ids, savedSlot)
+      if (!valid(slots)) return null
+      const roster = copyRoster({ cpu, ...slots, arena: data.arena })
+      return roster.arena === data.arena ? roster : null
+    },
+  })
 }
-export function saveRoster(choice) {
-  const value = copyRoster(choice)
-  try {
-    localStorage.setItem(key(choice.cpu), JSON.stringify({ ...value, ids: references(value, savedId) }))
-    memory.delete(choice.cpu)
-    return true
-  } catch {
-    memory.set(choice.cpu, value)
-    return false
-  }
-}
+const lineups = { true: lineupStore(true), false: lineupStore(false) }
+export const lastRoster = (cpu) => lineups[cpu].read()
+export const saveRoster = (choice) => lineups[choice.cpu].write(copyRoster(choice))

@@ -1,9 +1,10 @@
 // The two halves of each printed surface share their parent's UV scale.
 // Keep the dark gap open all the way down to the classroom floor.
 import { arenaRadius, wind } from './grounds.js'
-import { atlasTable, whirlpoolFace } from './arena-art.js'
-import { grandstand } from './grandstand.js'
-import { championshipRim } from './tournament.js'
+import { atlasTable, seaSurface, whirlpoolFace } from './arena-art.js'
+import { coastalLandmarks } from './coastal-landmarks.js'
+import { tournamentRoom } from './tournament-room.js'
+import { championshipRim, rimWidth } from './tournament.js'
 import * as T from 'three'
 export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
   const stage = group(scene)
@@ -322,72 +323,13 @@ export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
       }
     }
   }
-  // Painted tabletop pieces. The base of each piece fills its movement
-  // footprint and the top reaches exactly the height used by the shot solver.
-  function island(p, { w, d, h }) {
-    box(p, w, 0.14 * h, d, 0x126283, 0, 0.07 * h, 0, 0.26)
-    const shelf = (x, z, low, high, a, b, taper, color, facets = 10) => {
-      const y = (low + high) / 2
-      const piece = rod(p, taper, 1, high - low, color, x * w, y * h, z * d, facets)
-      piece.scale.set(a * w, h, b * d)
-    }
-    shelf(0, 0, 0.13, 0.2, 0.5, 0.5, 0.98, 0x8af0e8)
-    shelf(0, 0, 0.2, 0.33, 0.47, 0.47, 0.92, 0xffcf6d)
-    shelf(-0.03, -0.035, 0.33, 0.43, 0.375, 0.37, 0.92, 0x87ca4d)
-    shelf(-0.13, -0.13, 0.43, 0.91, 0.225, 0.24, 0.32, 0x267e60, 7)
-    shelf(-0.13, -0.13, 0.84, 1, 0.10, 0.107, 0.23, 0xfff3bc, 7)
-    shelf(0.14, -0.16, 0.42, 0.80, 0.16, 0.17, 0.25, 0x39914f, 6)
-    for (const [x, z, s] of [[0.16, 0.14, 1], [-0.21, 0.15, 0.72]]) {
-      const palm = group(p, x * w, h * 0.42, z * d)
-      palm.scale.set(s, s, s)
-      rod(palm, 0.105, 0.16, 1.19, 0x9f5724, 0, 0.56, 0, 6)
-      for (let j = 0; j < 5; j++) {
-        const leaf = group(palm, 0, 1.17, 0)
-        leaf.rotation.y = j * Math.PI * 0.4
-        rod(leaf, 0.04, 0.254, 0.88, j % 2 ? 0x0e785f : 0x22a86e, 0.33, -0.06, 0, 5)
-          .rotation.z = -1.83
-      }
-    }
-  }
-  function reef(p, { w, h, d }) {
-    const r = Math.min(w, d)
-    box(p, w, h * 0.25, d, 0x184565, 0, h * 0.125, 0, 0.11 * r)
-    box(p, w, h * 0.06, d, 0x90e9ef, 0, h * 0.24, 0, 0.02 * r)
-    const n = Math.max(2, Math.ceil(w / (1.65 * d)))
-    for (let j = 0; j < n; j++) {
-      const height = j === Math.floor(n / 2) ? h : h * (j % 2 ? 0.89 : 0.7)
-      const x = (j + 0.5) * w / n - w / 2
-      const column = group(p, x, 0.22 * h, j % 2 ? -0.06 * d : 0.06 * d)
-      column.scale.set(w / n, height - h * 0.22, d * 0.88)
-      rod(column, 0.36, 0.5, 0.85, j % 2 ? 0x566783 : 0x34506e, 0, 0.425, 0, 6)
-      rod(column, 0.145, 0.36, 0.15, 0x93b6bc, 0, 0.925, 0, 6)
-    }
-  }
-  function beacon(p, { w, h }) {
-    const navy = 0x193b58, red = 0xec422c, ivory = 0xfff8d9
-    const band = (lo, hi, bottom, top, color) =>
-      rod(p, w * top, w * bottom, h * (hi - lo), color, 0, h * (lo + hi) / 2, 0, 12)
-    box(p, w, h * 0.12, w, navy, 0, h * 0.06, 0, w * 0.14)
-    band(0.10, 0.18, 0.5, 0.42, 0x97b7b9)
-    for (let i = 0; i < 5; i++)
-      band(0.18 + i * 0.1, 0.28 + i * 0.1, 0.42 - i * 0.03, 0.39 - i * 0.03, i % 2 ? ivory : red)
-    for (const k of [-1, 1]) {
-      box(p, w * 0.12, h * 0.07, 0.11, navy, 0, h * 0.43, k * w * 0.35, 0.046)
-      box(p, w * 0.18, h * 0.13, 0.13, navy, 0, h * 0.245, k * w * 0.4, 0.05)
-    }
-    band(0.68, 0.736, 0.46, 0.46, navy)
-    band(0.736, 0.866, 0.29, 0.29, 0xffd13b)
-    for (const x of [-1, 1]) for (const z of [-1, 1])
-      rod(p, 0.062, 0.062, h * 0.14, navy, x * w * 0.218, h * 0.8, z * w * 0.218, 5)
-    band(0.866, 0.902, 0.4, 0.4, ivory)
-    band(0.902, 0.98, 0.41, 0.066, red)
-    band(0.98, 1, 0.07, 0.055, navy)
-  }
   function whirlpool(o) {
-    if (!cache.has('eddy')) cache.set('eddy', new T.MeshBasicMaterial({ map: whirlpoolFace() }))
-    const p = group(stage, o.x, 0, o.z)
-    rod(p, o.w / 2, o.w / 2, o.h, 0x165896, 0, o.h / 2, 0, 40)
-    const face = flat(p, o.w, o.d, cache.get('eddy'), 0, o.h + 0.016, 0, o.w * 0.5)
+    if (!cache.has('eddy')) cache.set('eddy', new T.MeshBasicMaterial({
+      map: whirlpoolFace(), transparent: true, depthWrite: false,
+    }))
+    const face = flat(stage, o.w * 1.31, o.d * 1.31, cache.get('eddy'), o.x, o.h, o.z)
+    face.castShadow = false
+    face.renderOrder = .04
     return face
   }
   function loose(o) {
@@ -422,22 +364,27 @@ export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
     badge(0.46, 0xffed37, 0.022)
     return p
   }
+  const tide = { value: 0 }
   return (map, props) => {
     stage.clear()
     const scale = map.scale || 1
     const atlas = !!map.arena
     desk.visible = !atlas
-    let honours
+    let windows
     if (atlas) {
-      const key = 'atlas/' + scale
-      if (!cache.has(key)) {
-        const radius = arenaRadius(scale), table = atlasTable(scale)
-        table.add(championshipRim(radius), grandstand(radius))
-        cache.set(key, table)
+      // Share the room and the round table. Only the water and land change
+      // between matches, including consecutive matches of the same size.
+      const court = 'venue/' + scale, key = 'sea/' + scale + '/' + map.arena
+      if (!cache.has(court)) {
+        const radius = arenaRadius(scale)
+        cache.set(court, new T.Group().add(championshipRim(radius), tournamentRoom(radius + rimWidth)))
       }
-      const table = cache.get(key)
-      honours = table.getObjectByName('honours')
-      stage.add(table)
+      if (!cache.has(key))
+        cache.set(key, atlasTable(scale, seaSurface(map), tide).add(coastalLandmarks(map)))
+      windows = cache.get(court).getObjectByName('windows')
+      stage.add(cache.get(court), cache.get(key))
+    } else if (map.blocks.some((b) => ['island', 'reef', 'beacon'].includes(b.kind))) {
+      stage.add(coastalLandmarks(map))
     }
     for (const { o, x, z } of margin) o.position.set(x * scale, o.position.y, z * scale)
     for (const half of halves.values()) half.visible = false
@@ -447,16 +394,14 @@ export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
     if (map.bridge) crossing(map.bridge)
     let spin, docks, sinkAt
     for (const b of map.blocks) {
+      if (b.kind === 'island' || b.kind === 'reef' || b.kind === 'beacon') continue
       if (b.kind === 'dock') {
         docks ??= group(stage)
         pier(group(docks, b.x, b.base || 0, b.z), b)
         continue
       }
       const parent = group(stage, b.x, b.base || 0, b.z)
-      if (b.kind === 'island') island(parent, b)
-      else if (b.kind === 'reef') reef(parent, b)
-      else if (b.kind === 'beacon') beacon(parent, b)
-      else if (b.kind === 'books') books(parent, b)
+      if (b.kind === 'books') books(parent, b)
       else if (b.kind === 'tower') tower(parent, b)
       else if (b.kind === 'board') {
         parent.rotation.y = Math.PI / 2
@@ -465,8 +410,11 @@ export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
       else goal(parent, b)
     }
     const pieces = props.map((o) => o.kind === 'whirlpool' ? whirlpool(o) : loose(o))
-    return (f, g, time, reduced, yaw = 0) => {
-      if (honours) honours.rotation.y = yaw
+    return (f, g, time, reduced, scoped = false) => {
+      if (windows) {
+        windows.visible = scoped
+        tide.value = reduced ? 0 : time
+      }
       spin?.(g, time)
       pieces.forEach((p, i) => {
         if (props[i].fixed) {

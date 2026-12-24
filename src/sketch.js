@@ -84,15 +84,14 @@ void main(){
     vec4 world=inverseVP*vec4(pos*2.-1.,texture2D(depthMap,pos).r*2.-1.,1.);
     wood=1.-smoothstep(.06,.20,abs(world.y/world.w));
     trace*=1.-.9*wood;
-    // Lower the contrast of distant spectators without blurring the flags,
-    // the playing surface, or anything in front of the sights.
-    float stands=smoothstep(12.,16.,length(world.xz/world.w)-chartRadius);
+    // Let the floor and distant windows recede behind the wooden table.
+    float room=smoothstep(6.,10.,length(world.xz/world.w)-chartRadius);
     vec3 soft=mix(c,.25*(e+w+n+s),.56);
-    c=mix(c,mix(soft,vec3(.054,.128,.25),.29),stands);
-    outline*=1.-.87*stands;
-    trace*=1.-.78*stands;
+    c=mix(c,soft,room);
+    outline*=1.-.95*room;
+    trace*=1.-.89*room;
     val=tone(c);
-    wood=max(wood,stands);
+    wood=max(wood,room);
   }
   float band=val*6.;
   float ramp=floor(band)+smoothstep(.36,.64,fract(band));

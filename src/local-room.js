@@ -4,6 +4,7 @@ import { FLEET } from './fleet.js'
 import { TEAM_IDS, MAX_SEATS } from './formations.js'
 import { ARENAS, MAPS } from './grounds.js'
 import { AMMO, CLASS } from './roster.js'
+import { createSaveStore } from './save-store.js'
 
 export { TEAM_IDS, MAX_SEATS }
 export const presets = defaults.presets
@@ -83,26 +84,9 @@ export function matchSpec(room) {
   return copyRoom({ ...room, seats })
 }
 
-const key = 'pencilbox.local-room.v1'
-let memory
-export function readRoom() {
-  if (memory) return copyRoom(memory)
-  try {
-    const value = JSON.parse(localStorage.getItem(key))
-    if (!roomError(value)) return copyRoom(value)
-  } catch {}
-  return makeRoom()
-}
-
-export function saveRoom(room) {
-  if (roomError(room)) return false
-  const value = copyRoom(room)
-  try {
-    localStorage.setItem(key, JSON.stringify(value))
-    memory = undefined
-    return true
-  } catch {
-    memory = value
-    return false
-  }
-}
+const roomStore = createSaveStore('pencilbox.local-room.v1', {
+  encode: copyRoom,
+  decode: (room) => roomError(room) ? null : copyRoom(room),
+})
+export const readRoom = () => roomStore.read() ?? makeRoom()
+export const saveRoom = (room) => !roomError(room) && roomStore.write(room)

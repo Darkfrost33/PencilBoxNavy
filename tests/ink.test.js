@@ -1,7 +1,7 @@
 import { HERO } from '../src/roster.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { applyImpact, createMatch, deckLocal, lever, leverPoint } from '../src/game.js'
+import { applyImpact, createMatch, deckLocal, deckPoint, lever, leverPoint, lidSide, RAD } from '../src/game.js'
 import { launch } from '../src/physics.js'
 import { AMMO } from '../src/roster.js'
 
@@ -62,6 +62,14 @@ test('a three-hit volley detonates once and leaves only the new cosmetic spots',
   assert.ok(!t.painted)
   assert.equal(t.ink.length, 3)
   assert.ok(t.ink.every(s => !old.includes(s)))
+})
+
+test('paint from desk splash follows the slope of an open lid', () => {
+  const g = match(0)
+  const t = g.boats[1]
+  const hit = deckPoint(t, lidSide(t) * (t.w / 2 + .2), 0, 0)
+  applyImpact(g, { part: 'desk', damage: 5, hit })
+  assert.ok(Math.abs(t.ink[0].y - (t.h + .2 * Math.tan(t.lid * RAD))) < 1e-6)
 })
 
 test('splash footprint scales with ammunition and ignores blocked shots', () => {

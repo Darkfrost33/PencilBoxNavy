@@ -3,6 +3,8 @@
   "clayPenalty": 20,
   "snackHeal": 25,
   "sprintDistance": 2,
+  "evadeDistance": 2,
+  "evadeAimMultiplier": 1.4,
   "springBonus": 0.15,
   "springLimit": 3,
   "spareHeal": 25,

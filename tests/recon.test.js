@@ -11,7 +11,7 @@ import { launch } from '../src/physics.js'
 import {
   WAKE_LIFETIME, advanceRecon, detected, fireContact, homeChart, impactVisible, inView, observeFleet, recordSalvo, startRecon,
 } from '../src/recon.js'
-import { Board } from '../src/scene.js'
+import { startMovement, advanceMovement, displayState } from '../src/runtime/movement.js'
 import { wakePose } from '../src/sea-mist.js'
 import { sightRange } from '../src/scope.js'
 import { INTERNATIONAL, STAGES, cupLoadout, previewSeason, rookie, schoolMatch } from '../src/season.js'
@@ -62,17 +62,17 @@ test('a passing contact is identical for both fleets with smooth, skipped or red
     const chart = g.recon.charts[scout.teamSlot]
     const move = propose(g, 'move', { dz: 20 })
     assert.ok(accept(g, move))
-    const board = Object.create(Board.prototype)
-    board.reduced = !frames
-    board.travel(move, g)
-    assert.equal(!!board.voyage, !!frames)
+    const voyage = startMovement(g, move, !frames)
+    assert.equal(!!voyage, !!frames)
     for (const fraction of frames ?? []) {
-      board.voyage.age = fraction * board.voyage.duration
-      board.displayState(g)
+      advanceMovement(voyage, fraction * voyage.duration - voyage.age)
+      const before = structuredClone(g.recon)
+      displayState(g, voyage)
+      assert.deepEqual(g.recon, before)
       assert.equal(chart.visible.has(rival.side), fraction === .5)
       assert.equal(scout.z, 10)
     }
-    board.voyage?.survey()
+    if (voyage) advanceMovement(voyage, voyage.duration)
     observeFleet(g)
     assert.ok(!chart.visible.has(rival.side))
     assert.deepEqual(chart.memory, [point(rival)])

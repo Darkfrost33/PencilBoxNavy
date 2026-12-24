@@ -30,7 +30,7 @@ export function checkCombat(values) {
   for (const key of ['paintDamage', 'clayPenalty', 'snackHeal', 'spareHeal', 'tapeHeal', 'springLimit']) {
     if (!Number.isInteger(values[key]) || values[key] < 0) throw new Error('Invalid combat value: ' + key)
   }
-  for (const key of ['sprintDistance', 'memoryPause', 'springBonus', 'piercePower']) {
+  for (const key of ['sprintDistance', 'evadeDistance', 'evadeAimMultiplier', 'memoryPause', 'springBonus', 'piercePower']) {
     if (!Number.isFinite(values[key]) || values[key] < 0) throw new Error('Invalid combat value: ' + key)
   }
   if (values.clayPenalty > AP || values.piercePower > 1) throw new Error('Combat value exceeds AP or charge limit')

@@ -4,11 +4,53 @@ import { Group } from 'three'
 import palettes from '../data/palettes.json' with { type: 'json' }
 import { editions } from '../src/editions.js'
 import { imagination } from '../src/fantasy.js'
-import { createLocalMatch, createMatch } from '../src/game.js'
+import { applyImpact, commitPosition, createLocalMatch, createMatch } from '../src/game.js'
 import { seatLabel, seatNames } from '../src/formations.js'
 import { t } from '../src/i18n.js'
 import { makeRoom } from '../src/local-room.js'
-import { localLayout, seatCaption, spectating } from '../src/hud.js'
+import { localLayout, seatCaption, spectating, statusPlate } from '../src/hud.js'
+
+test('the shield badge counts live plates, excluding both previews and broken plates mid-volley', () => {
+  const g = createMatch(), boat = g.boats[0]
+  const count = {}, buff = { querySelector: () => count }
+  const label = {
+    dataset: {}, classList: { toggle() {} },
+    querySelector: (name) => name === '.shieldBuff' ? buff : { style: {} },
+    setAttribute(name, value) { this[name] = value },
+  }
+  function check(n, preview = null, breaks = null) {
+    statusPlate(g, 0, label, preview, breaks)
+    assert.equal(buff.hidden, !n)
+    assert.equal(count.textContent, n ? '×' + n : '')
+    if (n) assert.ok(label['aria-label'].includes(t('hud.shields', { count: n })))
+  }
+  function collect() {
+    g.supply = { kind: 'shield', x: boat.x, z: boat.z }
+    commitPosition(g)
+  }
+  check(0, 'shield')
+  collect()
+  check(2, 'shield')
+  collect()
+  check(4)
+  g.turn = 1
+  function shatter(n) {
+    const breaks = Array.from({ length: n }, (_, index) => ({ victim: 0, index }))
+    const left = boat.shield - n
+    check(left, null, [...breaks, { victim: 1, index: 0 }])
+    applyImpact(g, { victim: 0, part: 'shield', damage: 0, blocked: true, breaks })
+    check(left)
+  }
+  shatter(1)
+  g.turn = 0
+  check(3, 'shield')
+  assert.ok(label['aria-label'].includes(t('hud.shieldPreview', { count: 1 })))
+  collect()
+  check(4)
+  g.turn = 1
+  shatter(3)
+  shatter(1)
+})
 
 test('cached ships repaint their hull, keel and pennant on team and mode changes', () => {
   const materials = new Set()
@@ -65,10 +107,57 @@ test('local spectating follows the last live human, including rooms with no huma
 
 test('mobile Cup plates leave the approach open and still respect the control strip', () => {
   const active = { i: 0, x: 195, y: 461, leftEdge: 180, rightEdge: 210, bottom: 485, width: 126, height: 50 }
-  const [portrait] = localLayout([active], [], 390, 844, 0, true)
+  const [portrait] = localLayout([active], [], 390, 844, 0, { preferRim: true })
   assert.ok(portrait.top > active.bottom)
-  const [blocked] = localLayout([active], [{ left: 0, right: 390, top: 490, bottom: 640 }], 390, 640, 0, true)
+  const [blocked] = localLayout([active], [{ left: 0, right: 390, top: 490, bottom: 640 }], 390, 640, 0, { preferRim: true })
   assert.ok(blocked.bottom < 490)
+})
+
+test('on the narrow chart the centre boats keep their own pointers between the two wings', () => {
+  const panels = [
+    { left: 13, right: 174, top: 14, bottom: 116 },
+    { left: 181, right: 307, top: 14, bottom: 49 },
+    { left: 118, right: 202, top: 392, bottom: 432 },
+    { left: 10, right: 266, top: 446, bottom: 554 },
+  ]
+  const plates = [[168, 332], [146, 151], [109, 325], [206, 158], [210, 337], [110, 148]]
+    .map(([x, centerY], i) => ({
+      i, x, centerY, leftEdge: x - 7, rightEdge: x + 7,
+      y: centerY - 8, bottom: centerY + 8, width: 68, height: 60,
+    }))
+  const boxes = localLayout(plates, panels, 320, 568, 0, { overview: true })
+  for (const a of plates) {
+    const r = boxes[a.i]
+    if (a.i < 2) {
+      assert.equal((r.left + r.right) / 2, a.x)
+      assert.ok(a.i === 0 ? r.bottom < a.y : r.top > a.bottom)
+    } else {
+      assert.ok(a.x < 160 ? r.right < a.leftEdge : r.left > a.rightEdge)
+      assert.ok(r.top < a.centerY && a.centerY < r.bottom)
+    }
+  }
+})
+
+test('compact portraits stay on the same flank as their ship in a 568 × 320 opening', () => {
+  const panels = [
+    [427, 8, 556, 44], [12, 8, 192, 67], [63, 251, 505, 314],
+    [515, 257, 555, 309], [169, 206, 399, 238],
+  ].map(([left, top, right, bottom]) => ({ left, top, right, bottom }))
+  // Projected hull and ruler bounds, including the lead boat's aim arrows.
+  const plates = [
+    [168, 130, 173, 136, 215], [400, 119, 175, 362, 438],
+    [182, 86, 115, 158, 209], [419, 195, 249, 380, 457],
+    [146, 210, 261, 106, 192], [386, 86, 115, 359, 410],
+  ].map(([x, y, bottom, leftEdge, rightEdge], i) =>
+    ({ i, x, y, bottom, leftEdge, rightEdge, width: 82, height: 57 }))
+  const boxes = localLayout(plates, panels, 568, 320, 0, { preferRim: true })
+  for (const boat of plates) {
+    const r = boxes[boat.i]
+    assert.equal((r.left + r.right) / 2 < 284, boat.x < 284)
+    const dx = Math.max(0, r.left - boat.rightEdge, boat.leftEdge - r.right)
+    const dy = Math.max(0, r.top - boat.bottom, boat.y - r.bottom)
+    assert.ok(Math.hypot(dx, dy) <= 20, 'portrait detached from ship ' + boat.i)
+  }
 })
 
 test('six short-screen plates avoid each other, the trays, and both control strips', () => {

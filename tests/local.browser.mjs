@@ -51,7 +51,7 @@ try {
   assert.equal(await page.locator('.label.cpu:not([hidden])').count(), 5)
   await shoot()
   assert.ok(await page.isDisabled('#fire:not(.spectating)'))
-  assert.equal(await page.innerText('.label.current .nameplate em'), en('local.cpu'))
+  assert.ok((await page.getAttribute('.label.current.cpu', 'aria-label')).includes(en('local.cpu')))
 
   // Regroup a paused match, discard the draft and restart with the original six seats.
   await click('#pause')
@@ -102,7 +102,7 @@ try {
   assert.equal(await page.getAttribute('#ammo', 'data-type'), String(ammo))
   await shoot()
   assert.ok(await page.isEnabled('#fire'))
-  assert.equal(await page.innerText('.label.current .nameplate em'), en('local.human'))
+  assert.ok((await page.getAttribute('.label.current:not(.cpu)', 'aria-label')).includes(en('local.human')))
 
   // Reopen the room from disk and verify both editing order and individual equipment.
   await page.reload()

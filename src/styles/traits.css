@@ -1,0 +1,119 @@
+#traits::backdrop { background: #101c3252; }
+#traits article {
+  padding: 1.4em 1.35em 1em;
+  background: repeating-linear-gradient(transparent 0 27px, #7899a818 27px 28px);
+  border-top: 8px solid var(--inkTeam);
+}
+#traits .closeCard {
+  position: absolute;
+  right: 12px;
+  top: 17px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font: 900 24px/1 Arial;
+  background: #efdcb3;
+}
+#traits .identity {
+  display: flex;
+  align-items: center;
+  gap: 1.1em;
+}
+#traits .identity .face {
+  width: 5.35em;
+  border: 2px solid var(--ink);
+  outline: 4px solid white;
+  border-radius: 4px;
+  box-shadow: 0 5px 8px #47200f68;
+  transform: rotate(-5deg);
+  position: relative;
+}
+#traits .identity .face::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: 25%;
+  width: 56%;
+  height: 16px;
+  transform: rotate(8deg);
+  background: #f8d166bc;
+}
+#traits h2 { font-size: 1.54em; margin: 0.12em 0; }
+#traits .identity small { color: var(--inkTeam); font-weight: 900; }
+#traits .identity span {
+  display: block;
+  color: #5a5261;
+  font-size: 0.86em;
+  text-wrap: balance;
+  word-break: keep-all;
+}
+#traits section {
+  border-top: 2px dashed #c8b691;
+  margin-top: 1.1em;
+  padding-top: 0.92em;
+}
+#traits section > div {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+#traits section b { font-size: 1.2em; color: var(--inkTeam); }
+#traits section em {
+  background: var(--inkTeam);
+  padding: 4px 9px;
+  color: white;
+  font-size: 0.78em;
+  border-radius: 6px;
+}
+#traits section.cheat { --inkTeam: #b93228; }
+#traits p { margin: 0.44em 0 0; line-height: 1.55; }
+#traits .currentStatus {
+  border-radius: 7px;
+  padding: 0.5em 0.8em;
+  margin-top: 0.8em;
+  font-size: 0.87em;
+  color: #14516f;
+  background: #cce8eb;
+}
+#traits footer {
+  border-top: 2px dashed #c8b691;
+  padding-top: 0.8em;
+  margin-top: 1em;
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+#traits footer button {
+  display: flex;
+  border: 2px solid #856b49;
+  border-radius: 8px;
+  overflow: hidden;
+}
+#traits footer button[aria-pressed='true'] {
+  outline: 3px solid var(--inkTeam);
+  outline-offset: 1px;
+}
+#traits footer .face { width: 2.5em; }
+#traits section p { text-wrap: pretty; }
+#traits section em:empty { display: none; }
+#game.localMatch #traits .identity small { display: block; padding-right: 22px; }
+#game.localMatch #traits .identity .face { flex: none; }
+#game.localMatch #traits footer { gap: clamp(6px, 2vw, 10px); }
+#game.localMatch #traits footer button { flex-direction: column; border-color: var(--ink); }
+#game.localMatch #traits footer .face { width: min(11vw, 2.55em); }
+#game.localMatch #traits footer span {
+  width: 100%;
+  padding-block: 2px;
+  color: white;
+  font-size: clamp(10px, 2.6vw, 12px);
+  white-space: nowrap;
+}
+
+@media (max-height: 500px) {
+  #traits { font-size: 13px; }
+  #traits article { padding: 1em; }
+  #traits .identity .face { width: 4em; }
+  #traits section, #traits footer { margin-top: 0.6em; padding-top: 0.6em; }
+}

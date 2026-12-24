@@ -45,10 +45,16 @@ export function traitBook(dialog) {
     if (!b?.hp || !detected(g, b)) return close()
     const { perk, boss } = b
     const text = status(b)
+    const equipment = [b.name, editions[b.skin]?.name, AMMO[b.loads[0]].name].filter(Boolean).join(' · ')
     dialog.style.setProperty('--inkTeam', seatColors[b.teamSlot])
     dialog.innerHTML = `<article>
    <button class="closeCard" aria-label="${t('trait.close')}">×</button>
-   <div class="identity">${boatPortrait(b)}<div><small>${seatCaption(g, b)}　/　${perk.role}</small><h2 id="traitName">${perk.name}</h2><span>${editions[b.skin]?.name || b.name} · ${AMMO[b.loads[0]].name}</span></div></div>
+   <div class="identity">${boatPortrait(b)}<div>
+     <small>${seatCaption(g, b)}　/　${perk.role}</small>
+     <h2 id="traitName">${perk.name}</h2>
+     <strong class="durability">${t('stat.hp')} ${b.hp} / ${b.max}</strong>
+     <span>${equipment}</span>
+   </div></div>
    ${b.ship ? `<section><div><b>${b.ship.name}</b><em>${b.intercepts == null ? t('naval.role.' + b.ship.role) : t('world.charges', { count: b.intercepts })}</em></div>
    <p>${b.ship.desc}</p></section>` : ''}
    <section ${b.unit ? 'hidden' : ''}><div><b>★ ${perk.trait || t('trait.empty')}</b><em>${readiness(b, g.turn === selected) || ''}</em></div>

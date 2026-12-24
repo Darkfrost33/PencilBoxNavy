@@ -1,11 +1,19 @@
 import { t } from './i18n.js'
-import { active, target, point, lever, leverPoint, inSupply, FIRST_SUPPLY_ROUND } from './game.js'
+import { active, target, point, lever, leverPoint, inSupply, FIRST_SUPPLY_ROUND, bearing, RAD, ready } from './game.js'
+import { loadAt } from './roster.js'
 
-// Advice follows the live match and disappears as soon as the action is clear.
-export function ready(g) {
-  return g.turn !== 0 || g.ground?.exit == null || g.round > 1 || !!g.ground.departed
+// A fixed starting exercise for the starter kit, never a ballistic prediction.
+export function dockTip(g) {
+  const b = active(g)
+  if (g.stageId === 'dock' && g.round === 1 && g.turn === 0 && g.ground?.departed &&
+    !g.followUp && !b.perk.skill && b.id === 'star' && loadAt(b, g.gun).id === 'cube' &&
+    b.extensions[g.gun] === .5 && b.shims[g.gun] === 0 &&
+    Math.hypot(b.x - g.start.x, b.z - target(g).z) <= .4 &&
+    Math.abs(bearing(b, target(g), b.guns[g.gun])) <= 1.5 * RAD)
+    return t('coach.firstShot', { power: 65 })
+  return t('coach.fire')
 }
-export function coach(g, ui, board) {
+export function coach(g, ui, board, lastHint) {
   const note = ui.coach
   note.hidden = ui.coachPoint.hidden = ui.harbor.hidden = true
   if (g.local || !g.ground || g.turn || g.round > 3 || g.phase !== 'aim' || board.voyage || board.ghost) return
@@ -23,10 +31,10 @@ export function coach(g, ui, board) {
     const x = b.lid === null ? -0.12 : -b.w
     const handle = (boat) => ({ ...point(boat, x, 0.28), y: b.h + (b.lid === null ? 0 : 0.36) })
     mark(ui.coachPoint, handle(b))
-    mark(ui.harbor, handle({ ...b, x: -8.65, z: 0 }))
+    mark(ui.harbor, handle({ ...b, x: g.start.x, z: target(g).z }))
   } else if (g.ground.exit != null && g.round === 1) {
     title = t('coach.practice')
-    tip = t('coach.fire')
+    tip = dockTip(g)
   } else if (g.ground.orbit && b.angle === g.start.angle && !g.followUp) {
     title = t('coach.turn')
     tip = g.round === 1 ? t('coach.turnStart') : t('coach.turnAgain')
@@ -49,27 +57,21 @@ export function coach(g, ui, board) {
     ui.coachPoint.style.left = bar.right - 13 + 'px'
     ui.coachPoint.style.top = bar.top + bar.height / 2 + 'px'
     ui.coachPoint.hidden = false
-  } else if (g.lastHint) {
+  } else if (lastHint) {
     title = t('coach.landing')
-    tip = g.lastHint
+    tip = lastHint
   } else return
   ui.lessonTitle.textContent = title
   ui.lessonText.textContent = tip
   note.hidden = false
 }
-export function learn(g, r) {
+export function landingHint(g, r) {
   if (g.local || g.turn || !g.ground) return
   const foe = target(g),
     b = active(g)
   const along = (r.hit.x - foe.x) * Math.cos(b.angle) - (r.hit.z - foe.z) * Math.sin(b.angle)
-  g.lastHint =
-    r.opening?.damage || r.damage || r.lost || r.blocked
-      ? ''
-      : r.part === 'cover'
-        ? t('coach.blocked')
-        : Math.abs(along) < 1.1
-          ? t('coach.missed')
-          : along < 0
-            ? t('coach.short')
-            : t('coach.long')
+  if (r.opening?.damage || r.damage || r.lost || r.blocked) return ''
+  if (r.part === 'cover') return t('coach.blocked')
+  if (Math.abs(along) < 1.1) return t('coach.missed')
+  return t(along < 0 ? 'coach.short' : 'coach.long')
 }

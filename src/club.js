@@ -7,6 +7,10 @@ import {
   STAGES,
   stageNumber,
   totalCleared,
+  cupUnlocked,
+  stageAvailable,
+  stageCleared,
+  nextStage,
   cupLoadout,
   balance,
   unlocked,
@@ -14,8 +18,10 @@ import {
   upgrades,
   schoolMatch,
   saveSeason,
-  rookie,
+  resetSeason,
+  seasonSessionOnly,
 } from './season.js'
+import { isHomeTeam } from './recon.js'
 import { AMMO, CLASS, HERO, captain, portrait, defeatedFace, expression, defaultSkin } from './roster.js'
 import { t } from './i18n.js'
 import { icon } from './icons.js'
@@ -82,6 +88,7 @@ function schoolBriefing(board, s, lineup, { points, pts, slot, stamp }, allowed,
   const boss = lineup.boats[1].boss
   const mode = contest(lineup)
   const map = mapFor(lineup)
+  const visible = lineup.boats.filter((boat) => isHomeTeam(lineup, boat))
   const starter = !testing && !s.cleared
   const rivalInfo = boss
     ? t(boss.id === 'doubleCheck' ? 'club.rep' : 'club.boss', { hp: lineup.boats[1].hp })
@@ -109,22 +116,19 @@ function schoolBriefing(board, s, lineup, { points, pts, slot, stamp }, allowed,
    <section class="matchCard">
     <div class="clubPerson">${portrait(opponent.pilot)}${rivalCard}</div>
     <div class="rivalTrait"><b>${t('club.trait', { name: rival.trait })}</b><span>${rival.desc}</span></div>
-    <div class="tactic">${mapSketch(opponent.map, lineup.boats, map)}<div><b>${mode ? mode + ' · ' : ''}${map.name}</b><small>${tactics}</small></div></div>
+    <div class="tactic">${mapSketch(opponent.map, visible, map)}<div><b>${mode ? mode + ' · ' : ''}${map.name}</b><small>${tactics}</small></div></div>
     ${starter ? `<div class="firstPrize">★　${t('club.prize', { name: prizeAt(1) })}</div>` : `<button id="editGear"><span>${FLEET[s.hull].name} · ${AMMO[s.ammo].name}</span><b>${allowed?.ammo.length === 1 ? t('club.hull') : t('club.gear')}　›</b></button>`}
    </section>
   </div>`
 }
 
 export function clubhouse(panel, board, s, start, exit, testing, ending, showCup = false) {
-  const current = (cup) => cup && s.cleared === ROUTE.length
-    ? Math.min(totalCleared(s), STAGES.length - 1)
-    : Math.min(s.cleared, ROUTE.length - 1)
-  let level = current(showCup)
-  let confirm = false
-  let local = testing || !saveSeason(s)
-  function persist() {
-    local = testing || !saveSeason(s)
+  function current(cup) {
+    const world = cup && cupUnlocked(s)
+    const next = nextStage(s, world)
+    return next < 0 ? (world ? STAGES : ROUTE).length - 1 : next
   }
+  let level = current(showCup)
   function handle(selector, fn) {
     const btn = panel.querySelector(selector)
     if (btn && !btn.disabled)
@@ -134,13 +138,48 @@ export function clubhouse(panel, board, s, start, exit, testing, ending, showCup
       }
   }
   function update(fn) {
-    confirm = false
     fn()
-    persist()
+    if (!testing) saveSeason(s)
     draw()
   }
+  function confirmRestart() {
+    if (panel.querySelector('#restartDialog')) return
+    const dialog = document.createElement('dialog')
+    dialog.id = 'restartDialog'
+    dialog.setAttribute('aria-labelledby', 'restartTitle')
+    dialog.setAttribute('aria-describedby', 'restartNote')
+    const both = cupUnlocked(s)
+    dialog.innerHTML = `<form method="dialog">
+      <strong id="restartTitle">${t(both ? 'international.erase' : 'club.erase')}</strong>
+      <p id="restartNote">${t('club.eraseNote', { count: totalCleared(s), total: both ? STAGES.length : ROUTE.length })}</p>
+      <footer>
+        <button id="keepProgress" class="paper" value="keep" autofocus>${t('club.keep')}</button>
+        <button id="eraseProgress" class="primary" value="erase">${t('club.eraseAction')}</button>
+      </footer>
+    </form>`
+    // The second click of a double-click belongs to Restart, even if the
+    // browser dispatches it on the newly opened dialog or its backdrop.
+    dialog.onmousedown = dialog.onclick = (event) => {
+      if (event.detail > 1) event.preventDefault()
+    }
+    dialog.onkeydown = (event) => {
+      if (event.repeat && event.key === 'Enter') event.preventDefault()
+    }
+    // The original stage, panel scroll and focus stay intact on cancel.
+    dialog.onclose = () => {
+      if (!dialog.isConnected) return
+      dialog.remove()
+      if (dialog.returnValue !== 'erase') return
+      update(() => {
+        resetSeason(s)
+        level = 0
+      })
+      panel.scrollTop = 0
+    }
+    panel.append(dialog)
+    dialog.showModal()
+  }
   function openSkills(cup, { trait, slotName }) {
-    confirm = false
     const scroll = panel.scrollTop
     panel.className = 'club skillLibrary'
     panel.innerHTML = `<div class="clubHeading"><h2 id="panelTitle">${slotName}</h2>
@@ -175,15 +214,16 @@ export function clubhouse(panel, board, s, start, exit, testing, ending, showCup
     const allowed = cup || testing ? null : availableGear(s.cleared)
     const progress = __DEV__ && testing
       ? t('club.testing')
-      : local ? t('club.local') : t('club.progress', { count: cleared, total: route.length })
+      : seasonSessionOnly() ? t('club.local') : t('club.progress', { count: cleared, total: route.length })
     const title = cup ? t(done ? 'international.won' : 'international.title') : t(done ? 'club.won' : 'club.title')
-    const locked = s.cleared !== ROUTE.length
+    const locked = !cupUnlocked(s)
     const switcher = locked ? t('international.locked') : t(cup ? 'club.title' : 'international.title')
     const routeButton = ({ pilot }, n) => {
       const p = CLASS[pilot]
       const name = cup ? country(p) + ' · ' + p.name : p.name
-      return `<button data-stage="${n + offset}" aria-label="${t('club.stageName', { number: n + 1, name })}" title="${name}" ${n > cleared ? 'disabled' : ''} aria-pressed="${level === n + offset}">
-        ${portrait(pilot)}${cup ? '<span>' + country(p) + '</span>' : ''}<small>${n < cleared ? '✓' : pad(n + 1)}</small>
+      const won = stageCleared(s, n + offset)
+      return `<button data-stage="${n + offset}" aria-label="${t('club.stageName', { number: n + 1, name })}" title="${name}" ${stageAvailable(s, n + offset) ? '' : 'disabled'} aria-pressed="${level === n + offset}">
+        ${portrait(pilot)}${cup ? '<span>' + country(p) + '</span>' : ''}<small>${won ? '✓' : pad(n + 1)}</small>
       </button>`
     }
     const stamp = `<em>${t('club.stage', { number: pad(stageNumber(level)) })}</em>`
@@ -196,17 +236,16 @@ export function clubhouse(panel, board, s, start, exit, testing, ending, showCup
   <nav class="route">${route.map(routeButton).join('')}</nav>
   ${briefing}
   <div class="clubFoot">
-    <button class="paper clubBack">${confirm ? t('club.cancel') : __DEV__ && testing ? t('club.console') : t('club.home')}</button>
+    <button class="paper clubBack">${__DEV__ && testing ? t('club.console') : t('club.home')}</button>
     ${done ? `<button id="albumEnd">★ ${t(cup ? 'international.album' : 'club.album')}</button>` : ''}
-    ${s.cleared && !testing ? `<button id="restartRun">${confirm ? t(locked ? 'club.erase' : 'international.erase') : t('club.restart')}</button>` : ''}
-    <button id="launchStage" class="primary">${level < totalCleared(s) ? t('club.replay') : t('club.start')}　›</button>
+    ${s.cleared && !testing ? `<button id="restartRun" aria-haspopup="dialog">${t('club.restart')}</button>` : ''}
+    <button id="launchStage" class="primary">${stageCleared(s, level) ? t('club.replay') : t('club.start')}　›</button>
   </div>`
     panel.querySelectorAll('[data-stage]:enabled').forEach(
       (b) =>
         (b.onclick = () => {
           level = +b.dataset.stage
           audio.play('key')
-          confirm = false
           draw()
         }),
     )
@@ -216,18 +255,17 @@ export function clubhouse(panel, board, s, start, exit, testing, ending, showCup
     }
     handle('#switchChapter', () => {
       level = current(!cup)
-      confirm = false
       draw()
     })
     handle('#albumEnd', () => ending(cup))
     if (cup) bindCup(panel, board, s, lineup, { handle, update, draw })
     else handle('#editGear', () => {
-      confirm = false
       panel.className = 'assembly'
+      const opponent = STAGES[level]
       const kit = {
         allowed,
         cpu: true,
-        pilots: [HERO, STAGES[level].pilot],
+        pilots: [HERO, opponent.pilot],
         skin: defaultSkin(s.trait),
         skins: [s.skin ?? null, null],
         availableSkins: testing ? undefined : unlockedSkins(s),
@@ -246,28 +284,9 @@ export function clubhouse(panel, board, s, start, exit, testing, ending, showCup
       })
     })
     handle('#slot', () => openSkills(cup, controls))
-    handle('#restartRun', () => {
-      if (!confirm) {
-        confirm = true
-        draw()
-        return
-      }
-      update(() => {
-        delete s.cup
-        Object.assign(s, rookie())
-        level = 0
-        confirm = false
-      })
-    })
-    handle('.clubBack', () => {
-      if (!confirm) return exit()
-      confirm = false
-      draw()
-    })
-    handle('#launchStage', () => {
-      persist()
-      start(level)
-    })
+    handle('#restartRun', confirmRestart)
+    handle('.clubBack', exit)
+    handle('#launchStage', () => start(level))
   }
   draw()
   panel.scrollTop = 0

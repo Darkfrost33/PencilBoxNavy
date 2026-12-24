@@ -8,7 +8,7 @@ import {
   defaultSkin, compileAmmo, portrait, expression,
 } from '../src/roster.js'
 import { editions } from '../src/editions.js'
-import { rookie, compileRoute, ROUTE, schoolMatch, readSeason, saveSeason, validSeason } from '../src/season.js'
+import { rookie, compileRoute, ROUTE, STAGES, schoolMatch, readSeason, saveSeason, validSeason } from '../src/season.js'
 import { roster, lastRoster, saveRoster } from '../src/loadouts.js'
 import { pilotCss } from '../scripts/pilot-art.mjs'
 import { checkCombat, checkContent, checkSkills } from '../scripts/check-content.mjs'
@@ -107,13 +107,32 @@ test('malformed ammo fails before a projectile or preview can be created', () =>
   assert.throws(() => compileAmmo({ ...spread, mass: 0 }), /stats/)
 })
 
+test('school recon is opt-in, validated and independent of world fleet rules', (t) => {
+  const index = campaign.stages.findIndex(({ id }) => id === 'gust')
+  const stage = campaign.stages[index]
+  const original = STAGES[index]
+  const options = { sight: 2, shellSight: 1.5, flareShots: 2 }
+  const compile = (recon) => compileRoute([{ ...stage, recon }])[0]
+  assert.equal(schoolMatch(rookie(), index).recon, undefined)
+  for (const bad of [null, {}, { ...options, sight: 0 }, { ...options, shellSight: NaN }, { ...options, flareShots: 1.2 }])
+    assert.throws(() => compile(bad), /recon/)
+  STAGES[index] = compile(options)
+  t.after(() => { STAGES[index] = original })
+  const g = schoolMatch(rookie(), index, () => 0.42)
+  assert.equal(g.naval, undefined)
+  assert.equal(g.recon.seed, 0.42)
+  assert.equal(g.recon.charts.length, 2)
+  assert.ok(g.recon.charts.every((chart) => chart.visible.size === 1))
+  assert.ok(g.boats.every((boat) => !boat.ship))
+})
+
 test('legacy season is readable, new saves prefer IDs, and reset removes locked skins', (t) => {
   const records = storage(t)
   const key = 'pencilbox.arcade.v1'
   const legacy = { cleared: 1, levels: [0, 0, 0, 0], hull: 2, ammo: 0, trait: 9 }
   records.set(key, JSON.stringify(legacy))
-  assert.deepEqual(readSeason(), legacy)
-  const pick = { ...legacy, skin: defaultSkin(legacy.trait) }
+  assert.deepEqual(readSeason(), { ...legacy, international: 0 })
+  const pick = { ...legacy, international: 0, skin: defaultSkin(legacy.trait) }
   assert.ok(saveSeason(pick))
   const written = JSON.parse(records.get(key))
   assert.equal(written.ids.trait, CLASS[pick.trait].id)

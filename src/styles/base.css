@@ -1,0 +1,181 @@
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+:root {
+  --blue: #2167ba;
+  --team: var(--blue);
+  --font: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  --ink: #12223a;
+  --cream: #fff1cd;
+  --gold: #ffbd30;
+  --red: #c23d24;
+  --shadow: 0 2px 0 #101a2b, 0 5px 9px #33160836;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #ba7d44;
+  color: var(--ink);
+  font: 700 16px var(--font);
+  touch-action: none;
+}
+button {
+  appearance: none;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  outline-offset: 4px;
+  transition: transform 0.12s, filter 0.14s;
+  border: none;
+  background: none;
+  white-space: nowrap;
+  touch-action: none;
+  pointer-events: auto;
+}
+button:focus-visible { outline: 3px solid #fff; }
+button:disabled { cursor: default; }
+@media (hover: hover) {
+  button:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.055); }
+}
+button:active:not(:disabled), button.pressed {
+  transform: translateY(3px) !important;
+  filter: brightness(0.95);
+}
+svg {
+  display: block;
+  width: 1.5em;
+  height: 1.5em;
+}
+i {
+  display: inline-flex;
+  font-style: normal;
+  align-items: center;
+  justify-content: center;
+}
+em { font-style: normal; }
+[hidden] { display: none !important; }
+:is(#game, #sea, #labels, #overlay) {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+#sea {
+  touch-action: none;
+}
+#labels {
+  pointer-events: none;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  transform: rotate(-5deg);
+  filter: drop-shadow(1px 3px 0 #492d2059);
+  margin-top: -4px;
+  gap: 4px;
+}
+.boatLogo {
+  width: 82px;
+  height: 76px;
+  transform: rotate(-6deg);
+}
+h1 {
+  font: 1000 44px/0.99 var(--font);
+  letter-spacing: 1px;
+  margin: 0;
+  color: #fff2c5;
+  position: relative;
+  transform: skew(-10deg);
+  -webkit-text-stroke: 1px;
+  isolation: isolate;
+}
+h1::before {
+  content: attr(data-t);
+  position: absolute;
+  inset: 0;
+  -webkit-text-stroke: 8px var(--ink);
+  color: var(--ink);
+  text-shadow: 1px 4px 0 var(--ink);
+  z-index: -1;
+}
+.english {
+  margin: 6px 0 0;
+  transform: skew(-10deg);
+  background: var(--ink);
+  color: #ffcd60;
+  font: 900 11px/1.5 Arial;
+  letter-spacing: 2px;
+  text-align: center;
+  border-radius: 2px;
+}
+:is(.square, .paper, .sideBtn) {
+  background: linear-gradient(#fff9e4, #ffebba);
+  border: 2.5px solid var(--ink);
+  box-shadow: inset 0 -4px #ddac6c, inset 0 2px white, var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.square {
+  border-radius: 12px;
+  height: 46px;
+  width: 48px;
+  font-size: 17px;
+}
+.paper {
+  border-radius: 12px;
+}
+#game .square { border-radius: 7px; }
+.square svg { margin-bottom: 3px; }
+
+kbd {
+  font: 700 13px var(--font);
+  border: 1.5px solid #fff5d9;
+  border-radius: 5px;
+  padding: 2px 5px;
+  letter-spacing: 0;
+}
+/* Atlas cells are positioned by the portrait metadata. */
+.face {
+  display: inline-block;
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  background-image: url(__CLASS__);
+  background-size: 400% 300%;
+  background-position: calc(var(--col) * 100% / 3) calc(var(--row) * 50%);
+}
+.reaction {
+  background-image: url(__REACTIONS__);
+  background-size: 400% 400%;
+  background-position: calc(var(--col) * 100% / 3) calc(var(--row) * 100% / 3);
+}
+.face.crewBadge {
+  display: inline-grid;
+  place-items: center;
+  background: #ac3824;
+  color: #fff0c4;
+}
+.face.crewBadge svg { width: 70%; height: 70%; }
+
+@media (max-width: 1100px), (max-height: 710px) {
+  .logo { transform: scale(0.81) rotate(-5deg); transform-origin: top left; }
+  .square {
+    width: 42px;
+    height: 42px;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 865px), (max-height: 585px) {
+  kbd { display: none; }
+  .logo { transform: scale(0.68) rotate(-5deg); }
+  .square {
+    height: 36px;
+    width: 37px;
+    font-size: 13px;
+  }
+}

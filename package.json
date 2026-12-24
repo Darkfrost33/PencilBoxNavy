@@ -4,7 +4,7 @@
   "description": "Pencil Box Navy · 3D tabletop battles and classroom challenges",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "test:browser": "npm run build && npm run build:dev && node tests/language.browser.mjs && node tests/world.browser.mjs && node tests/local.browser.mjs && node tests/international.browser.mjs && node tests/recon.browser.mjs",
+    "test:browser": "npm run build && npm run build:dev && node --test --test-concurrency=1 tests/*.browser.mjs",
     "build": "node scripts/build.mjs",
     "build:dev": "node scripts/build.mjs --dev",
     "start": "node scripts/serve.mjs --dev",

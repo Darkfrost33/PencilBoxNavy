@@ -1,0 +1,118 @@
+#intro {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 2.5vh;
+  color: #fff5d9;
+  cursor: pointer;
+  z-index: 8;
+  backdrop-filter: blur(3px);
+  background: linear-gradient(110deg,#0a172aad,#0a172a44 60%,#0a172aad);
+}
+#intro:hover, #intro:active { transform: none !important; filter: none; }
+.versus {
+  display: flex;
+  align-items: center;
+  font-size: min(4vw, 5.3vh);
+  gap: 1em;
+  animation: open 0.24s;
+}
+.versus > div {
+  color: #ffefd3;
+  background: var(--ink);
+  padding: 0 0 .12em;
+  box-shadow: -.1em .1em #2078c7;
+  transform: rotate(-3deg);
+}
+.versus > div:last-child { transform: rotate(3deg); box-shadow: .1em .1em var(--red); }
+.versus .face {
+  width: 4.4em;
+  display: block;
+  border: 2px solid var(--ink);
+}
+.versus strong {
+  font-size: 0.68em;
+  display: block;
+  margin: 0.18em 0 0.05em;
+}
+.versus small {
+  font-size: 0.44em;
+  display: block;
+  margin-bottom: 0.21em;
+  color: #ffcb63;
+  padding-inline: .35em;
+}
+:is(.versus > b, .ringing, .duel) {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.17em var(--ink);
+  text-shadow: 0 0.13em var(--ink);
+}
+.versus > b {
+  font: 1000 italic 1.65em Arial;
+  color: #ffcf4b;
+}
+:is(.ringing, .duel) {
+  font-size: min(9vw, 7vh);
+  transform: skew(-8deg);
+}
+.duel {
+  color: #ffcb47;
+  animation: open 0.19s 0.72s backwards;
+}
+#intro > small { font-size: 14px; text-shadow: 0 2px #19283c; }
+.versus:has(> div:nth-of-type(3)) { font-size: min(3.25vw, 5vh); gap: 0.44em; }
+.versus:has(> div:nth-of-type(4)) { font-size: min(2.74vw, 5vh); }
+html:lang(en) .versus strong { font-size: .85em; }
+.squadIntro {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .5em;
+  font-size: min(10vw, 18vh);
+}
+.squadIntro > span { display: grid; justify-items: center; }
+.squadIntro > span > span { display: flex; }
+.squadIntro .face {
+  width: 1em;
+  border-radius: 50%;
+  box-shadow: 0 0 0 .045em var(--squad), 0 0 0 .067em var(--cream);
+}
+.squadIntro .face:not(.crewBadge) { background-color: #fff8dd; }
+.squadIntro .face + .face { margin-left: -.18em; }
+.squadIntro b {
+  background: var(--squad);
+  border: 2px solid var(--cream);
+  font-size: clamp(13px, 2.2vw, 30px);
+  border-radius: .6em;
+  padding: .17em .5em;
+  margin-top: -.25em;
+  z-index: 1;
+}
+.versus em {
+  display: block;
+  font-size: .36em;
+  font-weight: 900;
+  color: #fff2d0;
+  background: #215692;
+  padding: .25em;
+}
+.versus > div:last-child em { background: #a8271c; }
+#intro .versus:has(em) { font-size: min(5.7vw,5.2vh); }
+#intro:has(.versus em) :is(.ringing,.duel) { font-size: min(6.6vw,5.3vh); }
+/* Turn right-facing challengers towards the captain. */
+#intro .versus > div:last-child .face:is([data-pilot-art="bia"],[data-pilot-art="misha"],[data-pilot-art="ravi"]) {
+  transform: scaleX(-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #intro * { animation: none; }
+}
+
+@media (max-width: 619px), (max-width: 700px) and (min-height: 521px) {
+  .squadIntro { flex-wrap: wrap; }
+}

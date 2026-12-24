@@ -151,9 +151,9 @@ const pages = [
       path('M55 43h14m-14 25h14m-14 25h14m-14 25h14m-14 25h14', 'none', ink, 3) +
       arrow(119, 75, -90, 0.72) +
       arrow(119, 134, 90, 0.58) +
-      rect(159, 64, 118, 59, '#96312d', 15) +
-      rect(159, 58, 118, 57, red, 15) +
-      text(218, 94, t('book.hold'), paper, 21) +
+      rect(159, 64, 118, 59, ink, 15) +
+      rect(159, 58, 118, 57, gold, 15) +
+      text(218, 94, t('book.hold'), ink, 21) +
       click(248, 127),
   ],
   [

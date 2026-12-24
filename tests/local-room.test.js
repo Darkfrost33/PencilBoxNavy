@@ -111,7 +111,7 @@ test('room saves keep editing order, stable IDs and skin choices separate from l
   room.seats[0].skin = -1
   room.seats[1].skin = editions[2].id
   assert.ok(saveRoom(room))
-  assert.deepEqual(JSON.parse(data.get(key)), room)
+  assert.deepEqual(JSON.parse(data.get(key)), { ...room, version: 1 })
   assert.deepEqual(JSON.parse(data.get(legacy)), makeRoom('1v1'))
   assert.equal(saveRoom({ ...room, seats: [] }), false)
   readRoom().seats[0].skin = null
@@ -132,6 +132,8 @@ test('unavailable storage returns a fresh preset and keeps unsaved edits for the
   room.seats[0].pilot = 'changed'
   assert.deepEqual(readRoom(), makeRoom('1v1'))
   storage.setItem = () => {}
+  assert.equal(saveRoom(room), false, 'never write until the existing record can be checked')
+  storage.getItem = () => null
   assert.ok(saveRoom(makeRoom()))
   assert.deepEqual(readRoom(), makeRoom())
 })
