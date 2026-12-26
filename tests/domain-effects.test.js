@@ -1,10 +1,37 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createMatch } from '../src/game.js'
+import { createMatch, point } from '../src/game.js'
+import { flashRecoil, SINK_DURATION, WAVE_CREST } from '../src/effects.js'
 import { startRecon } from '../src/recon.js'
 import { launch } from '../src/physics.js'
 import { BattleCamera } from '../src/battle-camera.js'
 import { domainFrame } from '../src/rendering/domain-effects.js'
+
+test('only the struck case recoils along the incoming pellet regardless of hull orientation', () => {
+  for (const angle of [0, .73, Math.PI]) {
+    const b = Object.freeze({ side: 1, angle, x: 0, z: 0 })
+    for (const x of [-12, 12]) {
+      const flash = { victim: 1, age: .1, incoming: { x, y: -9, z: 5 } }
+      const pose = flashRecoil(b, flash, 0)
+      const world = point(b, pose.x, pose.z)
+      assert.ok(world.x * x > 0 && world.z > 0 && pose.y > 0)
+      assert.ok(Math.abs(world.x * 5 - world.z * x) < 1e-10)
+      assert.equal(flashRecoil({ ...b, side: 2 }, flash, 0), null)
+    }
+  }
+})
+
+test('the case and ship meet under the crest with or without slow motion', () => {
+  const b = { side: 1, angle: Math.PI }
+  const crest = SINK_DURATION * WAVE_CREST
+  for (const age of [.32, .62]) {
+    const flash = { victim: 1, age, incoming: { x: 8, y: -5, z: 0 } }
+    const at = time => flashRecoil(b, flash, time)
+    assert.ok(at(crest - .001).y < -1 && at(crest + .001).y < -1)
+    assert.ok(at(crest + .15).y > at(crest).y)
+    assert.equal(at(.5), null)
+  }
+})
 
 test('only surviving, visible domain owners can contribute a boundary or a camera cue', () => {
   const g = createMatch([0, 1, 2, 3])

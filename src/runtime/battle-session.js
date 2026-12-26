@@ -132,8 +132,7 @@ export class BattleSession {
 
   advanceFlight(dt) {
     const { state: g, flight: f, events } = this
-    // Ink keeps moving through hit stop. Advancing it from draws would let the
-    // monitor refresh rate, paused frames or the camera change its duration.
+    // The visual recoil starts at confirmation, even during hit stop.
     if (f.blackFlash) f.blackFlash.age += dt
     const hadContact = !!f.result
     const result = advance(f, dt, !this.closeups, g.recon ? shell => observeFleet(g, shell) : null)
@@ -154,7 +153,10 @@ export class BattleSession {
         f.sunk = sunk.map(hit => hit.victim)
         f.sinkAge = 0
         const critical = sunk.find(hit => hit.part === 'ruler' || hit.launcher)
-        if (critical) f.blackFlash = { hit: critical.hit, age: 0, origin: f.ball.initPosition }
+        if (critical) {
+          const { victim, hit, pellet = 0 } = critical
+          f.blackFlash = { victim, hit, age: 0, incoming: f.balls[pellet].incoming }
+        }
       }
       // A confirmed drop happens after the ruler physics, well past the first impact.
       // Reuse the normal impact freeze whenever one has already started.

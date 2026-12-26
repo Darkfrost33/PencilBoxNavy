@@ -1,9 +1,7 @@
 import * as T from 'three'
-import { FLASH_DURATION } from '../effects.js'
-import { flashMask } from './flash-ink.js'
 import { detected, impactVisible, inView, isHomeTeam } from '../recon.js'
 
-// Resolve visibility and event timing once for both the camera and the ink.
+// Resolve visibility and event timing once for the camera and the effects.
 // An off-screen participant must not pull the camera into unexplored territory.
 export function domainFrame(g, flight) {
   const owners = g.boats.filter(b => b.hp && b.domainUntil && detected(g, b))
@@ -17,44 +15,42 @@ export function domainFrame(g, flight) {
 
 const fragmentShader = `
 varying vec2 pos;
-uniform sampler2D depthMap, bolt, desk;
+uniform sampler2D depthMap;
 uniform mat4 inverseVP;
 uniform vec4 origins[4];
-uniform vec2 flashCentre, flashScale, axis;
+uniform vec2 axis;
 uniform int count;
-uniform float opacity, radius, burst, contrast;
+uniform float radius, burst, progress, aspect;
 float zig(float x) { return abs(fract(x)-.5)-.25; }
+// Each strip has one tapered highlight. Move the tip along the incoming
+// tangent, keeping the gaps stable even while the impact camera shakes.
+float streaks(vec2 uv, float rows, float seed){
+  float row = uv.y*rows;
+  float id = floor(row)+seed;
+  vec3 rnd = fract(sin(id*vec3(7.53,34.71,17.21))*1543.7);
+  float tip = rnd.x*1.65-.84 + (progress-.36)*(.92+rnd.z*.61);
+  float u = (tip-uv.x)/(.12+.37*rnd.z);
+  float y = abs(fract(row)-.18-.64*rnd.y);
+  float width = (.026+.094*rnd.x*rnd.x)*(1.-clamp(u,0.,1.));
+  float aa = .55*fwidth(row);
+  float body = 1.-smoothstep(width-aa,width+aa,y);
+  return body*smoothstep(0.,.045,u)*(1.-smoothstep(.25,1.,u))*(.44+.56*rnd.y);
+}
 void main(){
-  float shade = smoothstep(.24,.67,length(pos-.5));
-  if(count == 0){
-    vec2 p = (pos-flashCentre)*flashScale;
-    vec2 uv = vec2(dot(p,axis),dot(p,vec2(-axis.y,axis.x)))+.5;
-    // Soften the ends on tall phones and in the smaller motion-reduced mask.
-    vec2 edge = abs(uv-.5);
-    float taper = 1.-smoothstep(.42,.5,max(edge.x,edge.y));
-    float mask = texture2D(bolt,uv).a*taper;
-    float rim = texture2D(bolt,uv,2.7).a*taper;
-    float haze = texture2D(bolt,uv,4.7).a*taper;
-    // Push the actual struck hull into silhouette for one accented beat.
-    // The directional zoom comes from the live scene, including the ruler.
-    vec2 delta = pos-flashCentre;
-    vec3 ink = vec3(0.);
-    for(int i=0;i<5;i++)
-      ink += texture2D(desk,pos-delta*(.016*float(i)*opacity)).rgb*.2;
-    float light = dot(ink,vec3(.3,.6,.1));
-    vec3 normal = sqrt(ink)*vec3(1.18,.86,.77)*(1.-.6*shade);
-    vec3 paper = mix(vec3(.018,.004,.01),vec3(1.,.96,.87),smoothstep(.083,.145,light));
-    vec3 back = mix(normal,paper,contrast);
-    float heat = min(1.,rim*1.25+haze*1.5);
-    back = mix(back,vec3(1.,.013,.063),heat*(1.-contrast*.6));
-    back.r += .38*haze;
-    gl_FragColor = vec4(mix(back,vec3(.009,.002,.016),mask),opacity);
-    return;
-  }
   // Recover actual surface points so a wave follows the hills, clips at
   // cover and stays anchored to the desk during a moving camera shot.
   vec4 p = inverseVP*vec4(pos*2.-1.,texture2D(depthMap,pos).r*2.-1.,1.);
   vec3 world = p.xyz/p.w;
+  if(count == 0){
+    vec2 offset = (pos-.5)*vec2(aspect,1.)/max(1.,aspect);
+    vec2 uv = vec2(dot(offset,axis),dot(offset,vec2(-axis.y,axis.x)));
+    float speed = max(streaks(uv,55.,41.),.62*streaks(uv,102.,98.));
+    float background = 1.-smoothstep(.04,.21,world.y);
+    float fade = smoothstep(.06,.27,progress)*(1.-smoothstep(.38,1.,progress));
+    gl_FragColor = vec4(1.,.96,.82,speed*background*fade);
+    return;
+  }
+  float shade = smoothstep(.24,.67,length(pos-.5));
   float floorMask = 1.-smoothstep(.22,1.6,world.y);
   float x = world.x+.86*world.z;
   float noise = zig(x*.81)+.27*zig(x*2.5)+.12*zig(x*6.1);
@@ -97,11 +93,10 @@ void main(){
 // frames, so pausing, changing speed and restarting need no effect cleanup.
 export function domainEffects(sketch) {
   const uniforms = {
-    depthMap: sketch.uniforms.depthMap, inverseVP: sketch.uniforms.inverseVP, desk: sketch.uniforms.paint,
-    axis: { value: new T.Vector2() }, contrast: { value: 0 },
+    depthMap: sketch.uniforms.depthMap, inverseVP: sketch.uniforms.inverseVP,
+    axis: { value: new T.Vector2() }, aspect: { value: 1 }, progress: { value: 0 },
     origins: { value: Array.from({ length: 4 }, () => new T.Vector4()) },
-    flashCentre: { value: new T.Vector2() }, flashScale: { value: new T.Vector2() },
-    count: { value: 0 }, radius: { value: 0 }, opacity: { value: 0 }, burst: { value: 0 }, bolt: { value: null },
+    count: { value: 0 }, radius: { value: 0 }, burst: { value: 0 },
   }
   const layer = new T.Mesh(sketch.quad.geometry, new T.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false, depthTest: false,
@@ -109,23 +104,17 @@ export function domainEffects(sketch) {
   }))
   layer.frustumCulled = false
   const contact = new T.Vector3(), start = new T.Vector3()
-  let mask
   return ({ owners, expansion, flash, flashAge: t }, centres, camera, reduced) => {
-    if (flash && t >= 0 && t < FLASH_DURATION) {
+    const duration = .32
+    if (!reduced && flash && t < duration) {
       uniforms.count.value = 0
-      mask ??= flashMask()
-      uniforms.bolt.value = mask(t, reduced)
       contact.copy(flash.hit).project(camera)
-      start.copy(flash.origin).project(camera)
-      uniforms.flashCentre.value.set(contact.x, contact.y).multiplyScalar(.5).addScalar(.5)
-      const ratio = camera.aspect
-      const axis = uniforms.axis.value.set((contact.x - start.x) * ratio, contact.y - start.y)
+      start.copy(flash.hit).addScaledVector(flash.incoming, -.03).project(camera)
+      uniforms.aspect.value = camera.aspect
+      uniforms.progress.value = t / duration
+      const axis = uniforms.axis.value.set((contact.x - start.x) * camera.aspect, contact.y - start.y)
       if (axis.lengthSq() < 1e-6) axis.set(1, 0)
       axis.normalize()
-      const scale = (reduced ? 1.25 : .49) / Math.min(1, ratio)
-      uniforms.flashScale.value.set(ratio * scale, scale)
-      uniforms.opacity.value = (reduced ? .34 : 1) * (1 - T.MathUtils.smoothstep(t, .16, FLASH_DURATION))
-      uniforms.contrast.value = reduced ? 0 : 1 - T.MathUtils.smoothstep(t, .025, .10)
     } else {
       const count = owners.length
       if (!count) return

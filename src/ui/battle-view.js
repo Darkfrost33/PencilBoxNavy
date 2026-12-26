@@ -242,6 +242,14 @@ export function createBattleView(app) {
       }
     }
     const anchors = board.frame(session.display, renderTime, age, flight, kick, impact)
+    // Cover the HUD and the desk together, on the same clock as the recoil.
+    if (board.whiteout) {
+      ids.hitLight.classList.add('whiteout')
+      ids.hitLight.style.opacity = board.whiteout
+    } else if (ids.hitLight.classList.contains('whiteout')) {
+      ids.hitLight.classList.remove('whiteout')
+      ids.hitLight.style.removeProperty('opacity')
+    }
     const pendingBreaks = g.phase === 'flight' && !scored ? flight.breaks : null
     for (let i = 0; i < g.boats.length; i++) statusPlate(g, i, labels[i], board.pickup, pendingBreaks)
     coach(g, ids, board, feedback.hint)

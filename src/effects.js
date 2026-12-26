@@ -11,9 +11,31 @@ export function rulerPose(boat, hit, age) {
   return { ...boat, extensions }
 }
 
-// This clock advances in real time while Cannon advances in simulation time.
+export const SINK_DURATION = 1.84
+export const WAVE_CREST = .115
+
+// Recoil follows the impact clock through hit stop. The dive follows the
+// water clock so the models always trade places beneath the crest, even
+// when the shot is in slow motion. Neither pose moves the collision bodies.
+export function flashRecoil(b, flash, sinkAge) {
+  if (!flash || flash.victim !== b.side) return null
+  const phase = sinkAge / SINK_DURATION - WAVE_CREST
+  if (phase >= .10) return null
+  const submerge = Math.max(0, 1 - Math.abs(phase) / (phase < 0 ? .075 : .10))
+  const dip = submerge * submerge * (3 - 2 * submerge)
+  const { age: t, incoming: v } = flash
+  const length = Math.hypot(v.x, v.z) || 1
+  const c = Math.cos(b.angle), s = Math.sin(b.angle)
+  const x = (s * v.x + c * v.z) / length, z = (s * v.z - c * v.x) / length
+  const decay = Math.exp(-5.8 * t) * Math.min(1, (.10 - phase) / .035)
+  const drive = 1.28 * Math.sin(12 * t) * decay
+  const lift = Math.sin(Math.PI * Math.min(1, t / .26))
+  const tilt = .23 * drive
+  return { x: x * drive, y: .46 * lift - 1.55 * dip, z: z * drive, pitch: -z * tilt, roll: x * tilt }
+}
+
 export const HEAVY = 42
-export const FLASH_DURATION = .46
+// This clock advances in real time while Cannon advances in simulation time.
 const freeze = 0.1,
   slow = 0.41,
   rate = 0.26

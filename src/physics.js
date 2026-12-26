@@ -190,6 +190,9 @@ export class Flight {
   }
   record(r, ball) {
     ball.done = true
+    // The collision solver reverses the normal component before the frame
+    // is drawn. Preserve the actual approach of this pellet, even after a hop.
+    ball.incoming = ball.velocity.clone()
     if (this.count > 1) r.pellet = this.balls.indexOf(ball)
     r.victim ??= this.target.side
     if (this.rabbit) {

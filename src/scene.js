@@ -7,7 +7,7 @@ import { detected, homeChart, inView, isHomeTeam } from './recon.js'
 import { BattleCamera, playerFrame } from './battle-camera.js'
 import { imagination, comic } from './fantasy.js'
 import { Sketch } from './sketch.js'
-import { boatVisible, FLASH_DURATION, rulerPose } from './effects.js'
+import { boatVisible, flashRecoil, rulerPose } from './effects.js'
 import * as T from 'three'
 import { AMMO } from './roster.js'
 import { inSupply, RW, lidSide, loadHeight, RAD, point, lever, lidDepth, silhouette, clamp } from './game.js'
@@ -268,6 +268,8 @@ export class Board {
     const base = playerFrame(g, whole, w / h)
     const effects = domainFrame(g, flight)
     const { visibleHit, flash: blackFlash, expansion } = effects
+    this.whiteout = blackFlash && !this.reduced
+      ? .94 * (1 - T.MathUtils.smoothstep(effects.flashAge, .012, .095)) : 0
     const view = this.framing.update(g, base, flight, w / h, dt, {
       locked: this.locked, reduced: this.reduced, followShots: this.followShots, switching,
       overview: whole, expansion,
@@ -322,16 +324,15 @@ export class Board {
       )
       m.ink.update(b.ink, dt, this.reduced, time)
 
-      const inFlash = blackFlash && effects.flashAge < FLASH_DURATION
-      m.base.visible = !this.imagine(b, this.voyage, inFlash ? null : flight, time, this.reduced) && shown(i)
+      const hitPose = this.reduced ? null : flashRecoil(b, blackFlash, flight?.sinkAge)
+      m.base.visible = !this.imagine(b, this.voyage, flight, time, this.reduced, hitPose) && shown(i)
       m.clay(b, this.voyage, time, this.reduced)
       m.ghost(this.ghost)
       m.base.position.set(b.x, b.y, b.z)
       m.base.rotation.set(b.grade, b.angle - Math.PI * 0.5, b.bank, 'YXZ')
-      const recoil = current ? kick : 0,
-        dmg = r?.damage
-      m.g.position.z = 0.11 * recoil + (dmg ? 0.22 : 0) * impact
-      m.g.rotation.x = 0.028 * recoil + (dmg ? 0.065 : 0) * impact
+      const recoil = current ? kick : 0, rock = r?.damage ? impact : 0
+      m.g.position.set(hitPose?.x ?? 0, hitPose?.y ?? 0, hitPose?.z ?? (0.11 * recoil + 0.22 * rock))
+      m.g.rotation.set(hitPose?.pitch ?? (0.028 * recoil + 0.065 * rock), 0, hitPose?.roll ?? 0)
       m.activeRing.visible =
         !this.ghost && !this.voyage && current && g.phase !== 'flight' && g.phase !== 'over'
       const gun = current ? g.gun : 0
@@ -383,7 +384,7 @@ export class Board {
           !!body &&
           (isHomeTeam(g, actor) || inView(g, body.position)) &&
           flight.relay?.ball !== body &&
-          !(flight.sinkAge > 0.35) &&
+          !(flight.sinkAge > (blackFlash ? .105 : .35)) &&
           !(flight.result?.part === 'desk' && flight.elapsed - flight.impactTime > 0.08)
         if (ball.visible) {
           ball.position.copy(body.position)
@@ -396,9 +397,8 @@ export class Board {
       this.moving = true
       this.shadows()
     }
-    // Keep the later sinking splash but replace the usual starburst entirely.
     const showBurst = visibleHit && !blackFlash
-    this.comic(!this.reduced && (showBurst || (blackFlash && flight.sinkAge > .85)) ? flight : null, cam)
+    this.comic(!this.reduced && visibleHit ? flight : null, cam)
     this.flash(showBurst ? flight : null, cam)
     const hop = flight?.rabbit
     this.particles(

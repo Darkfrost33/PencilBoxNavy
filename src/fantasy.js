@@ -2,6 +2,7 @@ import { editions } from './editions.js'
 import palettes from '../data/palettes.json' with { type: 'json' }
 import * as T from 'three'
 import { clamp } from './game.js'
+import { SINK_DURATION, WAVE_CREST } from './effects.js'
 const tau = Math.PI * 2,
   white = 0xfff6db,
   ink = 0x1c354b
@@ -314,7 +315,7 @@ export function imagination(scene, tools) {
   }
   draw.reset = () => ships.forEach((s) => (s.group.visible = false))
   return draw
-  function draw(b, voyage, f, time, reduced) {
+  function draw(b, voyage, f, time, reduced, hitPose) {
     if (ships[b.side]) ships[b.side].group.visible = false
     if (reduced) return false
     const sail = voyage?.side === b.side && voyage.mode === 'move'
@@ -328,7 +329,7 @@ export function imagination(scene, tools) {
     banner.color.set(b.art ? 0xffc33a : b.side ? 0xffcc33 : 0xe93429)
     const { boat, steam, turrets } = (models[b.art] ??= vessel(group, banner, b.art, tools, base, shade))
     turrets.forEach((mesh, j) => (mesh.visible = !b.disabled.includes(j)))
-    const u = sail ? voyage.age / voyage.duration : f.sinkAge / 1.84
+    const u = sail ? voyage.age / voyage.duration : f.sinkAge / SINK_DURATION
     const e = sail ? smooth(u / 0.13) * smooth((1 - u) / 0.13) : smooth(u / 0.12) * smooth((1 - u) / 0.24)
     group.visible = e > 0.002
     if (!group.visible) return sinking && u > 0.8
@@ -340,15 +341,21 @@ export function imagination(scene, tools) {
       s = Math.sin(heading - b.angle)
     group.rotation.set(c * b.grade - s * b.bank, heading - Math.PI / 2, c * b.bank + s * b.grade, 'YXZ')
     const down = sinking ? smooth((u - 0.15) / 0.66) : 0
-    boat.rotation.set(-0.06 * Math.sin(time * 9) + down * 1.03, 0, 0.06 * Math.sin(time * 7) + down * 0.36)
-    boat.position.y = 0.1 + 0.065 * Math.sin(time * 9) - 3.65 * down
+    boat.rotation.set(
+      -0.06 * Math.sin(time * 9) + down * 1.03 + (hitPose?.pitch ?? 0),
+      0,
+      0.06 * Math.sin(time * 7) + down * 0.36 + (hitPose?.roll ?? 0),
+    )
+    const height = 0.1 + 0.065 * Math.sin(time * 9) - 3.65 * down
+    boat.position.set(hitPose?.x ?? 0, height + (hitPose?.y ?? 0), hitPose?.z ?? 0)
     const scale = sinking ? 1 : 0.75 + 0.25 * e
     boat.scale.setScalar(scale * (0.92 + b.d * 0.022))
     const swap = sail ? Math.min(u, 1 - u) : u
-    const changed = swap >= 0.115 || (sinking && down > 0)
+    const changed = swap >= WAVE_CREST
     models.forEach((m) => (m.boat.visible = changed && m.boat === boat))
     // A crest rises across the hull before the change, then breaks into foam.
-    veil({ x: 0, z: 0 }, swap * 2.48, 2.09)
+    const spread = hitPose ? .36 + .64 * smooth(swap / .044) : 1
+    veil({ x: 0, z: 0 }, swap * 2.48, 2.09 * spread)
     if (b.art === 2) boat.rotation.x += 0.115
     if (b.art === 1) boat.position.y -= 0.07
     steam.children.forEach((v, i) => {
@@ -457,7 +464,7 @@ export function comic(scene) {
     const desk = r?.part === 'desk'
     waterHit(desk ? r.hit : null, t, r?.damage ? 1.04 : 0.81)
     sunk(f?.sinking ? f.target : null, (f?.sinkAge || 0) - 0.76, 1.75)
-    root.visible = !!r && !desk && r.part !== 'gap' && t < 0.86
+    root.visible = !!r && !f.blackFlash && !desk && r.part !== 'gap' && t < 0.86
     if (!root.visible) return
     root.position.copy(r.hit)
     root.position.y += 0.2

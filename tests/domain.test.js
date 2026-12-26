@@ -120,7 +120,7 @@ test('a domain cannot discover a hidden boat using its private collision positio
   assert.equal(domainShot(g, 0), null)
 })
 
-test('flash drawings advance during hit stop without advancing the projectile', () => {
+test('flash preserves the incoming trajectory and advances during hit stop without moving the projectile', () => {
   const g = schoolMatch(rookie(), 'dock')
   const s = new BattleSession(g, { closeups: false })
   s.apply(propose(g, 'move', { dz: -active(g).z }))
@@ -129,6 +129,9 @@ test('flash drawings advance during hit stop without advancing the projectile', 
   for (let i = 0; i < 200 && !s.scored; i++) s.update(.025)
   const f = s.flight
   assert.equal(f.blackFlash.age, 0)
+  assert.equal(f.blackFlash.victim, f.result.victim)
+  assert.ok(f.blackFlash.incoming.x > 0 && f.blackFlash.incoming.y < 0)
+  assert.notEqual(f.blackFlash.incoming, f.ball.velocity)
   const time = f.elapsed
   s.update(.04)
   assert.equal(f.elapsed, time)

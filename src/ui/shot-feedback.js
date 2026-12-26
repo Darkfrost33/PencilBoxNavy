@@ -1,7 +1,7 @@
 import { active, target, clamp } from '../game.js'
 import { impactVisible } from '../recon.js'
 import { landingHint } from '../training.js'
-import { HEAVY, FLASH_DURATION } from '../effects.js'
+import { HEAVY } from '../effects.js'
 import { t } from '../i18n.js'
 import { boatPortrait } from '../roster.js'
 import * as audio from '../sound.js'
@@ -186,17 +186,21 @@ export function shotFeedback(app, labels, { skillPop, announce, refresh }) {
   function score(flight, t) {
     const { g } = app
     const { result } = flight
-    if (flight.blackFlash?.age >= FLASH_DURATION && burst.hidden && impactVisible(g, result)) burst.hidden = false
+    const age = flight.blackFlash?.age
+    if (age >= .14 && burst.hidden && impactVisible(g, result)) burst.hidden = false
     if (flight.sinking && t >= 0.76 && !cues.submerged) {
       cues.submerged = true
       audio.play('bubbles')
     }
-    tickHealth(t)
+    tickHealth(age ?? t)
     const large = result.damage > 12 || result.fall || result.lost
     const p = board.screen(large ? target(g) : result.hit)
-    const x = large ? p.x + scoreSide * Math.min(innerWidth * 0.265, 320) : p.x
+    // On a tall phone the wave spans most of the width of the shot.
+    const below = flight.blackFlash && !result.fall && innerHeight > innerWidth * 1.35
+    const x = large && !below ? p.x + scoreSide * Math.min(innerWidth * 0.265, 320) : p.x
+    const y = below ? innerHeight - 164 - t * 20 : p.y + (large ? 26 : -18) - t * 44
     burst.style.left = clamp(x, 90, innerWidth - 90) + 'px'
-    burst.style.top = clamp(p.y + (large ? 26 : -18) - t * 44, 170, innerHeight - 135) + 'px'
+    burst.style.top = clamp(y, 170, innerHeight - 135) + 'px'
   }
 
   return {

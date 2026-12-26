@@ -80,6 +80,10 @@
   opacity: 0;
   background: radial-gradient(ellipse, transparent 44%, #ffb2489e 88%, #ff523c);
 }
+#hitLight.whiteout {
+  z-index: 9;
+  background: white;
+}
 .damaged { animation: hitBadge 0.42s ease-out; }
 @keyframes hitBadge {
   0%,
