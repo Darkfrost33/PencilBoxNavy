@@ -21,24 +21,35 @@ varying vec2 pos;
 uniform sampler2D depthMap;
 uniform mat4 inverseVP;
 uniform vec4 origins[4];
-uniform vec2 axis;
+uniform vec2 axis, centre;
 uniform int count;
 uniform bool silhouette;
 uniform float radius, burst, progress, aspect;
 float zig(float x) { return abs(fract(x)-.5)-.25; }
-// Each strip has one tapered highlight. Move the tip along the incoming
-// tangent, keeping the gaps stable even while the impact camera shakes.
-float streaks(vec2 uv, float rows, float seed){
-  float row = uv.y*rows;
-  float id = floor(row)+seed;
-  vec3 rnd = fract(sin(id*vec3(7.53,34.71,17.21))*1543.7);
-  float tip = rnd.x*1.65-.84 + (progress-.36)*(.92+rnd.z*.61);
-  float u = (tip-uv.x)/(.12+.37*rnd.z);
-  float y = abs(fract(row)-.18-.64*rnd.y);
-  float width = (.026+.094*rnd.x*rnd.x)*(1.-clamp(u,0.,1.));
-  float aa = .55*fwidth(row);
-  float body = 1.-smoothstep(width-aa,width+aa,y);
-  return body*smoothstep(0.,.045,u)*(1.-smoothstep(.25,1.,u))*(.44+.56*rnd.y);
+float stroke(float distance, float width, float pixel){
+  return clamp((width-abs(distance))/pixel+.5,0.,1.)*min(1.,2.*width/pixel);
+}
+// A moving swell gives each full-length pen stroke a sense of direction.
+// Different spacing for the hairlines keeps the bundles irregular.
+float speedLines(vec2 uv){
+  float row = uv.y*15.;
+  float pixel = length(vec2(dFdx(row),dFdy(row)));
+  float id = floor(row)+37.;
+  vec4 rnd = fract(sin(id*vec4(7.53,34.71,17.21,8.97))*1543.7);
+  float d = fract(row)-(.14+.72*rnd.x);
+  float sweep = progress*(1.8+.85*rnd.z)-.41+1.08*(rnd.w-.5);
+  float along = uv.x-sweep;
+  float pressure = max(0.,1.-abs(along)*mix(1.45,5.,step(0.,along)));
+  float width = .012+(.018+.093*rnd.y*rnd.y)*pressure;
+  float mainLine = stroke(d,width,pixel);
+  float side = rnd.x < .5 ? 1. : -1.;
+  float twin = stroke(d-side*(.08+.24*rnd.z),.006+.012*pressure,pixel);
+  float fineRow = row*1.83;
+  vec2 bristle = fract(sin((floor(fineRow)+51.)*vec2(4.91,12.23))*959.6);
+  float fine = stroke(fract(fineRow)-.1-.8*bristle.x, .012+.01*bristle.y, pixel*1.83);
+  // Leave a clear lane through the hit so the ruler reads in silhouette.
+  float bundle = step(1.,abs(row))*max(mainLine,step(.24,rnd.y)*twin);
+  return max(bundle,step(2.,abs(fineRow))*step(.35,bristle.y)*fine);
 }
 void main(){
   // Recover actual surface points so a wave follows the hills, clips at
@@ -47,16 +58,24 @@ void main(){
   vec4 p = inverseVP*vec4(pos*2.-1.,depth*2.-1.,1.);
   vec3 world = p.xyz/p.w;
   if(count == 0){
-    vec2 offset = (pos-.5)*vec2(aspect,1.)/max(1.,aspect);
-    vec2 uv = vec2(dot(offset,axis),dot(offset,vec2(-axis.y,axis.x)));
-    float speed = max(streaks(uv,55.,41.),.62*streaks(uv,102.,98.));
+    // Project the viewport onto the tangent and its normal. Both axes now
+    // span a whole screen, including steep shots on a portrait display.
+    vec2 size = vec2(aspect,1.);
+    vec2 normal = vec2(-axis.y,axis.x);
+    vec2 uv = vec2(dot((pos-.5)*size,axis)/dot(size,abs(axis)),
+                   dot((pos-centre)*size,normal)/dot(size,abs(normal)));
+    float speed = speedLines(uv);
     if(silhouette){
-      gl_FragColor = vec4(vec3(1.),step(.99999,depth)*smoothstep(.10,.22,speed));
+      // Keep a narrow black gutter between the white lid and any passing line.
+      vec2 pad = .012*min(1.,aspect)/size;
+      float edge = min(texture2D(depthMap,pos+axis*pad).r,texture2D(depthMap,pos-axis*pad).r);
+      edge = min(edge,min(texture2D(depthMap,pos+normal*pad).r,texture2D(depthMap,pos-normal*pad).r));
+      gl_FragColor = vec4(vec3(1.),step(.99999,min(depth,edge))*speed);
       return;
     }
     float background = 1.-smoothstep(.04,.21,world.y);
     float fade = 1.-smoothstep(.38,1.,progress);
-    gl_FragColor = vec4(1.,.96,.82,speed*background*fade);
+    gl_FragColor = vec4(1.,.96,.82,speed*background*fade*.55);
     return;
   }
   float shade = smoothstep(.24,.67,length(pos-.5));
@@ -103,7 +122,8 @@ void main(){
 export function domainEffects(sketch) {
   const uniforms = {
     depthMap: sketch.uniforms.depthMap, inverseVP: sketch.uniforms.inverseVP, silhouette: sketch.uniforms.silhouette,
-    axis: { value: new T.Vector2() }, aspect: { value: 1 }, progress: { value: 0 },
+    axis: { value: new T.Vector2() }, centre: { value: new T.Vector2() },
+    aspect: { value: 1 }, progress: { value: 0 },
     origins: { value: Array.from({ length: 4 }, () => new T.Vector4()) },
     count: { value: 0 }, radius: { value: 0 }, burst: { value: 0 },
   }
@@ -121,6 +141,7 @@ export function domainEffects(sketch) {
       start.copy(flash.hit).addScaledVector(flash.incoming, -.03).project(camera)
       uniforms.aspect.value = camera.aspect
       uniforms.progress.value = streakAge / duration
+      uniforms.centre.value.set(.5+.5*contact.x, .5+.5*contact.y)
       const axis = uniforms.axis.value.set((contact.x - start.x) * camera.aspect, contact.y - start.y)
       if (axis.lengthSq() < 1e-6) axis.set(1, 0)
       axis.normalize()

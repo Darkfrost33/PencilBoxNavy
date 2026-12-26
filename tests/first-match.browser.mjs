@@ -6,6 +6,34 @@ import sharp from 'sharp'
 import messages from '../scripts/localization.mjs'
 import { campaignKey, ROUTE } from '../src/season.js'
 
+// Fit two separated, parallel strokes across most of the shot. Their slope
+// depends on the camera, and a projectile may obscure the middle of one.
+function hasSpeedLines(rgb, width, height) {
+  const white = (x, y) => rgb[3 * (y * width + x)] > 120
+  const span = Math.round(width * .65)
+  const starts = []
+  for (const x of [0, width - 1])
+    for (let y = 0; y < height; y++) if (white(x, y)) starts.push([x, y])
+  for (let rise = 1 - height; rise < height; rise++) {
+    let first
+    for (const [x, y] of starts) {
+      const direction = x ? -1 : 1
+      if (!white(x + direction * span, y + direction * rise)) continue
+      let hits = 0
+      for (let i = 1; i < 24; i++) {
+        const u = x + direction * Math.round(span * i / 24)
+        const v = y + direction * Math.round(rise * i / 24)
+        if (white(u, v) || white(u, v - 1) || white(u, v + 1)) hits++
+      }
+      if (hits < 21) continue
+      const intercept = y - rise * x / span
+      first ??= intercept
+      if (Math.abs(intercept - first) > height * .04) return true
+    }
+  }
+  return false
+}
+
 const url = pathToFileURL('build/web/' + messages['app.name'].zh + '.html').href
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 try {
@@ -52,7 +80,7 @@ try {
       if (!expectImpact) continue
       // A screenshot includes the HUD. A canvas-only check would miss a
       // misplaced overlay, and a pure black frame must not pass either.
-      const rgb = await sharp(await page.screenshot()).removeAlpha().raw().toBuffer()
+      const { data: rgb, info } = await sharp(await page.screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true })
       let black = 0, white = 0, colour = 0
       for (let i = 0; i < rgb.length; i += 3) {
         const [r, g, b] = [rgb[i], rgb[i + 1], rgb[i + 2]]
@@ -62,6 +90,7 @@ try {
       }
       const pixels = rgb.length / 3
       assert.ok(black > pixels * .85 && white > pixels * .025 && colour < pixels * .001)
+      assert.ok(hasSpeedLines(rgb, info.width, info.height), 'Expected long parallel strokes from the screen edges')
       await page.clock.fastForward(65)
       assert.ok(await page.isVisible('#sea.impactFrame'))
       await page.clock.fastForward(25)
