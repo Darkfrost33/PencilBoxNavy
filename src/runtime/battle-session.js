@@ -3,7 +3,7 @@ import { accept, restore } from '../core/actions.js'
 import { applyBounce, applyImpact } from '../core/combat.js'
 import { chargeDomain, domainShot } from '../core/domain.js'
 import { commitPosition, finishShot, ready } from '../core/turns.js'
-import { advance } from '../effects.js'
+import { advance, holdFlash } from '../effects.js'
 import { period } from '../guard.js'
 import { launch } from '../physics.js'
 import { homeChart, observeFleet, detected } from '../recon.js'
@@ -132,7 +132,7 @@ export class BattleSession {
 
   advanceFlight(dt) {
     const { state: g, flight: f, events } = this
-    // The visual recoil starts at confirmation, even during hit stop.
+    // The impact clock keeps running while the projectile is held.
     if (f.blackFlash) f.blackFlash.age += dt
     const hadContact = !!f.result
     const result = advance(f, dt, !this.closeups, g.recon ? shell => observeFleet(g, shell) : null)
@@ -158,10 +158,8 @@ export class BattleSession {
           f.blackFlash = { victim, hit, age: 0, incoming: f.balls[pellet].incoming }
         }
       }
-      // A confirmed drop happens after the ruler physics, well past the first impact.
-      // Reuse the normal impact freeze whenever one has already started.
-      if (result.fall && this.closeups && !this.reduced) f.stop = 0.17
-      else if (f.blackFlash && !this.reduced && f.fxAge === undefined) f.stop = 0.09
+      if (f.blackFlash && !this.reduced) holdFlash(f)
+      else if (result.fall && this.closeups && !this.reduced) f.stop = 0.17
       if (result.opening?.damage || result.damage || result.lost || result.others?.some(r => r.damage))
         this.stats[g.turn].hits++
       events.impact?.(result, before)

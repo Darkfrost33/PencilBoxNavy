@@ -39,12 +39,17 @@ try {
     assert.equal(await page.innerText('#powerNote'), '65%')
     assert.ok(await page.isHidden('#lastMark'))
     await page.keyboard.up('Space')
-    let impact = false
+    let contact = false
     for (let n = 0; n < 60 && await page.isHidden('.reward'); n++) {
       await frame()
-      if (!await page.isVisible('#sea.impactFrame')) continue
-      assert.ok(expectImpact && !impact)
-      impact = true
+      assert.ok(await page.isHidden('#sea.impactFrame'))
+      if (contact || !await page.isVisible('.label .hp[aria-valuenow="0"]')) continue
+      contact = true
+      await page.clock.fastForward(40)
+      assert.ok(await page.isHidden('#sea.impactFrame'))
+      await page.clock.fastForward(40)
+      assert.equal(await page.isVisible('#sea.impactFrame'), expectImpact)
+      if (!expectImpact) continue
       // A screenshot includes the HUD. A canvas-only check would miss a
       // misplaced overlay, and a pure black frame must not pass either.
       const rgb = await sharp(await page.screenshot()).removeAlpha().raw().toBuffer()
@@ -57,12 +62,12 @@ try {
       }
       const pixels = rgb.length / 3
       assert.ok(black > pixels * .85 && white > pixels * .025 && colour < pixels * .001)
-      await page.clock.fastForward(35)
+      await page.clock.fastForward(65)
       assert.ok(await page.isVisible('#sea.impactFrame'))
       await page.clock.fastForward(25)
       assert.ok(await page.isHidden('#sea.impactFrame'))
     }
-    assert.equal(impact, expectImpact)
+    assert.ok(contact)
     assert.ok(await page.isVisible('.reward'))
   }
   const viewport = async (width, height, hint) => {

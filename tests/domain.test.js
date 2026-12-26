@@ -120,9 +120,9 @@ test('a domain cannot discover a hidden boat using its private collision positio
   assert.equal(domainShot(g, 0), null)
 })
 
-test('flash preserves the incoming trajectory and advances during hit stop without moving the projectile', () => {
+for (const closeups of [false, true]) test(`one hit stop holds the projectile through the flash (closeups: ${closeups})`, () => {
   const g = schoolMatch(rookie(), 'dock')
-  const s = new BattleSession(g, { closeups: false })
+  const s = new BattleSession(g, { closeups })
   s.apply(propose(g, 'move', { dz: -active(g).z }))
   for (let i = 0; i < 80 && s.voyage; i++) s.update(.025)
   assert.ok(s.shoot(.65, .45))
@@ -136,6 +136,13 @@ test('flash preserves the incoming trajectory and advances during hit stop witho
   s.update(.04)
   assert.equal(f.elapsed, time)
   assert.equal(f.blackFlash.age, .04)
+  s.update(.11)
+  assert.equal(f.elapsed, time)
+  s.update(.05)
+  // The 40 ms after release must carry into the next step, including
+  // the slower cinematic clock, without a second heavy-hit freeze.
+  assert.ok(f.elapsed > time)
+  assert.ok(f.elapsed - time <= (closeups ? .017 : .046))
   assert.deepEqual(s.stats[0], { shots: 1, hits: 1 })
 })
 

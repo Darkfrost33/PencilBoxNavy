@@ -13,7 +13,9 @@ export function rulerPose(boat, hit, age) {
 
 export const SINK_DURATION = 1.84
 export const WAVE_CREST = .115
-export const IMPACT_DURATION = .05
+// Show contact in colour first. The silhouette occupies the rest of the stop.
+export const IMPACT_DELAY = .06
+export const IMPACT_RELEASE = IMPACT_DELAY + .10
 
 // Recoil follows the impact clock through hit stop. The dive follows the
 // water clock so the models always trade places beneath the crest, even
@@ -24,7 +26,7 @@ export function flashRecoil(b, flash, sinkAge) {
   if (phase >= .10) return null
   const submerge = Math.max(0, 1 - Math.abs(phase) / (phase < 0 ? .075 : .10))
   const dip = submerge * submerge * (3 - 2 * submerge)
-  const t = Math.max(0, flash.age - IMPACT_DURATION)
+  const t = Math.max(0, flash.age - IMPACT_RELEASE)
   const v = flash.incoming
   const length = Math.hypot(v.x, v.z) || 1
   const c = Math.cos(b.angle), s = Math.sin(b.angle)
@@ -41,14 +43,24 @@ export const HEAVY = 42
 const freeze = 0.1,
   slow = 0.41,
   rate = 0.26
+
+export function holdFlash(f) {
+  f.stop = IMPACT_RELEASE
+  // Replace the close-up's default freeze without replaying slow motion
+  // when a ruler drop was confirmed much later than the collision.
+  if (f.fxAge !== undefined) f.fxAge = Math.max(f.fxAge, freeze)
+}
+
 function simulationTime(t) {
   const afterStop = Math.max(0, t - freeze)
   return Math.min(afterStop, slow) * rate + Math.max(0, afterStop - slow)
 }
 export function advance(f, dt, reduced, observe) {
   if (f.stop > 0 && (!reduced || f.blackFlash)) {
-    f.stop -= dt
-    return f.result
+    const held = Math.min(f.stop, dt)
+    f.stop -= held
+    dt -= held
+    if (!dt) return f.result
   }
   let seconds = dt
   if (f.fxAge !== undefined) {

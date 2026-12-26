@@ -7,7 +7,7 @@ import { detected, homeChart, inView, isHomeTeam } from './recon.js'
 import { BattleCamera, playerFrame } from './battle-camera.js'
 import { imagination, comic } from './fantasy.js'
 import { Sketch } from './sketch.js'
-import { boatVisible, flashRecoil, IMPACT_DURATION, rulerPose } from './effects.js'
+import { boatVisible, flashRecoil, IMPACT_RELEASE, rulerPose } from './effects.js'
 import * as T from 'three'
 import { AMMO } from './roster.js'
 import { inSupply, RW, lidSide, loadHeight, RAD, point, lever, lidDepth, silhouette, clamp } from './game.js'
@@ -285,11 +285,11 @@ export class Board {
       locked: this.locked, reduced: this.reduced, followShots: this.followShots, switching,
       overview: whole, expansion,
     })
-    const t = blackFlash ? Math.max(0, effects.flashAge - IMPACT_DURATION)
+    const t = blackFlash ? effects.flashAge - IMPACT_RELEASE
       : flight?.result?.fall && flight.stop !== undefined
         ? 0.17 - flight.stop + flight.sinkAge
         : (flight?.fxAge ?? 2)
-    const amplitude = !this.reduced && t < 0.32
+    const amplitude = !this.reduced && t >= 0 && t < 0.32
       ? (blackFlash ? .26 : flight.result?.fall ? .225 : .136) * Math.exp(-t * 9) : 0
     // Once the camera has returned to the table the owner's newly lit rail is visible again.
     this.zoom = flight && flight.elapsed > .08 && !(expansion > .25) ? 1 : 0

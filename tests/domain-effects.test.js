@@ -7,17 +7,18 @@ import { launch } from '../src/physics.js'
 import { BattleCamera } from '../src/battle-camera.js'
 import { domainFrame } from '../src/rendering/domain-effects.js'
 
-test('the silhouette holds for three 60 Hz frames, respects reduced motion and cannot expose a hidden boat', () => {
+test('colour contact precedes a six-frame silhouette at 60 Hz, with no flash in fog or reduced motion', () => {
   const g = createMatch([0, 1])
   const flash = { victim: 1, age: 0, hit: g.boats[1], incoming: { x: 11, y: -7, z: 0 } }
   const f = { result: { victim: 1, hit: flash.hit }, blackFlash: flash }
-  for (const frame of [0, 1, 2, 3]) {
+  for (let frame = 0; frame <= 10; frame++) {
     flash.age = frame / 60
-    assert.equal(domainFrame(g, f).silhouette, frame < 3)
+    assert.equal(domainFrame(g, f).silhouette, frame >= 4 && frame < 10)
     assert.equal(domainFrame(g, f, true).silhouette, false)
-    assert.equal(flashRecoil(g.boats[1], flash, 0).y, 0)
+    assert.equal(flashRecoil(g.boats[1], flash, 0).y > 0, frame === 10)
   }
-  flash.age = 0
+  flash.age = .10
+  assert.equal(domainFrame(g, f).silhouette, true)
   startRecon(g, 123, { sight: 2, shellSight: 1, flareShots: 1 })
   assert.equal(domainFrame(g, f).silhouette, false)
 })
@@ -26,7 +27,7 @@ test('only the struck case recoils along the incoming pellet regardless of hull 
   for (const angle of [0, .73, Math.PI]) {
     const b = Object.freeze({ side: 1, angle, x: 0, z: 0 })
     for (const x of [-12, 12]) {
-      const flash = { victim: 1, age: .1, incoming: { x, y: -9, z: 5 } }
+      const flash = { victim: 1, age: .26, incoming: { x, y: -9, z: 5 } }
       const pose = flashRecoil(b, flash, 0)
       const world = point(b, pose.x, pose.z)
       assert.ok(world.x * x > 0 && world.z > 0 && pose.y > 0)

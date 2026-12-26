@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { IMPACT_DURATION } from '../effects.js'
+import { IMPACT_DELAY, IMPACT_RELEASE } from '../effects.js'
 import { detected, impactVisible, inView, isHomeTeam } from '../recon.js'
 
 // Resolve visibility and event timing once for the camera and the effects.
@@ -11,7 +11,8 @@ export function domainFrame(g, flight, reduced = false) {
     ? flight.blackFlash : null
   const expansion = flight?.expansion && owners.some(b => b.side === g.turn)
     ? flight.elapsed - flight.expansion.time - (flash ? .25 : 0) : null
-  const silhouette = !!flash && !reduced && flash.age < IMPACT_DURATION && detected(g, g.boats[flash.victim])
+  const silhouette = !!flash && !reduced && flash.age >= IMPACT_DELAY && flash.age < IMPACT_RELEASE &&
+    detected(g, g.boats[flash.victim])
   return { owners, visibleHit, flash, flashAge: flash?.age ?? null, expansion, silhouette }
 }
 
@@ -113,13 +114,13 @@ export function domainEffects(sketch) {
   layer.frustumCulled = false
   const contact = new T.Vector3(), start = new T.Vector3()
   return ({ owners, expansion, flash, flashAge: t }, centres, camera, reduced) => {
-    const duration = .32
-    if (!reduced && flash && t < duration) {
+    const duration = .32, streakAge = t - IMPACT_DELAY
+    if (!reduced && flash && streakAge >= 0 && streakAge < duration) {
       uniforms.count.value = 0
       contact.copy(flash.hit).project(camera)
       start.copy(flash.hit).addScaledVector(flash.incoming, -.03).project(camera)
       uniforms.aspect.value = camera.aspect
-      uniforms.progress.value = t / duration
+      uniforms.progress.value = streakAge / duration
       const axis = uniforms.axis.value.set((contact.x - start.x) * camera.aspect, contact.y - start.y)
       if (axis.lengthSq() < 1e-6) axis.set(1, 0)
       axis.normalize()

@@ -1,7 +1,7 @@
 import { active, target, clamp } from '../game.js'
 import { impactVisible } from '../recon.js'
 import { landingHint } from '../training.js'
-import { HEAVY } from '../effects.js'
+import { HEAVY, IMPACT_RELEASE } from '../effects.js'
 import { t } from '../i18n.js'
 import { boatPortrait } from '../roster.js'
 import * as audio from '../sound.js'
@@ -187,7 +187,7 @@ export function shotFeedback(app, labels, { skillPop, announce, refresh }) {
     const { g } = app
     const { result } = flight
     const age = flight.blackFlash?.age
-    if (age >= .14 && burst.hidden && impactVisible(g, result)) burst.hidden = false
+    if (age >= (app.reduce ? .14 : IMPACT_RELEASE + .06) && burst.hidden && impactVisible(g, result)) burst.hidden = false
     if (flight.sinking && t >= 0.76 && !cues.submerged) {
       cues.submerged = true
       audio.play('bubbles')
