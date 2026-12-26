@@ -7,7 +7,7 @@ import { detected, homeChart, inView, isHomeTeam } from './recon.js'
 import { BattleCamera, playerFrame } from './battle-camera.js'
 import { imagination, comic } from './fantasy.js'
 import { Sketch } from './sketch.js'
-import { boatVisible, flashRecoil, rulerPose } from './effects.js'
+import { boatVisible, flashRecoil, IMPACT_DURATION, rulerPose } from './effects.js'
 import * as T from 'three'
 import { AMMO } from './roster.js'
 import { inSupply, RW, lidSide, loadHeight, RAD, point, lever, lidDepth, silhouette, clamp } from './game.js'
@@ -16,6 +16,11 @@ import { boat, rubber, previewGhost } from './rendering/models.js'
 import { desk, book } from './rendering/desk.js'
 import { supplies, marker, impactLines, particles } from './rendering/battle-effects.js'
 import { domainEffects, domainFrame } from './rendering/domain-effects.js'
+
+// Layer zero remains the complete table. Isolating real meshes keeps raised
+// terrain, other boats and scenery out of the two-tone impact shot.
+const AMMO_LAYER = 1
+const caseLayer = side => 2 + side
 
 export class Board {
   constructor(canvas) {
@@ -45,6 +50,9 @@ export class Board {
     const bounce = new T.DirectionalLight(0xc4d9ff, 0.62)
     bounce.position.set(3, 4, 5)
     scene.add(bounce)
+    scene.children.forEach(o => {
+      if (o.isLight) o.layers.enableAll()
+    })
     this.camera = new T.PerspectiveCamera(30, 1, 0.1, 80)
     this.desk = desk(scene)
     this.scenery = scenery(scene, this.desk, { group, box, rod, flat, mesh, book })
@@ -52,7 +60,10 @@ export class Board {
     this.mist = seaMist(scene)
     this.status = []
     this.balls = AMMO.map((a, i) => (a.spread || [0]).map((_, j) => rubber(scene, i, j)))
-    this.balls.flat().forEach((ball) => (ball.visible = false))
+    this.balls.flat().forEach(ball => {
+      ball.visible = false
+      ball.traverse(o => o.layers.enable(AMMO_LAYER))
+    })
     this.imagine = imagination(scene, { box, rod, mesh })
     this.comic = comic(scene)
     this.flash = impactLines(scene)
@@ -87,6 +98,7 @@ export class Board {
     this.models = g.boats.map((b) => {
       const m = boat(this.objects, b)
       m.ink = inkLayer(m)
+      m.g.traverse(o => o.layers.enable(caseLayer(b.side)))
       return { ...m, ghost: previewGhost(this.objects, b), ...marker(m.base, b) }
     })
     this.balls.flat().forEach((ball) => (ball.visible = false))
@@ -266,15 +278,14 @@ export class Board {
     // same camera projection as picking, labels and drag previews.
     const whole = { x: focus.x, y: focus.y, z: focus.z, height: visibleH }
     const base = playerFrame(g, whole, w / h)
-    const effects = domainFrame(g, flight)
+    const effects = domainFrame(g, flight, this.reduced)
     const { visibleHit, flash: blackFlash, expansion } = effects
-    this.whiteout = blackFlash && !this.reduced
-      ? .94 * (1 - T.MathUtils.smoothstep(effects.flashAge, .012, .095)) : 0
+    this.impactFrame = effects.silhouette
     const view = this.framing.update(g, base, flight, w / h, dt, {
       locked: this.locked, reduced: this.reduced, followShots: this.followShots, switching,
       overview: whole, expansion,
     })
-    const t = blackFlash ? effects.flashAge
+    const t = blackFlash ? Math.max(0, effects.flashAge - IMPACT_DURATION)
       : flight?.result?.fall && flight.stop !== undefined
         ? 0.17 - flight.stop + flight.sinkAge
         : (flight?.fxAge ?? 2)
@@ -413,7 +424,16 @@ export class Board {
             }
           : flight,
     )
-    this.sketch.render(this.scene, cam, !map.gap)
+    const layers = cam.layers.mask
+    try {
+      if (this.impactFrame) {
+        cam.layers.set(caseLayer(blackFlash.victim))
+        cam.layers.enable(AMMO_LAYER)
+      }
+      this.sketch.render(this.scene, cam, !map.gap, this.impactFrame)
+    } finally {
+      cam.layers.mask = layers
+    }
     this.auras(effects, mid, cam, this.reduced)
     return bounds.map((points, i) => {
       const ps = points.map((p) => this.screen(p))

@@ -13,6 +13,7 @@ export function rulerPose(boat, hit, age) {
 
 export const SINK_DURATION = 1.84
 export const WAVE_CREST = .115
+export const IMPACT_DURATION = .05
 
 // Recoil follows the impact clock through hit stop. The dive follows the
 // water clock so the models always trade places beneath the crest, even
@@ -23,7 +24,8 @@ export function flashRecoil(b, flash, sinkAge) {
   if (phase >= .10) return null
   const submerge = Math.max(0, 1 - Math.abs(phase) / (phase < 0 ? .075 : .10))
   const dip = submerge * submerge * (3 - 2 * submerge)
-  const { age: t, incoming: v } = flash
+  const t = Math.max(0, flash.age - IMPACT_DURATION)
+  const v = flash.incoming
   const length = Math.hypot(v.x, v.z) || 1
   const c = Math.cos(b.angle), s = Math.sin(b.angle)
   const x = (s * v.x + c * v.z) / length, z = (s * v.z - c * v.x) / length

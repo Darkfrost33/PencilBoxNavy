@@ -24,7 +24,7 @@ uniform sampler2D paint,depthMap,paper;
 uniform vec2 pixel;
 uniform float widthScale;
 uniform vec2 clipPlane;
-uniform bool ortho;
+uniform bool ortho, silhouette;
 varying vec2 pos;
 float distanceAt(vec2 p){
   float z=texture2D(depthMap,p).x;
@@ -46,7 +46,7 @@ vec3 pigment(vec2 p) {
 void main(){
   vec4 grain=texture2D(paper,gl_FragCoord.xy/(widthScale*256.));
   vec2 p=pos+(grain.yz-.5)*pixel*.39;
-  float stroke=1.10*widthScale;
+  float stroke=(silhouette ? 1.65 : 1.10)*widthScale;
   vec2 h=pixel*max(1.,stroke);
   vec2 x=vec2(h.x,0.),y=vec2(0.,h.y);
   float z=distanceAt(p);
@@ -58,6 +58,15 @@ void main(){
   float trace=smoothstep(.26,.73,tone(abs(dx)+abs(dy)));
   vec3 c=pigment(pos);
   float val=tone(c);
+  if(silhouette){
+    // Only the struck case and the incoming rubber have depth in this pass.
+    // Keep their rims and the ruler's markings legible inside the white mass.
+    float shape = 1.-step(clipPlane.y-.1,z);
+    float cut = max(smoothstep(.08,.22,edges),smoothstep(.38,.80,trace));
+    cut=max(cut,1.-smoothstep(.165,.21,val));
+    gl_FragColor=vec4(vec3(shape*(1.-cut)),1.);
+    return;
+  }
   float shade=0., wood=0.;
   if(!ortho){
     vec4 world=inverseVP*vec4(pos*2.-1.,texture2D(depthMap,pos).r*2.-1.,1.);
@@ -104,6 +113,7 @@ export class Sketch {
       widthScale: { value: 1 },
       clipPlane: { value: new T.Vector2() },
       ortho: { value: false },
+      silhouette: { value: false },
       inverseVP: { value: new T.Matrix4() },
       deskJoin: { value: false },
       paper: { value: paper() },
@@ -119,7 +129,7 @@ export class Sketch {
     this.quad.frustumCulled = false
     this.camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   }
-  render(scene, camera, deskJoin = false) {
+  render(scene, camera, deskJoin = false, silhouette = false) {
     const r = this.renderer
     const { x: w, y: h } = r.getDrawingBufferSize(this.size)
     this.target.setSize(w, h)
@@ -128,6 +138,7 @@ export class Sketch {
     this.uniforms.ortho.value = !!camera.isOrthographicCamera
     this.uniforms.clipPlane.value.set(camera.near, camera.far)
     this.uniforms.deskJoin.value = deskJoin
+    this.uniforms.silhouette.value = silhouette
     r.setRenderTarget(this.target)
     r.render(scene, camera)
     this.uniforms.inverseVP.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse)

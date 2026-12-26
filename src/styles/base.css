@@ -67,6 +67,10 @@ em { font-style: normal; }
 #sea {
   touch-action: none;
 }
+#sea.impactFrame {
+  z-index: 11;
+  pointer-events: none;
+}
 #labels {
   pointer-events: none;
 }

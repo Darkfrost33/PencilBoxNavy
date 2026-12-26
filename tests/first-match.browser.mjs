@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
+import sharp from 'sharp'
 import messages from '../scripts/localization.mjs'
 import { campaignKey, ROUTE } from '../src/season.js'
 
@@ -30,7 +31,7 @@ try {
     assert.ok(await page.isEnabled('#fire'))
     assert.ok(await page.isHidden('#harbor'))
   }
-  const winDock = async () => {
+  const winDock = async (expectImpact) => {
     await depart()
     assert.match(await page.innerText('#lessonText'), /65%/)
     await page.keyboard.down('Space')
@@ -38,7 +39,30 @@ try {
     assert.equal(await page.innerText('#powerNote'), '65%')
     assert.ok(await page.isHidden('#lastMark'))
     await page.keyboard.up('Space')
-    for (let n = 0; n < 60 && await page.isHidden('.reward'); n++) await frame()
+    let impact = false
+    for (let n = 0; n < 60 && await page.isHidden('.reward'); n++) {
+      await frame()
+      if (!await page.isVisible('#sea.impactFrame')) continue
+      assert.ok(expectImpact && !impact)
+      impact = true
+      // A screenshot includes the HUD. A canvas-only check would miss a
+      // misplaced overlay, and a pure black frame must not pass either.
+      const rgb = await sharp(await page.screenshot()).removeAlpha().raw().toBuffer()
+      let black = 0, white = 0, colour = 0
+      for (let i = 0; i < rgb.length; i += 3) {
+        const [r, g, b] = [rgb[i], rgb[i + 1], rgb[i + 2]]
+        if (Math.max(r, g, b) < 15) black++
+        if (Math.min(r, g, b) > 240) white++
+        if (Math.max(r, g, b) - Math.min(r, g, b) > 8) colour++
+      }
+      const pixels = rgb.length / 3
+      assert.ok(black > pixels * .85 && white > pixels * .025 && colour < pixels * .001)
+      await page.clock.fastForward(35)
+      assert.ok(await page.isVisible('#sea.impactFrame'))
+      await page.clock.fastForward(25)
+      assert.ok(await page.isHidden('#sea.impactFrame'))
+    }
+    assert.equal(impact, expectImpact)
     assert.ok(await page.isVisible('.reward'))
   }
   const viewport = async (width, height, hint) => {
@@ -83,7 +107,7 @@ try {
   assert.ok(await page.isDisabled('#fire'))
   assert.equal(await page.innerText('#ap'), '60')
   await viewport(1280, 720, '#coach')
-  await winDock()
+  await winDock(false)
   const key = campaignKey('recess', false)
   const read = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), key)
   const firstWin = await read()
@@ -106,13 +130,14 @@ try {
   // the same deterministic shot, through the normal release victory screen.
   firstWin.ids.stages = ROUTE.filter((stage) => stage.id !== 'dock').map((stage) => stage.id)
   await page.evaluate(([key, save]) => localStorage.setItem(key, JSON.stringify(save)), [key, firstWin])
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.reload()
   await frame()
   await click('#arcade')
   await click('#launchStage')
   await click('#intro')
   await viewport(1280, 720, '#coach')
-  await winDock()
+  await winDock(true)
   const completed = await read()
   assert.deepEqual(completed.ids.stages, ROUTE.map((stage) => stage.id))
   assert.equal(completed.cupUnlocked, false)

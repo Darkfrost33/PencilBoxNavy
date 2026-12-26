@@ -7,6 +7,21 @@ import { launch } from '../src/physics.js'
 import { BattleCamera } from '../src/battle-camera.js'
 import { domainFrame } from '../src/rendering/domain-effects.js'
 
+test('the silhouette holds for three 60 Hz frames, respects reduced motion and cannot expose a hidden boat', () => {
+  const g = createMatch([0, 1])
+  const flash = { victim: 1, age: 0, hit: g.boats[1], incoming: { x: 11, y: -7, z: 0 } }
+  const f = { result: { victim: 1, hit: flash.hit }, blackFlash: flash }
+  for (const frame of [0, 1, 2, 3]) {
+    flash.age = frame / 60
+    assert.equal(domainFrame(g, f).silhouette, frame < 3)
+    assert.equal(domainFrame(g, f, true).silhouette, false)
+    assert.equal(flashRecoil(g.boats[1], flash, 0).y, 0)
+  }
+  flash.age = 0
+  startRecon(g, 123, { sight: 2, shellSight: 1, flareShots: 1 })
+  assert.equal(domainFrame(g, f).silhouette, false)
+})
+
 test('only the struck case recoils along the incoming pellet regardless of hull orientation', () => {
   for (const angle of [0, .73, Math.PI]) {
     const b = Object.freeze({ side: 1, angle, x: 0, z: 0 })

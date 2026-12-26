@@ -1,16 +1,18 @@
 import * as T from 'three'
+import { IMPACT_DURATION } from '../effects.js'
 import { detected, impactVisible, inView, isHomeTeam } from '../recon.js'
 
 // Resolve visibility and event timing once for the camera and the effects.
 // An off-screen participant must not pull the camera into unexplored territory.
-export function domainFrame(g, flight) {
+export function domainFrame(g, flight, reduced = false) {
   const owners = g.boats.filter(b => b.hp && b.domainUntil && detected(g, b))
   const visibleHit = impactVisible(g, flight?.result)
   const flash = visibleHit && flight?.blackFlash && (isHomeTeam(g) || inView(g, flight.blackFlash.hit))
     ? flight.blackFlash : null
   const expansion = flight?.expansion && owners.some(b => b.side === g.turn)
     ? flight.elapsed - flight.expansion.time - (flash ? .25 : 0) : null
-  return { owners, visibleHit, flash, flashAge: flash?.age ?? null, expansion }
+  const silhouette = !!flash && !reduced && flash.age < IMPACT_DURATION && detected(g, g.boats[flash.victim])
+  return { owners, visibleHit, flash, flashAge: flash?.age ?? null, expansion, silhouette }
 }
 
 const fragmentShader = `
@@ -20,6 +22,7 @@ uniform mat4 inverseVP;
 uniform vec4 origins[4];
 uniform vec2 axis;
 uniform int count;
+uniform bool silhouette;
 uniform float radius, burst, progress, aspect;
 float zig(float x) { return abs(fract(x)-.5)-.25; }
 // Each strip has one tapered highlight. Move the tip along the incoming
@@ -39,14 +42,19 @@ float streaks(vec2 uv, float rows, float seed){
 void main(){
   // Recover actual surface points so a wave follows the hills, clips at
   // cover and stays anchored to the desk during a moving camera shot.
-  vec4 p = inverseVP*vec4(pos*2.-1.,texture2D(depthMap,pos).r*2.-1.,1.);
+  float depth = texture2D(depthMap,pos).r;
+  vec4 p = inverseVP*vec4(pos*2.-1.,depth*2.-1.,1.);
   vec3 world = p.xyz/p.w;
   if(count == 0){
     vec2 offset = (pos-.5)*vec2(aspect,1.)/max(1.,aspect);
     vec2 uv = vec2(dot(offset,axis),dot(offset,vec2(-axis.y,axis.x)));
     float speed = max(streaks(uv,55.,41.),.62*streaks(uv,102.,98.));
+    if(silhouette){
+      gl_FragColor = vec4(vec3(1.),step(.99999,depth)*smoothstep(.10,.22,speed));
+      return;
+    }
     float background = 1.-smoothstep(.04,.21,world.y);
-    float fade = smoothstep(.06,.27,progress)*(1.-smoothstep(.38,1.,progress));
+    float fade = 1.-smoothstep(.38,1.,progress);
     gl_FragColor = vec4(1.,.96,.82,speed*background*fade);
     return;
   }
@@ -93,7 +101,7 @@ void main(){
 // frames, so pausing, changing speed and restarting need no effect cleanup.
 export function domainEffects(sketch) {
   const uniforms = {
-    depthMap: sketch.uniforms.depthMap, inverseVP: sketch.uniforms.inverseVP,
+    depthMap: sketch.uniforms.depthMap, inverseVP: sketch.uniforms.inverseVP, silhouette: sketch.uniforms.silhouette,
     axis: { value: new T.Vector2() }, aspect: { value: 1 }, progress: { value: 0 },
     origins: { value: Array.from({ length: 4 }, () => new T.Vector4()) },
     count: { value: 0 }, radius: { value: 0 }, burst: { value: 0 },
