@@ -1,23 +1,50 @@
 #home {
+  /* All formats keep the same uncropped panel. Size the menu from the remaining space. */
+  --panel: min(100vh, 63vw);
+  --mark: min(calc((100vw - var(--panel)) * .89), 94vh);
+  --headline: clamp(12px, calc(var(--mark) / 21), 36px);
+  --play: clamp(18px, calc(var(--mark) / 15.5), 52px);
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: #080f2c;
+  background:
+    radial-gradient(ellipse at 20% 43%, #142b55, transparent 67%),
+    radial-gradient(circle, #29416b 17%, transparent 20%) 0 0 / 5px 5px,
+    #080f29;
   color: #fff3cb;
 }
-:is(.coverArt, .coverArt img) {
-  display: block;
-  width: 100%;
-  height: 100%;
+#home::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   pointer-events: none;
+  background: linear-gradient(113deg, #ffc032, #f6531f 38%, #ea3820);
+  clip-path: polygon(0 0, 39% 0, 0 17%, 0 15%, 20% 5%, 0 13%, 0 11%, 12% 3%, 0 9%);
 }
-.coverArt img {
-  object-fit: cover;
-  object-position: 50% 29%;
+#home::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(34deg, #1084e6, #0645b7 23%, #0c2a60 56%);
+  clip-path: polygon(0 100%, 0 79%, 15% 93%, 0 76%, 0 73%, 27% 98%, 40% 100%);
+}
+.coverArt {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 0 auto;
+  margin: auto;
+  display: block;
+  width: var(--panel);
+  height: var(--panel);
+  pointer-events: none;
+  object-fit: contain;
+  box-shadow: 0 0 0 3px #fff0cb, 0 0 0 7px #060919, 0 0 35px #0009;
 }
 :is(.homeTools, #developer) {
   position: absolute;
-  top: max(2.5vh, env(safe-area-inset-top));
+  z-index: 3;
+  top: max(2vh, env(safe-area-inset-top));
 }
 .homeTools {
   right: max(2vw, env(safe-area-inset-right));
@@ -45,15 +72,16 @@
 }
 .homeContent {
   position: absolute;
-  bottom: max(6.5vh, env(safe-area-inset-bottom));
-  left: 50%;
-  transform: translateX(-50%);
-  display: grid;
-  justify-items: center;
-  gap: 4.1vh;
+  z-index: 2;
+  inset: 0 var(--panel) 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(20px, 7vh, 84px);
 }
 .mast {
-  width: min(43vw, 76vh);
+  width: var(--mark);
   text-align: center;
 }
 #homeLogo {
@@ -69,7 +97,7 @@
 html:lang(en) #homeLogo span {
   display: block;
   color: #ffc136;
-  font: italic 1000 min(5.65vw, 10vh)/.9 'Arial Black', Arial, sans-serif;
+  font: italic 1000 calc(var(--mark) * .131)/.9 'Arial Black', Arial, sans-serif;
   letter-spacing: -.055em;
   text-transform: uppercase;
   paint-order: stroke fill;
@@ -82,8 +110,8 @@ html:lang(en) #homeLogo span::first-line { color: #fff4da; }
   align-items: center;
   justify-content: center;
   gap: .8em;
-  margin-top: 1.25vh;
-  font-size: clamp(12px, min(1.62vw, 2.85vh), 34px);
+  margin-top: calc(var(--mark) * .046);
+  font-size: var(--headline);
   font-weight: 900;
   letter-spacing: .19em;
   white-space: nowrap;
@@ -101,7 +129,8 @@ html:lang(en) #homeLogo span::first-line { color: #fff4da; }
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(9px, 1.35vw, 28px);
+  flex-direction: column;
+  gap: clamp(12px, 2.5vh, 28px);
 }
 .startList button {
   display: flex;
@@ -120,51 +149,59 @@ html:lang(en) #homeLogo span::first-line { color: #fff4da; }
 .startList svg { width: 1.1em; height: 1.1em; }
 #arcade {
   width: 8.15em;
-  font-size: clamp(18px, min(2.25vw, 4vh), 52px);
+  font-size: var(--play);
   background: linear-gradient(165deg, #ffe16b, #ffb115 80%);
 }
 #rules {
   width: 7.6em;
-  font-size: clamp(15px, min(1.8vw, 3.25vh), 41px);
+  font-size: max(15px, calc(var(--play) * .77));
   background: #fff1cf;
 }
 #home button:focus-visible { outline-color: var(--cream); outline-offset: 4px; }
 html:lang(en) #rules { width: 8.8em; }
 html:lang(en) :is(.ribbon, .startList button) { letter-spacing: normal; }
 
-/* Near-square windows need room underneath the desk, without cropping either rival. */
-@media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 7/5) {
-  .coverArt {
-    height: min(67vw, 91vh);
-    mask-image: linear-gradient(black 78%, transparent 100%);
+@media (max-aspect-ratio: 6/5) {
+  #home {
+    --panel: min(100vw, 76vh, 100vh - 105px);
+    --mark: min(41vw, 42vh);
+    --play: clamp(17px, 3.1vw, 3.4vh);
   }
-  .mast { width: min(63vw, 67vh); }
-  .homeContent { bottom: max(6.5vh, 50vh - 39vw); gap: 3vh; }
-  .ribbon { font-size: clamp(12px, 2.15vw, 2.8vh); }
-  #arcade { font-size: clamp(18px, 3.1vw, 3.8vh); }
-  #rules { font-size: clamp(15px, 2.4vw, 3vh); }
-  html:lang(en) #homeLogo span { font-size: min(8vw, 9vh); }
+  .coverArt { inset: 0 0 auto; }
+  .homeContent {
+    inset: var(--panel) 0 0;
+    flex-direction: row;
+    gap: 5vw;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .startList { flex-direction: row; gap: 1.7vw; }
 }
 @media (max-aspect-ratio: 4/5) {
-  .coverArt {
-    height: 100%;
-    mask-image: none;
+  #home {
+    --panel: min(100vw, 64vh, 100vh - 180px);
+    --mark: min(84vw, 42vh);
+    --play: clamp(18px, 5.7vw, 3.45vh);
   }
-  .coverArt img { object-position: 50% 57%; }
-  .mast { width: min(86vw, 46vh); }
   .homeContent {
-    bottom: max(5vh, env(safe-area-inset-bottom));
-    gap: 3.4vh;
+    flex-direction: column;
+    gap: clamp(14px, 3.5vh, 32px);
   }
-  html:lang(en) #homeLogo span { font-size: min(10.7vw, 6.2vh); }
-  .ribbon { font-size: clamp(12px, 3.9vw, 2.3vh); }
   .startList { gap: 3vw; }
-  #arcade { width: 8em; font-size: clamp(18px, 5.35vw, 3.45vh); }
-  #rules { width: 7.4em; font-size: clamp(15px, 4.4vw, 2.9vh); }
 }
-@media (max-height: 450px) and (orientation: landscape) {
-  .homeContent { bottom: 5vh; gap: 2.8vh; }
-  .ribbon { font-size: 12px; }
-  #arcade { width: 7.6em; }
-  #rules { width: 7em; }
+/* A tall phone has room for both tools above the panel, clear of the eyes. */
+@media (max-aspect-ratio: 3/5) and (min-height: 650px) {
+  #home { --tools: max(clamp(61px, 10vh, 86px), env(safe-area-inset-top) + 54px); }
+  .coverArt { top: var(--tools); }
+  .homeContent { top: calc(var(--tools) + var(--panel)); }
+}
+@media (max-width: 590px) and (aspect-ratio > 4/5) and (max-aspect-ratio: 6/5) {
+  #home { --mark: min(47vw, 39vh); }
+  .ribbon::before, .ribbon::after { display: none; }
+  .startList { flex-direction: column; gap: 7px; }
+}
+@media (aspect-ratio > 6/5) and (max-height: 450px) {
+  #home { --mark: min(calc((100vw - var(--panel)) * .87), 76vh); --play: 18px; }
+  .homeContent { gap: 5vh; }
+  .ribbon::before, .ribbon::after { width: 1em; }
+  .startList { gap: 9px; }
 }

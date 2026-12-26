@@ -11,7 +11,7 @@ assert.deepEqual(Object.keys(files), ['index.html'])
 const html = Buffer.from(files['index.html'])
 assert.ok(html.equals(await readFile('build/toy/index.html')))
 assert.ok(html.equals(await readFile('build/web/' + messages['app.name'].zh + '.html')))
-assert.equal(html.toString().match(/PeerJS|RTCPeerConnection|worldCup|launchLocal|squadTrial|__(?:ENDING|DUEL|DUEL_TALL|WORDMARK)__|\/\*JS\*\//i)?.[0], undefined)
+assert.equal(html.toString().match(/PeerJS|RTCPeerConnection|worldCup|launchLocal|squadTrial|__(?:ENDING|SHOWDOWN|WORDMARK)__|\/\*JS\*\//i)?.[0], undefined)
 
 // Serve the actual archive under a nested path. Block all other requests so
 // a missing image, library or room service cannot be masked by a live network.
@@ -39,6 +39,12 @@ try {
   assert.equal(await read(), null)
   assert.equal(await page.title(), messages['app.title'].zh)
   await checkHome()
+  const cover = page.locator('#home img.coverArt')
+  assert.equal(await cover.count(), 1)
+  assert.ok(await cover.evaluate(async img => {
+    await img.decode()
+    return img.currentSrc.startsWith('data:image/') && img.naturalWidth > 0 && img.naturalWidth === img.naturalHeight
+  }))
   assert.equal(await page.textContent('#turnText'), '')
   await page.click('#rules')
   await page.waitForSelector('.spread')

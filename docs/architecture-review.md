@@ -53,7 +53,7 @@ console.log(g.phase, battle.stats[0])
 | 炮弹与技能 | [roster.json](../data/roster.json)、[combat.json](../data/combat.json) | 可调速度、质量、伤害、散射、配色和共用数值。新行为需实现事件处理或物理规则 |
 | 地图与关卡 | [maps.json](../data/maps.json)、[campaign.json](../data/campaign.json) | 复用场景零件、地形、风力和关卡覆盖。新零件须兼顾预览、寻路和碰撞 |
 | 阵位及配色 | [formations.json](../data/formations.json)、[palettes.json](../data/palettes.json) | 2 至 4 艘船的出生位置、朝向与配色。席位 0 为玩家，其他席位由电脑控制 |
-| 主菜单 | [index.html](../src/index.html)、[home.css](../src/styles/home.css)、[封面素材](../assets/cover-prompt.md) | 主菜单按屏幕比例切换插画。开局时启动战斗循环，回主菜单时停止循环并释放会话 |
+| 主菜单 | [index.html](../src/index.html)、[home.css](../src/styles/home.css)、[封面素材](../assets/cover-prompt.md) | 主菜单保持方形插画的完整构图，横屏和竖屏共用一份图像资源。开局时启动战斗循环，回主菜单时停止循环并释放会话 |
 | 试射 | [practice.json](../data/practice.json) | 设定调试试射参数，关卡由 [season.js](../src/season.js) 组织 |
 
 ### 文案表的约定
