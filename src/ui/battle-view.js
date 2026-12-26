@@ -1,4 +1,6 @@
-import { seatNames as sides, AP, AP_UNIT, SUPPLY_RADIUS, clamp, active, isCPU } from '../game.js'
+import {
+  seatNames as sides, AP, AP_UNIT, SUPPLY_RADIUS, clamp, active, isCPU, combat, distance, rivals, multiplier,
+} from '../game.js'
 import { seatLabel } from '../formations.js'
 import { detected, isHomeTeam } from '../recon.js'
 import { t } from '../i18n.js'
@@ -6,21 +8,24 @@ import { coach } from '../training.js'
 import { prepareMeter, renderPower } from '../charge.js'
 import { renderHud, initPlate, statusPlate, positionLabels } from '../hud.js'
 import { icon } from '../icons.js'
-import { shieldGain } from '../roster.js'
+import { shieldGain, shotBonus } from '../roster.js'
 import { shotFeedback } from './shot-feedback.js'
 import * as audio from '../sound.js'
 
 export function createBattleView(app) {
   const { board, ids, traits, reduce } = app
   const { fire, notice, power, burst } = ids
-  let noticeTime = 0, apLabel
+  let noticeTime = 0, apLabel, quipped = false
   const labels = sides.map((_, i) => {
     const node = document.createElement('div')
     node.className = 'label'
     node.setAttribute('role', 'group')
     node.innerHTML =
       '<button class="pilot" aria-haspopup="dialog"></button>' +
-      '<div class="hp" role="meter" aria-valuemin="0"><em></em><div></div><i class="patch"></i></div>' +
+      '<div class="plateMeters">' +
+        '<div class="hp" role="meter" aria-valuemin="0"><em></em><div></div><i class="patch"></i></div>' +
+        '<div class="domainMeter" role="meter" aria-valuemin="0"><div></div></div>' +
+      '</div>' +
       '<span class="shieldBuff" aria-hidden="true" hidden>' + icon('shield') + '<b></b></span>' +
       '<aside class="skillPop" hidden></aside>'
     node.querySelector('.pilot').onclick = () => {
@@ -56,6 +61,7 @@ export function createBattleView(app) {
 
   function reset(g) {
     feedback.reset()
+    quipped = false
     setOverview(false)
     board.high = 0
     board.reset(g)
@@ -186,6 +192,15 @@ export function createBattleView(app) {
     refresh()
   }
 
+  function canQuip(g) {
+    // Reuse the last release seed so a cosmetic line never moves the CPU RNG.
+    if (quipped || g.turn !== 0 || g.followUp || g.recon || g.shotSeed >= 0.3) return false
+    const foes = rivals(g)
+    if (foes.length !== 1 || foes[0].shield) return false
+    const typical = Math.round(18 * multiplier(distance(g), 0.65) * shotBonus(active(g), g.gun))
+    return foes[0].hp <= typical + (foes[0].painted ? combat.paintDamage : 0)
+  }
+
   function handoff() {
     const { g } = app
     feedback.clearTween()
@@ -207,6 +222,10 @@ export function createBattleView(app) {
         skillPop(g.turn, t('play.recheck', { bonus }))
         announce(t('play.second', { bonus }), 1.65)
       } else if (g.followUp) announce(t('play.again'))
+      else if (canQuip(g)) {
+        quipped = true
+        skillPop(g.turn, t('play.confident'))
+      }
     }
     refresh()
   }

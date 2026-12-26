@@ -68,6 +68,7 @@ function applyContact(g, result, primary) {
   const ammo = loadAt(b, g.gun)
   applyImpactSkills({ shooter: b, victim: t, hit: result, primary, gun: g.gun, ammo })
   if (!t.hp) {
+    t.domainUntil = 0
     t.painted = false
     t.ink = []
     t.stuck = false

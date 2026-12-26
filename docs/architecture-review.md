@@ -17,6 +17,14 @@
 5. [ui/battle-view.js](../src/ui/battle-view.js) 接收会话事件，更新 HUD 和[音画反馈](../src/ui/shot-feedback.js)。[scene.js](../src/scene.js) 读取画面状态，并将模型、桌面和特效绘制交给 [rendering](../src/rendering/)。移动插值和沿途视野采样由 [runtime/movement.js](../src/runtime/movement.js) 分开处理，重复绘制不会改变已探区域。
 6. 终局时 [season.js](../src/season.js) 判定是否获奖，入口决定是否保存，再由 [ui/results.js](../src/ui/results.js) 展示结果。调试试射和跳关使用临时进度。
 
+### 领域的时序
+
+[领域规则](../src/core/domain.js)在松手时先定目标，再检查目标是否也有领域。混战中，玩家的发射方向优先，预计落点用于区分同方向的船。电脑沿用原先选定的目标。迷雾中只允许选择己方已发现的对手。
+
+[发射入口](../src/physics.js)使用相同种子预演完整弹道。仅在必中生效且原本没有直击时，[弹道引导](../src/physics/guidance.js)才修正主弹。特写只读取预演结果。实弹结算时，会话按整炮伤害加能量，一次弹跳或多枚散射弹不会重复获得发射基础值。[换手](../src/core/turns.js)时以发射者的回合和最后一门可用炮判断到期。对手展开不会清空其他人的计时。
+
+[领域与黑闪](../src/rendering/domain-effects.js)只读战局和弹体时钟。多人交界线按桌面各点到最近两个领域中心的距离绘制。黑闪等击沉确认后再播放，靠近支点的普通擦边或未沉船的断尺不触发。
+
 ### 在 Node 中跑一炮
 
 在仓库根目录执行 `node --input-type=module` 并从标准输入传入下列脚本。这里跳过移动动画，使用固定随机数，预期得到 `over { shots: 1, hits: 1 }`。更多场景见[单局测试](../tests/battle-session.test.js)。

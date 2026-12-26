@@ -6,6 +6,7 @@ import { mapFor, wind } from './grounds.js'
 import { AMMO, boatPortrait, springStep, shieldGain } from './roster.js'
 import { preview } from './menus.js'
 import { boatVisible } from './effects.js'
+import { ENERGY_CAP } from './core/domain.js'
 import { stageNumber } from './season.js'
 import {
   active, combat, isCPU, seatNames, seatColors, lever, velocity, RAD,
@@ -32,6 +33,7 @@ export function initPlate(b, label) {
   // Capacity sets the tick spacing. Damage and repairs use the exact fraction,
   // including partial cells on upgraded hulls.
   meter.style.setProperty('--segments', Math.max(1, Math.round(b.max / 10)))
+  label.querySelector('.domainMeter').setAttribute('aria-valuemax', ENERGY_CAP)
 }
 
 export function renderGear(g, board, ids) {
@@ -126,6 +128,12 @@ export function renderHud(g, ids, labels, { board, stage, testing, healthTween, 
     meter.setAttribute('aria-valuenow', a.hp)
     meter.querySelector('div').style.width = width
     if (healthTween?.index !== i) meter.querySelector('em').style.width = width
+    const energy = o.querySelector('.domainMeter')
+    const expanded = a.domainUntil > 0
+    energy.ariaLabel = t(expanded ? 'hud.domainActive' : 'hud.domainEnergy')
+    energy.setAttribute('aria-valuenow', a.energy)
+    energy.classList.toggle('expanded', expanded)
+    energy.firstElementChild.style.width = (a.energy / ENERGY_CAP) * 100 + '%'
     o.classList.toggle('danger', a.hp > 0 && a.hp <= a.max * 0.28)
   }
 }

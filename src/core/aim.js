@@ -42,7 +42,7 @@ export function plan(g, random = Math.random) {
     range = Math.hypot(t.x - b.x, t.z - b.z)
   const error = aimError(g)
   const aim = bearing(b, t, b.guns[g.gun])
-  // The projectile itself never receives an aim correction or random offset.
+  // CPU error affects aim only. A live domain separately guides a predicted miss.
   const offset = (random() - 0.5) * 0.245 * error
   return {
     angle: aim + offset,

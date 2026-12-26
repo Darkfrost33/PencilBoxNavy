@@ -27,6 +27,7 @@ export function assess(
     damage = 0,
     slip = '',
     text = tr('hit.miss'),
+    launcher = false,
     torque = 0
   if (part === 'cover' || part === 'gap') {
     text = part === 'gap' ? tr('hit.gap') : tr('hit.cover')
@@ -45,7 +46,8 @@ export function assess(
     text = tr('hit.ruler')
   } else if (part === 'hull') {
     damage = Math.round(14 + 14 * Math.max(0, 1 - proximity / 2.9))
-    text = proximity < 0.78 ? tr('hit.launcher') : tr('hit.hull')
+    launcher = proximity < 0.78
+    text = launcher ? tr('hit.launcher') : tr('hit.hull')
   } else {
     const extra = lidDepth(boat)
     missDistance = Math.hypot(
@@ -63,6 +65,7 @@ export function assess(
   return {
     missDistance,
     damage: Math.min(boat.hp, Math.round(damage * damageScale)),
+    launcher,
     text,
     part,
     index,

@@ -27,6 +27,9 @@ hud.depart,出港,Sail out
 hud.apHint,移动、转向、调尺共用 {ap} 点体力,"Moving, turning and sliding the ruler share {ap} AP"
 hud.ap,体力,Action points
 hud.undo,撤销上一步,Undo last move
+hud.domainEnergy,领域能量,Domain energy
+hud.domainActive,领域已展开 · 能量,Domain active · Energy
+play.confident,会赢的,Nah I'd win
 hud.rig,左移垫高尺尾，右移垫高支点,Slide left to raise the tail or right to lift the pivot
 hud.arc,调节尺子垫高,Adjust ruler height
 hud.low,低射,Low

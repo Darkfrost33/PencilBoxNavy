@@ -10,5 +10,9 @@
   "spareHeal": 25,
   "piercePower": 0.7,
   "memoryPause": 0.32,
-  "tapeHeal": 20
+  "tapeHeal": 20,
+  "energyPerShot": 12.5,
+  "energyPerDamage": 0.42,
+  "rulerEnergy": 10,
+  "energyLimit": 40
 }

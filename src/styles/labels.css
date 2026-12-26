@@ -7,7 +7,9 @@
   --rim: 10px;
   --lip: 5px;
   --base: calc(var(--rail) + 2 * var(--rim));
-  --shield: min(28px, var(--portrait) + var(--lip) - var(--rail) - var(--rim) - 4px);
+  --domain-rail: calc(var(--rim) - 3px);
+  --badge-bottom: calc(var(--lip) + var(--rail) + var(--domain-rail) + 5px);
+  --shield: min(28px, var(--portrait) + var(--lip) - var(--badge-bottom));
   position: absolute;
   left: var(--plate-x);
   top: var(--plate-y);
@@ -90,10 +92,13 @@
 }
 #labels .label.west::after { left: calc(100% + 3px); rotate: -90deg; }
 #labels .label.east::after { left: -3px; rotate: 90deg; }
-#labels .hp {
+#labels .plateMeters {
   flex: 1;
   position: relative;
-  margin: 0 calc(var(--lip) + 2px) calc(var(--rim) + 1px) 0;
+  margin: 0 calc(var(--lip) + 2px) var(--lip) 0;
+}
+#labels .hp {
+  position: relative;
   height: var(--rail);
   background: #263349;
   border: 2px solid var(--ink);
@@ -123,10 +128,31 @@
 }
 #labels .danger .hp div { background: linear-gradient(#fff29c, #ff7841 36%, #ff4828); }
 #labels .sticky .hp { box-shadow: 0 3px #26b794; }
+#labels .domainMeter {
+  margin-top: 2px;
+  height: var(--domain-rail);
+  border-radius: 4px;
+  background: #323250;
+  border: 1px solid var(--ink);
+}
+#labels .domainMeter div {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(100deg, #996aff, #7eeaff);
+}
+/* The lit track marks an active domain. Its fill still measures the next charge. */
+#labels .domainMeter.expanded {
+  background: linear-gradient(110deg, #5e37eb, #c3a1ff 50%, #5e37eb);
+  border-color: #39137b;
+  box-shadow: 0 0 4px #8442ff;
+}
+#labels .domainMeter.expanded div {
+  background: linear-gradient(115deg, #ffad21, #ffdc55 42%, #fff7ca 50%, #ffdc55 58%, #ffad21);
+}
 /* Keep the shield on the paper edge without shifting the health cells. */
 #labels .shieldBuff {
   position: absolute;
-  bottom: calc(var(--rail) + var(--rim) + 4px);
+  bottom: var(--badge-bottom);
   right: calc(var(--lip) + 2px);
   display: flex;
   align-items: center;
@@ -192,10 +218,10 @@
   translate: 0 -50%;
   right: calc((100% - var(--portrait) - var(--shield)) / 2 - 1px);
 }
-#labels.stacked .hp {
+#labels.stacked .plateMeters {
   flex: none;
   width: calc(100% - 8px);
-  margin: 2px 0;
+  margin: 2px 0 3px;
   z-index: 1;
 }
 #labels.stacked .label::after { width: 10px; height: 6px; }
@@ -234,7 +260,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   #labels .label { transition: opacity .16s; }
-  #labels .hp div { transition: width .21s cubic-bezier(.1, .72, .35, 1); }
+  #labels :is(.hp, .domainMeter) div { transition: width .21s cubic-bezier(.1, .72, .35, 1); }
   #labels .preRepair .patch { animation: trialPulse 1.1s ease-in-out infinite alternate; }
   @keyframes trialPulse {
     from { opacity: .48; }

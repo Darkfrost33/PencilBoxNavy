@@ -26,7 +26,8 @@ try {
       const visible = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
       for (const label of labels) {
         const button = label.querySelector(':scope > button.pilot')
-        const meter = label.querySelector(':scope > .hp[role="meter"]')
+        const meter = label.querySelector('.hp[role="meter"]')
+        const energy = label.querySelector('.domainMeter[role="meter"]')
         const face = button.querySelector('.face')
         if (label.children.length !== 4 || !label.querySelector(':scope > .skillPop'))
           problems.push('extra text beside the portrait')
@@ -52,6 +53,14 @@ try {
         const fill = meter.querySelector('div').getBoundingClientRect()
         if (Math.abs(fill.width - meter.clientWidth) > 1 || fill.height < 1)
           problems.push('incomplete HP fill ' + label.ariaLabel)
+        const rail = energy.getBoundingClientRect()
+        if (!visible(energy) || !inside(rail) || rail.top < bar.bottom + 1 ||
+            Math.abs(rail.left - bar.left) > .5 || Math.abs(rail.width - bar.width) > .5 ||
+            rail.height < 5 || rail.height > bar.height / 2 || energy.innerText)
+          problems.push('misaligned domain meter ' + label.ariaLabel)
+        if (!energy.ariaLabel || energy.ariaValueNow !== '0' || energy.ariaValueMin !== '0' ||
+            energy.ariaValueMax !== '100' || energy.firstElementChild.offsetWidth)
+          problems.push('domain meter must start empty ' + label.ariaLabel)
         const shield = label.querySelector(':scope > span.shieldBuff[aria-hidden="true"]')
         const shielded = label.classList.contains('shielded')
         if (label.querySelector('.barrier') || !shield || shield.hidden === shielded || visible(shield) !== shielded)
@@ -63,7 +72,8 @@ try {
               !/^×[1-4]$/.test(number.innerText) || !label.ariaLabel.includes(number.innerText))
             problems.push('shield icon or count ' + label.ariaLabel)
           const overlaps = (r) => badge.left < r.right && badge.right > r.left && badge.top < r.bottom && badge.bottom > r.top
-          if (!inside(badge) || badge.width >= bar.width || badge.height >= a.height || overlaps(a) || overlaps(bar))
+          if (!inside(badge) || badge.width >= bar.width || badge.height >= a.height ||
+              overlaps(a) || overlaps(bar) || overlaps(rail))
             problems.push('shield too large, clipped or covering HP ' + label.ariaLabel)
         }
         const max = Number(meter.ariaValueMax)
@@ -180,6 +190,14 @@ try {
       await frame()
       await checkPlates(4, `${lang} four-way at ${width}×${height}`)
     }
+    const energy = page.locator('.label.team0 .domainMeter')
+    assert.equal(await energy.getAttribute('aria-label'), messages['hud.domainEnergy'][lang])
+    await page.keyboard.press('Space')
+    await page.waitForFunction(() => +document.querySelector('.label.team0 .domainMeter').ariaValueNow > 0)
+    assert.ok(await energy.evaluate(meter => {
+      const fraction = meter.ariaValueNow / meter.ariaValueMax
+      return fraction < 1 && Math.abs(meter.clientWidth * fraction - meter.firstElementChild.offsetWidth) < 1
+    }), 'the rail shows the fraction earned on a shot')
   }
   assert.deepEqual(errors, [])
   console.log('Bilingual battle layout, attached portraits and control order passed.')

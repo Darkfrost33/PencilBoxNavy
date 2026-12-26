@@ -3,7 +3,7 @@ import { effectsForBoat } from './status.js'
 import { mapFor } from './grounds.js'
 import { scenery } from './scenery.js'
 import { seaMist } from './sea-mist.js'
-import { detected, homeChart, impactVisible, inView, isHomeTeam } from './recon.js'
+import { detected, homeChart, inView, isHomeTeam } from './recon.js'
 import { BattleCamera, playerFrame } from './battle-camera.js'
 import { imagination, comic } from './fantasy.js'
 import { Sketch } from './sketch.js'
@@ -15,6 +15,7 @@ import { group, box, rod, flat, mesh } from './rendering/primitives.js'
 import { boat, rubber, previewGhost } from './rendering/models.js'
 import { desk, book } from './rendering/desk.js'
 import { supplies, marker, impactLines, particles } from './rendering/battle-effects.js'
+import { domainEffects, domainFrame } from './rendering/domain-effects.js'
 
 export class Board {
   constructor(canvas) {
@@ -25,6 +26,7 @@ export class Board {
       preserveDrawingBuffer: false,
     }))
     this.sketch = new Sketch(renderer)
+    this.auras = domainEffects(this.sketch)
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = T.PCFSoftShadowMap
     renderer.shadowMap.autoUpdate = false
@@ -264,15 +266,20 @@ export class Board {
     // same camera projection as picking, labels and drag previews.
     const whole = { x: focus.x, y: focus.y, z: focus.z, height: visibleH }
     const base = playerFrame(g, whole, w / h)
+    const effects = domainFrame(g, flight)
+    const { visibleHit, flash: blackFlash, expansion } = effects
     const view = this.framing.update(g, base, flight, w / h, dt, {
       locked: this.locked, reduced: this.reduced, followShots: this.followShots, switching,
+      overview: whole, expansion,
     })
-    const t =
-      flight?.result?.fall && flight.stop !== undefined
+    const t = blackFlash ? effects.flashAge
+      : flight?.result?.fall && flight.stop !== undefined
         ? 0.17 - flight.stop + flight.sinkAge
         : (flight?.fxAge ?? 2)
-    const amplitude = !this.reduced && t < 0.32 ? (flight.result?.fall ? 0.225 : 0.136) * Math.exp(-t * 9) : 0
-    this.zoom = flight && flight.elapsed > .08 ? 1 : 0
+    const amplitude = !this.reduced && t < 0.32
+      ? (blackFlash ? .26 : flight.result?.fall ? .225 : .136) * Math.exp(-t * 9) : 0
+    // Once the camera has returned to the table the owner's newly lit rail is visible again.
+    this.zoom = flight && flight.elapsed > .08 && !(expansion > .25) ? 1 : 0
     cam.position.set(view.x, view.y, view.z)
     cam.position.addScaledVector(axis, dist)
     cam.position.x += Math.sin(t * 109 + 0.94) * amplitude
@@ -388,12 +395,13 @@ export class Board {
       this.moving = true
       this.shadows()
     }
-    const visibleHit = impactVisible(g, flight?.result)
-    this.comic(this.reduced || !visibleHit ? null : flight, cam)
-    this.flash(visibleHit ? flight : null, cam)
+    // Keep the later sinking splash but replace the usual starburst entirely.
+    const showBurst = visibleHit && !blackFlash
+    this.comic(!this.reduced && (showBurst || (blackFlash && flight.sinkAge > .85)) ? flight : null, cam)
+    this.flash(showBurst ? flight : null, cam)
     const hop = flight?.rabbit
     this.particles(
-      this.reduced || !visibleHit
+      this.reduced || !showBurst
         ? null
         : hop && !flight.result
           ? {
@@ -405,6 +413,7 @@ export class Board {
           : flight,
     )
     this.sketch.render(this.scene, cam, !map.gap)
+    this.auras(effects, mid, cam, this.reduced)
     return bounds.map((points, i) => {
       const ps = points.map((p) => this.screen(p))
       // Keep labels clear of the playable end of each ruler and aim arrows.

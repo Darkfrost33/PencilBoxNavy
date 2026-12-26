@@ -11,6 +11,7 @@ import { velocity } from './core/aim.js'
 import { applyBounce } from './core/combat.js'
 import { addBoat, addTerrain, makeGuard, moveGuard, mountRotation, rigid, vec } from './physics/bodies.js'
 import { assess, detonate } from './physics/contacts.js'
+import { guideShot, onTarget } from './physics/guidance.js'
 export { assess }
 
 export class Flight {
@@ -415,8 +416,14 @@ export class Flight {
   }
 }
 
-// Run the exact same fixed-step simulation privately once after release.
-// Only the camera uses the prediction. The live simulation owns all scoring.
+function predict(probe) {
+  for (let i = 0; i < (probe.timeout + 1) / 0.05; i++)
+    if (probe.tick(0.05)) break
+  return probe
+}
+
+// Prediction is private. Guidance uses the same seed and collision rules even
+// when the camera is disabled; only the live flight can score or reveal fog.
 export function launch(g, power, enable = true, random = Math.random) {
   if (g.shotSeed === undefined) g = { ...g, shotSeed: Math.random() }
   const f = new Flight(g, power)
@@ -426,16 +433,25 @@ export function launch(g, power, enable = true, random = Math.random) {
   const speed = Math.hypot(v.x, v.z)
   const { time, range } = descendingArc({ flat: speed, up: v.y }, -origin.y)
   f.track = { time, range, speed }
+  const guaranteed = g.domain?.guaranteed === true
+  if (!enable && !guaranteed) return f
+  let probe = predict(new Flight(g, power))
+  if (guaranteed && !onTarget(probe)) {
+    guideShot(f, g.domain.target)
+    if (enable) {
+      probe = new Flight(g, power)
+      guideShot(probe, g.domain.target)
+      predict(probe)
+    }
+  }
   if (!enable) return f
-  const probe = new Flight(g, power)
-  let r
-  for (let i = 0; i < (probe.timeout + 1) / 0.05 && !r; i++) r = probe.tick(0.05)
+  const r = probe.result
   if (r && !g.recon) {
     const { x, y, z } = r.hit
     f.track = {
       time: probe.impactTime,
       range: Math.hypot(x - origin.x, z - origin.z),
-      speed,
+      speed: f.track.speed,
       hit: { x, y, z },
       pellet: r.pellet,
     }

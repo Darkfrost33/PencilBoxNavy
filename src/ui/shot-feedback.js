@@ -35,6 +35,7 @@ export function shotFeedback(app, labels, { skillPop, announce, refresh }) {
 
   function impact(result, before) {
     const { g, closeups } = app
+    const flash = app.session.flight.blackFlash && !app.reduce
     hint = landingHint(g, result) ?? hint
     scoreSide = board.screen(g.recon ? result.hit : g.boats[result.victim]).x > innerWidth / 2 ? -1 : 1
     const victim = target(g)
@@ -42,7 +43,7 @@ export function shotFeedback(app, labels, { skillPop, announce, refresh }) {
       healthTween = { index: victim.side, before }
       const label = labels[victim.side]
       if (result.damage >= 26 || result.fall) label.classList.add('damaged')
-      if (closeups && (result.damage >= HEAVY || result.fall))
+      if (!flash && closeups && (result.damage >= HEAVY || result.fall))
         ids.hitLight.animate([{ opacity: 0.62 }, { opacity: 0 }], { duration: 340, easing: 'ease-out' })
       if (result.damage > 12 || result.fall)
         audio.play(result.fall ? 'critical' : result.damage >= HEAVY ? 'heavy' : 'ping')
@@ -125,9 +126,9 @@ export function shotFeedback(app, labels, { skillPop, announce, refresh }) {
         '</small><span>' + t('pop.ko') + '</span></div><b>−' +
         result.damage +
         '</b></div>'
-      ids.koLines.hidden = !closeups
+      ids.koLines.hidden = !closeups || !!flash
     }
-    burst.hidden = !impactVisible(g, result)
+    burst.hidden = !!flash || !impactVisible(g, result)
     summary = result.fall
       ? t('pop.decisive', { result: result.text })
       : t('pop.zero', { result: result.text, boat: victim.name })
@@ -185,6 +186,7 @@ export function shotFeedback(app, labels, { skillPop, announce, refresh }) {
   function score(flight, t) {
     const { g } = app
     const { result } = flight
+    if (flight.blackFlash && t >= 0.32 && burst.hidden && impactVisible(g, result)) burst.hidden = false
     if (flight.sinking && t >= 0.76 && !cues.submerged) {
       cues.submerged = true
       audio.play('bubbles')

@@ -11,7 +11,7 @@ export function ready(g) {
   return g.turn !== 0 || g.ground?.exit == null || g.round > 1 || !!g.ground.departed
 }
 
-// This is the CPU's intended opponent, never a lock on the projectile.
+// The CPU aims at this rival even when their domain counters guidance.
 function pickRival(g) {
   const b = active(g)
   const rank = (t) =>
@@ -114,6 +114,7 @@ export function commitPosition(g) {
 }
 
 export function finishShot(g) {
+  g.domain = null
   if (ended(g)) {
     g.phase = 'over'
     return
@@ -124,6 +125,8 @@ export function finishShot(g) {
     g.gun = next
     pickRival(g)
   } else {
+    // Both barrels belong to one turn. Expire only on the final handoff.
+    if (active(g).domainUntil <= g.round) active(g).domainUntil = 0
     active(g).detained = false
     active(g).stuck = false
     active(g).punished = false

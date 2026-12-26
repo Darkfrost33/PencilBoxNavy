@@ -1,6 +1,7 @@
 import { active, isCPU } from '../core/state.js'
 import { accept, restore } from '../core/actions.js'
 import { applyBounce, applyImpact } from '../core/combat.js'
+import { chargeDomain, domainShot } from '../core/domain.js'
 import { commitPosition, finishShot, ready } from '../core/turns.js'
 import { advance } from '../effects.js'
 import { period } from '../guard.js'
@@ -94,6 +95,7 @@ export class BattleSession {
     const b = active(g), before = b.shield
     b.lastPower = this.power = power
     const pickup = commitPosition(g)
+    g.domain = domainShot(g, power)
     this.history.length = 0
     this.stats[g.turn].shots++
     this.snapTime = 0
@@ -141,12 +143,20 @@ export class BattleSession {
       this.scored = true
       const victim = g.boats[result.victim], before = victim.hp
       applyImpact(g, result)
+      const participants = chargeDomain(g, result)
+      if (participants) f.expansion = { participants, time: f.elapsed }
       if (victim.hp <= 0) {
+        const sunk = [result, ...(result.others || [])].filter(hit => !g.boats[hit.victim].hp)
         f.sinking = true
-        f.sunk = [result, ...(result.others || [])].filter(r => !g.boats[r.victim].hp).map(r => r.victim)
+        f.sunk = sunk.map(hit => hit.victim)
         f.sinkAge = 0
+        const critical = sunk.find(hit => hit.part === 'ruler' || hit.launcher)
+        if (critical) f.blackFlash = { hit: critical.hit, time: f.elapsed }
       }
-      if (result.fall && this.closeups) f.stop = 0.17
+      // A confirmed drop happens after the ruler physics, well past the first impact.
+      // Reuse the normal impact freeze whenever one has already started.
+      if (result.fall && this.closeups && !this.reduced) f.stop = 0.17
+      else if (f.blackFlash && !this.reduced && f.fxAge === undefined) f.stop = 0.09
       if (result.opening?.damage || result.damage || result.lost || result.others?.some(r => r.damage))
         this.stats[g.turn].hits++
       events.impact?.(result, before)

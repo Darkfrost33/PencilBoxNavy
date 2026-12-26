@@ -21,7 +21,7 @@ function simulationTime(t) {
   return Math.min(afterStop, slow) * rate + Math.max(0, afterStop - slow)
 }
 export function advance(f, dt, reduced, observe) {
-  if (f.stop > 0 && !reduced) {
+  if (f.stop > 0 && (!reduced || f.blackFlash)) {
     f.stop -= dt
     return f.result
   }

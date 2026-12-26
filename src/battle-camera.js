@@ -46,7 +46,7 @@ export class BattleCamera {
   constructor() {
     this.current = this.shot = this.transfer = null
   }
-  update(g, base, flight, aspect, dt, { reduced, followShots, locked, switching }) {
+  update(g, base, flight, aspect, dt, { reduced, followShots, locked, switching, overview, expansion }) {
     if (locked && this.current) return this.current
     if (flight) {
       if (this.shot !== flight) {
@@ -58,6 +58,9 @@ export class BattleCamera {
       const hit = flight.result
       if (!reduced && followShots && trackable) {
         this.current = shotFrame(flight, this.launch, aspect)
+        // The clash happens between boats, often outside the impact close-up.
+        // Stay wide after it fades to avoid a second pan on turn handoff.
+        if (expansion > 0) this.current = mix(this.current, overview, smooth(Math.min(1, expansion / .36)))
       } else if (hit && impactVisible(g, hit)) {
         // With motion reduced use a static cut at impact. For an incoming
         // blind shot wait until the splash itself is visible.
