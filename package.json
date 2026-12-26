@@ -1,7 +1,7 @@
 {
   "name": "pencil-box-navy",
   "version": "8.2.3",
-  "description": "Catch This, Deskmate! · A single-player pencil case battle for Bilibili Toy",
+  "description": "Stationery Showdown · A single-player pencil case battle for Bilibili Toy",
   "scripts": {
     "test": "node --test tests/*.test.js",
     "test:browser": "npm run package:toy && npm run build:dev && node --test --test-concurrency=1 tests/*.browser.mjs",

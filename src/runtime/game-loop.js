@@ -2,9 +2,9 @@
 // one. Fast-forward stops immediately when the next seat is human-controlled.
 export function startLoop(app) {
   const { ids, view, board, reduce } = app
-  let age = 0, lastDraw = 0
+  let age = 0, lastDraw = 0, frame
   function loop() {
-    requestAnimationFrame(loop)
+    frame = requestAnimationFrame(loop)
     const { session, g } = app
     const ms = performance.now(), stamp = ms / 1000
     const dt = Math.min(ms - app.previousMs, 108) / 1000
@@ -37,5 +37,7 @@ export function startLoop(app) {
     view.draw(renderTime, age)
     app.dirty = false
   }
-  requestAnimationFrame(loop)
+  app.previousMs = performance.now()
+  frame = requestAnimationFrame(loop)
+  return () => cancelAnimationFrame(frame)
 }

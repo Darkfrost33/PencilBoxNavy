@@ -194,7 +194,7 @@ export class Board {
     const high = this.high ** 2 * (3 - 2 * this.high), portrait = w / h < 1.18
     const pitch = .808
     const elev = pitch + high * (1.498 - pitch)
-    const yaw = (this.yaw = portrait && !this.home ? -1.115 : (map.cameraYaw ?? 0)),
+    const yaw = (this.yaw = portrait ? -1.115 : (map.cameraYaw ?? 0)),
       dist = 40
     const mid = g.boats.map(silhouette)
     const chartView = homeChart(g)
@@ -260,18 +260,10 @@ export class Board {
     }
     if (g.ground?.exit !== undefined) visibleH *= 1.19
     if (!portrait && h <= 560) visibleH *= 1.065
-    if (this.home) {
-      focus.set(0, 0.56, 0)
-      visibleH = Math.max(11.6, (18 * h) / w)
-      if (w / h < 1.12) {
-        focus.set(3.7, 0.4, 4)
-        visibleH = Math.max(16, (12 * h) / w)
-      }
-    }
     // The table fit is the optional overview. Aiming and flight use the
     // same camera projection as picking, labels and drag previews.
     const whole = { x: focus.x, y: focus.y, z: focus.z, height: visibleH }
-    const base = this.home ? whole : playerFrame(g, whole, w / h)
+    const base = playerFrame(g, whole, w / h)
     const view = this.framing.update(g, base, flight, w / h, dt, {
       locked: this.locked, reduced: this.reduced, followShots: this.followShots, switching,
     })
@@ -333,7 +325,7 @@ export class Board {
       m.g.position.z = 0.11 * recoil + (dmg ? 0.22 : 0) * impact
       m.g.rotation.x = 0.028 * recoil + (dmg ? 0.065 : 0) * impact
       m.activeRing.visible =
-        !this.ghost && !this.voyage && !this.home && current && g.phase !== 'flight' && g.phase !== 'over'
+        !this.ghost && !this.voyage && current && g.phase !== 'flight' && g.phase !== 'over'
       const gun = current ? g.gun : 0
       m.arrows.position.x = b.guns[gun] - m.activeRing.position.x
       const armTip = lever(b, gun)

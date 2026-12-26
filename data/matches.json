@@ -1,9 +1,0 @@
-{
-  "home": {
-    "map": "playground",
-    "seats": [
-      { "pilot": "captain", "hull": "star", "ammo": "cube", "pose": { "x": 1.85, "z": 3.12, "angle": 0.39 } },
-      { "pilot": "lin", "hull": "star", "ammo": "cube", "pose": { "x": 5.18, "z": -2.13, "angle": 3.36, "skin": -1 } }
-    ]
-  }
-}

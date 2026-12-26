@@ -53,7 +53,7 @@ export function renderGear(g, board, ids) {
   ids.arc.ariaValueText = t('hud.angleHint', { shim: msg, angle: deg })
   ids.rig.dataset.position = shim > 0 ? 'high' : shim < 0 ? 'low' : 'mid'
   ids.rig.title = ids.arc.ariaValueText
-  if (!board.home && ids.ammo.dataset.type !== String(idx)) {
+  if (ids.ammo.dataset.type !== String(idx)) {
     ids.ammo.dataset.type = idx
     ids.ammo.title = t('hud.lockedAmmo', { ammo: AMMO[idx].name + ' · ' + AMMO[idx].desc })
     ids.ammo.ariaLabel = t('hud.lockedAmmo', { ammo: AMMO[idx].name })

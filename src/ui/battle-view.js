@@ -54,9 +54,8 @@ export function createBattleView(app) {
     app.dirty = true
   }
 
-  function reset(g, home) {
+  function reset(g) {
     feedback.reset()
-    board.home = home
     setOverview(false)
     board.high = 0
     board.reset(g)
@@ -282,7 +281,7 @@ function drawGuide(g, board, guide) {
 
 function drawSupply(g, board, ids) {
   const drop = ids.supply
-  drop.hidden = !isHomeTeam(g) || !g.supply || !!board.home || !!g.followUp || !['aim', 'charge'].includes(g.phase)
+  drop.hidden = !isHomeTeam(g) || !g.supply || !!g.followUp || !['aim', 'charge'].includes(g.phase)
   if (!drop.hidden) {
     const p = board.screen(g.supply)
     const collecting = board.pickup

@@ -55,7 +55,6 @@ export function checkContent() {
       checkSpawn(startMatch({ kind: 'campaign', stage: stage.id }, run), stage.id)
     }
   }
-  startMatch({ kind: 'home' })
   for (const shot of checkIds(practice.shots, 'practice shot')) {
     checkSpawn(startMatch({ kind: 'shot', shot }), shot.id)
   }

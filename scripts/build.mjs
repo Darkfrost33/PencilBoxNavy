@@ -37,11 +37,24 @@ const reactions = await sharp('assets/reactions.png').webp({ quality: 94 }).toBu
 const css = styles.outputFiles[0].text
   .replace('__CLASS__', 'data:image/webp;base64,' + faces.toString('base64'))
   .replace('__REACTIONS__', 'data:image/webp;base64,' + reactions.toString('base64'))
-const ending = await sharp('assets/ending.png').webp({ quality: 90 }).toBuffer()
+// Keep art direction in the HTML picture element while packaging one offline file.
+async function inlineArt(file, quality, width) {
+  let img = sharp('assets/' + file + '.png')
+  if (width) img = img.resize({ width, withoutEnlargement: true })
+  const data = await img.webp({ quality }).toBuffer()
+  return 'data:image/webp;base64,' + data.toString('base64')
+}
+const [ending, duel, tall, wordmark] = await Promise.all([
+  inlineArt('ending', 90), inlineArt('duel', 88), inlineArt('duel-tall', 87), inlineArt('wordmark', 93, 1152),
+])
 const portraits = await pilotCss()
 let html = edition.template(await readFile('src/index.html', 'utf8'))
   .replace('/*CSS*/', () => css + '\n' + portraits)
-  .replace('__ENDING__', () => 'data:image/webp;base64,' + ending.toString('base64'))
+  .replace('{{app.title}}', messages['app.title'].zh)
+  .replace('__ENDING__', ending)
+  .replace('__DUEL__', duel)
+  .replace('__DUEL_TALL__', tall)
+  .replace('__WORDMARK__', wordmark)
   .replace('/*JS*/', () => result.outputFiles[0].text.replaceAll('</script', '<\\/script'))
 for (const file of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) {
   const notice = await readFile(file, 'utf8')

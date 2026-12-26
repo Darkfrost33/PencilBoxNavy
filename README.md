@@ -1,10 +1,10 @@
-# 同桌，吃我一橡皮！
+# 文具回战
 
 笔盒当战舰，直尺当大炮。拖动笔盒出港，调整尺子和支点，按住蓄力，松手把橡皮弹过去。挑战十位同学和两位老师，打赢教导主任后解锁通关纪念画。
 
 本仓库的 `bilibili-toy` 分支只提供「单人闯关」。[逐关对照](docs/bilibili-toy.md)列出了关卡、装备、胜负规则以及与 GitHub 各版的区别。[MIT 许可证](LICENSE)和[第三方声明](THIRD_PARTY_NOTICES.md)随网页一起分发。
 
-![同桌，吃我一橡皮！主菜单](docs/toy-menu.jpg)
+![文具回战主菜单](docs/toy-menu.jpg)
 
 ## 本地试玩与投稿
 
@@ -13,8 +13,8 @@
 | 用途 | 命令 | 产物 |
 | --- | --- | --- |
 | B 站 Toy 投稿 | `npm run package:toy` | `build/bilibili-toy.zip`，根目录仅有 `index.html`。可直接打开同内容的 `build/toy/index.html` 试玩 |
-| 正式版 | `npm run build` | `build/web/同桌，吃我一橡皮！.html` |
-| 调试版 | `npm run build:dev` | `build/debug/同桌，吃我一橡皮！.html`，增加开发者控制台 |
+| 正式版 | `npm run build` | `build/web/文具回战.html` |
+| 调试版 | `npm run build:dev` | `build/debug/文具回战.html`，增加开发者控制台 |
 
 `npm start` 在 http://127.0.0.1:5173/ 启动调试版。打包只生成本地文件，发布需在 [Toy 平台](https://www.bilibili.com/toy/intro)提交 ZIP，格式见[开发者常见问题](https://www.bilibili.com/opus/1241171666570051585)。
 
@@ -64,7 +64,7 @@
 
 ## 开发者控制台
 
-运行 `npm run build:dev`，打开 `build/debug/同桌，吃我一橡皮！.html`，在主菜单点「开发者控制台」即可跳关。直接点任意关卡，以这一关开始前的属性点和特性进入测试。暂停菜单的「测试本关胜利」可以模拟结算，也能从暂停菜单返回控制台。每次选关会新建临时进度，保留调试版常规闯关中的笔盒和橡皮选择。测试时的加点、换装、通关不会写回存档。
+运行 `npm run build:dev`，打开 `build/debug/文具回战.html`，在主菜单点「开发者控制台」即可跳关。直接点任意关卡，以这一关开始前的属性点和特性进入测试。暂停菜单的「测试本关胜利」可以模拟结算，也能从暂停菜单返回控制台。每次选关会新建临时进度，保留调试版常规闯关中的笔盒和橡皮选择。测试时的加点、换装、通关不会写回存档。
 
 「试射 · 击飞」「试射 · 内落」会用预设的方向和力度实际发射，演示两种击沉。「试射 · 断炮」会打掉双子号的左炮，随后可直接用右炮操作。试射铅笔和橡皮可以看文具二次撞击。点击「预览通关画」直接查看结局。
 
@@ -202,7 +202,7 @@
 | [data/formations.json](data/formations.json)、[data/palettes.json](data/palettes.json) | 队伍、出生位置、场地缩放和配色 |
 | [src/recon.js](src/recon.js)、[src/recon-field.js](src/recon-field.js)、[src/sea-mist.js](src/sea-mist.js) | 可选侦察规则与迷雾绘制，当前 12 关均未启用 |
 | [src/battle-camera.js](src/battle-camera.js)、[src/shot-camera.js](src/shot-camera.js) | 船边近景、全局俯视、弹道跟拍、落点和换手过渡 |
-| [data/matches.json](data/matches.json)、[data/practice.json](data/practice.json)、[src/matches.js](src/matches.js) | 默认对局、调试预设和创建对局 |
+| [data/practice.json](data/practice.json)、[src/matches.js](src/matches.js) | 调试试射预设和对局创建 |
 | [src/game.js](src/game.js)、[src/core/](src/core/)、[src/fleet.js](src/fleet.js) | 规则入口、开局、几何、行动力、弹道估算、伤害和回合 |
 | [src/runtime/battle-session.js](src/runtime/battle-session.js)、[src/runtime/computer.js](src/runtime/computer.js)、[src/runtime/movement.js](src/runtime/movement.js) | 单局生命周期、电脑行动与移动采样 |
 | [src/roster.js](src/roster.js)、[src/menus.js](src/menus.js) | 角色与装备解析、配装和开场 |

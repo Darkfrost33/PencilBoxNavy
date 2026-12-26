@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1c3452">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2213%22%20fill%3D%22%23173651%22%2F%3E%3Cpath%20fill%3D%22%23fff1b3%22%20d%3D%22M8%2030l21%208%202-30%2020%2024-17%205%2023-8-11%2020H18z%22%2F%3E%3Cpath%20d%3D%22M14%2053q7-5%2013%200t13%200%2012%200%22%20fill%3D%22none%22%20stroke%3D%22%236dd6ed%22%20stroke-width%3D%224%22%2F%3E%3Cpath%20fill%3D%22%23ff5142%22%20d%3D%22M31%206v11l17-6z%22%2F%3E%3C%2Fsvg%3E">
-<title>Catch This, Deskmate!</title>
+<title>{{app.title}}</title>
 <style>/*CSS*/</style>
 </head>
 <body>
-<main id="game">
+<main id="game" hidden>
   <canvas id="sea" aria-label="{{hud.controls}}"></canvas>
   <header>
     <div class="logo">
@@ -91,6 +91,10 @@
   </div>
 </main>
 <section id="home" hidden aria-label="{{home.menu}}">
+  <picture class="coverArt">
+    <source media="(max-aspect-ratio: 4/5)" srcset="__DUEL_TALL__">
+    <img src="__DUEL__" alt="">
+  </picture>
   <button data-requires="development" id="developer">⚙　{{home.developer}}</button>
   <div class="homeTools">
     <button id="language" class="paper" title="{{app.switch}}"></button>
@@ -99,28 +103,10 @@
   <div class="homeContent">
     <div class="mast">
       <h1 id="homeLogo" aria-label="{{app.name}}">
-        <span class="callout">
-          <span data-t="{{home.call}}">{{home.call}}</span>
-          <svg class="eraser" viewBox="0 0 206 110" aria-hidden="true">
-            <g stroke="#12223a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
-              <path fill="#ffb423" d="m90 82-56 8 27-13-54-3 72-12-40-10 53-4-28-23 50 18z"/>
-              <path stroke="none" fill="#fffbe3" d="m102 75-39 5 20-9-36 1 48-11-19-5 30-2z"/>
-              <g transform="rotate(-17 129 57)">
-                <path fill="#fff9d9" d="m86 29 78-4 21 16v43l-76 4-23-18Z"/>
-                <path fill="#e1a776" d="m86 29 23 17v42L86 70Z"/>
-                <path fill="#fff" d="m86 29 78-4 21 16-76 5Z"/>
-                <path fill="#2565b3" d="m96 28 48-2 22 16v43l-48 3V45z"/>
-                <path fill="#ec4932" d="m126 27 18-1 22 16v43l-17 1V43z"/>
-                <path fill="none" d="m118 45 48-3"/>
-                <path stroke="none" fill="#ffeb74" d="m134 51 3 8 9 1-7 6 2 10-8-5-7 5 1-9-6-6 9-2z"/>
-              </g>
-              <path fill="#fff4c2" d="m184 6 3 12 12 4-12 4-3 12-4-12-11-4 11-4Z"/>
-            </g>
-          </svg>
-        </span>
-        <span class="punchline" data-t="{{home.catch}}">{{home.catch}}</span>
+        <img src="__WORDMARK__" alt="">
+        <span>{{app.name}}</span>
       </h1>
-      <div class="ribbon"><i data-icon="anchor"></i>{{home.tagline}}</div>
+      <div class="ribbon">{{home.tagline}}</div>
     </div>
     <div class="startList">
       <button id="arcade" class="primary"><i data-icon="play"></i>{{home.arcade}}</button>

@@ -7,7 +7,7 @@ import messages from '../scripts/localization.mjs'
 import { campaignKey, previewSeason, ROUTE } from '../src/season.js'
 
 const url = (folder, lang) => pathToFileURL('build/' + folder + '/' + messages['app.name'].zh + '.html').href + '#lang=' + lang
-const menuSizes = [[1366, 768], [320, 480], [568, 320], [390, 844], [667, 375]]
+const menuSizes = [[1366, 768], [320, 480], [568, 320], [390, 844], [667, 375], [768, 960], [960, 960]]
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 try {
   for (const lang of ['zh', 'en']) {
@@ -21,9 +21,35 @@ try {
         await Promise.all(panel.getAnimations().map((animation) => animation.finished))
         const issues = []
         if (panel.scrollWidth > panel.clientWidth + 1) issues.push('horizontal scroll')
+        if (panel.id === 'home') {
+          // Let <picture> switch sources after a rotation before decoding the current frame.
+          await new Promise(requestAnimationFrame)
+          const art = panel.querySelector('.coverArt img')
+          const logo = panel.querySelector('#homeLogo img')
+          await Promise.all([art.decode(), logo.decode()])
+          const portrait = innerWidth / innerHeight <= .8
+          if (portrait ? art.naturalHeight <= art.naturalWidth : art.naturalWidth <= art.naturalHeight)
+            issues.push('wrong cover orientation')
+          if (!logo.naturalWidth || !logo.naturalHeight) issues.push('missing wordmark')
+          const english = document.documentElement.lang === 'en'
+          if (!!logo.offsetWidth === english || !!panel.querySelector('#homeLogo span').offsetWidth !== english)
+            issues.push('wrong title language')
+          // Square screens fade out below the desk. All editions must fill the top and sides.
+          const edge = art.getBoundingClientRect()
+          if (getComputedStyle(art).objectFit !== 'cover' || Math.abs(edge.left) > 1 ||
+            Math.abs(edge.right - innerWidth) > 1 || Math.abs(edge.top) > 1 ||
+            edge.bottom < innerHeight * .5 || ((portrait || innerWidth / innerHeight > 1.4) && edge.bottom < innerHeight - 1))
+            issues.push('cover leaves a gap')
+          for (const layer of [art, art.parentElement]) {
+            const css = getComputedStyle(layer)
+            if (css.rotate !== 'none' || css.transform !== 'none') issues.push('tilted cover')
+          }
+        }
         for (const selector of actions) {
           const button = panel.querySelector(selector)
           const rect = button.getBoundingClientRect()
+          if (panel.id === 'home' && (button.scrollWidth > button.clientWidth + 1 ||
+              button.scrollHeight > button.clientHeight + 1)) issues.push(selector + ' text overflow')
           for (const fraction of [.2, .5, .8]) {
             const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height * fraction)
             if (!button.contains(hit)) issues.push(selector + ' covered at ' + fraction)

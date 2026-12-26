@@ -124,7 +124,7 @@ export function bindInput(app) {
     if (e.detail && e.target.closest('button') === document.activeElement) document.activeElement.blur()
   }, true)
   window.addEventListener('keydown', (e) => {
-    if (!app.g || e.isComposing || e.defaultPrevented) return
+    if (e.isComposing || e.defaultPrevented) return
     if (e.key === 'Escape') {
       // Let native dialogs handle their own cancel without also leaving the menu behind them.
       if (e.repeat) return e.preventDefault()

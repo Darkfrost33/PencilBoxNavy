@@ -44,7 +44,7 @@ test('the twelve school challenges always have a single player, including multi-
       assert.equal(isCPU(game), b.side !== 0)
     }
   }
-  for (const kind of ['lineup', 'online', 'local', 'practice', 'worldCup'])
+  for (const kind of ['home', 'lineup', 'online', 'local', 'practice', 'worldCup'])
     assert.throws(() => startMatch({ kind }), /Unknown match type/)
   assert.throws(() => startMatch({ kind: 'campaign', stage: 'sumi' }, previewSeason(12)), /Unknown/)
 })

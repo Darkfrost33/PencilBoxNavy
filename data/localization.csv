@@ -1,6 +1,6 @@
 key,zh,en
-app.name,同桌，吃我一橡皮！,"Catch This, Deskmate!"
-app.title,同桌，吃我一橡皮！,"Catch This, Deskmate!"
+app.name,文具回战,Stationery Showdown
+app.title,文具回战,Stationery Showdown
 app.subtitle,课间挑战赛,RECESS CUP
 app.language,简体中文,English
 app.switch,切换语言,Switch language
@@ -11,9 +11,7 @@ audio.music,课间小调,Recess tune
 home.menu,开始菜单,Main menu
 home.ribbon,课间十分钟,Ten Minutes of Recess
 home.arcade,单人闯关,Campaign
-home.call,同桌，,"Catch This,"
-home.catch,吃我一橡皮！,Deskmate!
-home.tagline,笔盒当战舰，直尺当大炮,"Pencil Case Battleships"
+home.tagline,领域展开 · 课间十分钟,Domain Expansion · Recess
 home.rules,游戏规则,How to play
 home.developer,开发者控制台,Developer console
 home.mute,关闭声音,Mute

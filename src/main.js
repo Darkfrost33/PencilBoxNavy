@@ -21,6 +21,7 @@ ids.sound.innerHTML = icon('sound')
 // Browser composition root. Menus and input survive restarts, a session never does.
 function boot(board) {
   const campaign = readSeason()
+  let stopLoop
   const app = {
     ids, board, campaign, run: campaign, traits: traitBook(ids.traits),
     reduce: board.reduced, closeups: board.followShots,
@@ -34,23 +35,29 @@ function boot(board) {
     app.session.setCloseups(enabled)
   }
 
-  function reset(request = app.request) {
-    const home = request.kind === 'home'
+  function leaveMatch() {
+    stopLoop?.()
+    stopLoop = null
     app.traits.close()
     app.input.reset()
+    app.nav.closeOverlay()
+    app.session = app.request = app.result = null
+    ids.game.inert = true
+  }
+
+  function reset(request = app.request) {
+    leaveMatch()
     const g = startMatch(request, app.run)
     app.request = request
     app.session = new BattleSession(g, {
       reduced: app.reduce, closeups: app.closeups, events: { ...app.view.events, handoff },
     })
-    if (home) app.cpuRate = 1
-    app.view.reset(g, home)
-    app.nav.resume()
+    ids.game.hidden = false
+    ids.home.hidden = true
+    app.view.reset(g)
     app.view.refresh()
-    document.body.classList.toggle('titleScreen', home)
-    ids.home.hidden = !home
-    app.menu = home ? 'home' : 'intro'
-    ids.game.inert = true
+    app.menu = 'intro'
+    stopLoop = startLoop(app)
     if (request.kind === 'campaign') {
       ids.intro.innerHTML = opening(g)
       ids.intro.hidden = false
@@ -61,9 +68,13 @@ function boot(board) {
   }
 
   function goHome() {
+    leaveMatch()
     app.testing = false
     app.run = campaign
-    reset({ kind: 'home' })
+    app.cpuRate = 1
+    app.menu = 'home'
+    ids.game.hidden = true
+    ids.home.hidden = false
   }
 
   function handoff(flight) {
@@ -87,7 +98,6 @@ function boot(board) {
   app.input = bindInput(app)
   app.nav = bindNavigation(app)
   goHome()
-  startLoop(app)
 }
 
 try {

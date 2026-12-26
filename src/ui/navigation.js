@@ -1,7 +1,6 @@
 import { seatNames as sides, active } from '../game.js'
 import { seatLabel } from '../formations.js'
 import { t } from '../i18n.js'
-import { portrait, HERO } from '../roster.js'
 import { icon } from '../icons.js'
 import { mapFor } from '../grounds.js'
 import { ROUTE, stageNumber, rookie } from '../season.js'
@@ -34,26 +33,29 @@ export function bindNavigation(app) {
         g.map ? mapFor(g).name + ' · ' + mapFor(g).hint : t('play.tip'),
         2.75,
       )
+    closeOverlay()
+    ids.game.inert = false
+    app.previousMs = performance.now()
+    app.dirty = true
+  }
+
+  function closeOverlay() {
     app.menu = ''
     dialogBack = ''
     ids.intro.hidden = true
     ids.home.inert = false
-    ids.game.inert = false
     overlay.hidden = true
     panel.innerHTML = ''
-    app.previousMs = performance.now()
-    app.dirty = true
     document.activeElement?.blur()
   }
 
   const showEnding = () => show('ending', 'club')
   function back() {
     const { menu, testing } = app
-    const stage = app.g.stage ?? null
     const previous = panel.querySelector('#previousStep, .clubBack')
     if (previous) return previous.click()
     if (menu === 'over') {
-      if (stage !== null) return show('club', testing ? 'developer' : 'home')
+      if (app.g.stage != null) return show('club', testing ? 'developer' : 'home')
       if (!import.meta.release && testing) return openConsole()
       return goHome()
     }
@@ -71,7 +73,6 @@ export function bindNavigation(app) {
 
   function show(kind, origin = '') {
     const { g, run, testing, session } = app
-    const stage = g.stage ?? null
     traits.close()
     app.input.cancel()
     app.menu = kind
@@ -112,11 +113,9 @@ export function bindNavigation(app) {
       panel.scrollTop = 0
       return
     }
-    const titles = {
-      help: t('book.title'),
-      pause: t('menu.pause'), over: t('menu.winner', { side: sides[active(g).teamSlot] }),
-    }
-    panel.innerHTML = '<h2 id="panelTitle">' + titles[kind] + '</h2>'
+    const title = kind === 'over' ? t('menu.winner', { side: sides[active(g).teamSlot] })
+      : kind === 'pause' ? t('menu.pause') : t('book.title')
+    panel.innerHTML = '<h2 id="panelTitle">' + title + '</h2>'
     function action(label, fn, primary = false) {
       const btn = document.createElement('button')
       btn.className = primary ? 'primary' : 'action paper'
@@ -131,6 +130,7 @@ export function bindNavigation(app) {
       notebook(panel, back)
     }
     if (kind === 'pause') {
+      const stage = g.stage ?? null
       panel.insertAdjacentHTML(
         'beforeend',
         '<p class="summary">' + [
@@ -185,7 +185,6 @@ export function bindNavigation(app) {
     show('developer', 'home')
   }
   if (!import.meta.release) ids.developer.onclick = openConsole
-  ids.homeLogo.querySelector('.callout').insertAdjacentHTML('afterbegin', portrait(HERO))
   ids.intro.onclick = resume
   ids.arcade.onclick = () => show('club', 'home')
   ids.rules.onclick = () => show('help', 'home')
@@ -201,5 +200,5 @@ export function bindNavigation(app) {
   overlay.onclick = (e) => {
     if (e.target === overlay && app.menu !== 'over') back()
   }
-  return { show, back, resume, openConsole }
+  return { show, back, resume, closeOverlay, openConsole }
 }
