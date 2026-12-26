@@ -111,6 +111,23 @@ test('a bunny hop and a struck pencil change course without a cut or early landi
   }
 })
 
+test('the camera frames both ends of a late reversal and returns to the actual impact', () => {
+  const g = createMatch([0, 1], false, [HERO, HERO])
+  g.shotSeed = .39
+  g.domain = { target: 1, guaranteed: true }
+  active(g).angle += bearing(active(g), target(g), 0)
+  const f = launch(g, .91, true, middle)
+  const { start, origin, end } = f.guidance
+  f.tick(start + .01)
+  const bend = frame(f)
+  assert.ok(Math.abs(bend.x - (origin.x + end.x) / 2) < .01)
+  f.tick(.2)
+  assert.ok(distance(bend, frame(f)) < .01)
+  assert.ok(distance(bend, f.ball.position) > 1)
+  const hit = f.tick(3)
+  assert.ok(distance(frame(f), hit.hit) < 1e-8)
+})
+
 test('the mist uses only the launch arc and live shell until a real impact', () => {
   const g = startRecon(createMatch(), 0, { sight: 2, shellSight: 1, flareShots: 2 })
   g.shotSeed = .5

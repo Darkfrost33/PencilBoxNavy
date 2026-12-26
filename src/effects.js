@@ -17,10 +17,21 @@ export const WAVE_CREST = .115
 export const IMPACT_DELAY = .06
 export const IMPACT_RELEASE = IMPACT_DELAY + .10
 
+// The ruler's colour burst starts on the first frame out of hit stop.
+// Run it on the flash clock so slow motion cannot obscure the flying ruler.
+export function impactBurst(f) {
+  if (!f?.result) return null
+  const strength = f.result.damage || 0
+  if (!f.blackFlash) return { age: f.elapsed - f.impactTime, strength }
+  const age = f.blackFlash.age - IMPACT_RELEASE
+  if (!f.flashOnRelease || age < 0) return null
+  return { age: age * 1.65, strength: Math.min(30, strength) }
+}
+
 // Recoil follows the impact clock through hit stop. The dive follows the
 // water clock so the models always trade places beneath the crest, even
 // when the shot is in slow motion. Neither pose moves the collision bodies.
-export function flashRecoil(b, flash, sinkAge) {
+export function flashRecoil(b, flash, sinkAge = 0) {
   if (!flash || flash.victim !== b.side) return null
   const phase = sinkAge / SINK_DURATION - WAVE_CREST
   if (phase >= .10) return null
@@ -44,10 +55,11 @@ const freeze = 0.1,
   slow = 0.41,
   rate = 0.26
 
-export function holdFlash(f) {
+export function startFlash(f, { victim, hit, pellet = 0 }, reduced) {
+  f.blackFlash = { victim, hit, age: 0, incoming: f.balls[pellet].incoming }
+  if (reduced) return
   f.stop = IMPACT_RELEASE
-  // Replace the close-up's default freeze without replaying slow motion
-  // when a ruler drop was confirmed much later than the collision.
+  // Replace the close-up's default freeze, keeping the slow-motion release.
   if (f.fxAge !== undefined) f.fxAge = Math.max(f.fxAge, freeze)
 }
 
@@ -56,11 +68,11 @@ function simulationTime(t) {
   return Math.min(afterStop, slow) * rate + Math.max(0, afterStop - slow)
 }
 export function advance(f, dt, reduced, observe) {
-  if (f.stop > 0 && (!reduced || f.blackFlash)) {
+  if (f.stop > 0) {
     const held = Math.min(f.stop, dt)
     f.stop -= held
     dt -= held
-    if (!dt) return f.result
+    if (!dt) return f.outcome
   }
   let seconds = dt
   if (f.fxAge !== undefined) {
@@ -72,7 +84,7 @@ export function advance(f, dt, reduced, observe) {
     const progress = Math.min(1, (f.elapsed - plan.start) / plan.lead)
     seconds *= 1 - (plan.heavy ? 0.61 : 0.46) * Math.sin(progress * Math.PI * 0.5)
   }
-  const result = f.tick(seconds, !reduced, observe)
+  const result = f.tick(seconds, !reduced || f.flashOnRelease, observe)
   // A suspected slip that fails to dislodge the ruler is not a critical hit.
   if (!reduced && !f.played && (f.result?.damage >= HEAVY || result?.fall || (plan?.heavy && f.result))) {
     f.played = true

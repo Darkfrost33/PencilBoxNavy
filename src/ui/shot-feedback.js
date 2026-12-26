@@ -1,7 +1,8 @@
 import { active, target, clamp } from '../game.js'
-import { impactVisible } from '../recon.js'
+import { impactVisible, inView, isHomeTeam } from '../recon.js'
 import { landingHint } from '../training.js'
 import { HEAVY, IMPACT_RELEASE } from '../effects.js'
+import { domainCue, domainEndCue, DOMAIN_WAVE, DOMAIN_BREAK, DOMAIN_RELEASE } from '../domain-timing.js'
 import { t } from '../i18n.js'
 import { boatPortrait } from '../roster.js'
 import * as audio from '../sound.js'
@@ -146,6 +147,11 @@ export function shotFeedback(app, labels, { skillPop, announce, refresh }) {
 
   function flight(flight, hadContact, result) {
     const { g } = app
+    const turn = flight.guidance
+    if (turn && !cues.guidance && flight.elapsed >= turn.start) {
+      cues.guidance = true
+      if (isHomeTeam(g) || inView(g, turn.origin)) audio.play('domainTurn')
+    }
     if (flight.rabbit && !cues.bounce) {
       cues.bounce = true
       audio.play('ricochet')
@@ -186,17 +192,38 @@ export function shotFeedback(app, labels, { skillPop, announce, refresh }) {
   function score(flight, t) {
     const { g } = app
     const { result } = flight
+    const cue = domainCue(g, flight, app.reduce)
+    if (!cues.domainEnd && domainEndCue(g, flight, app.reduce)?.elapsed >= DOMAIN_RELEASE) {
+      cues.domainEnd = true
+      audio.play('domainEnd')
+    }
+    if (cue && cue.expansion >= 0) {
+      if (!cues.domain) {
+        cues.domain = true
+        audio.play(cue.clash ? 'domainClash' : 'domainOpen')
+      }
+      if (cue.clash && !cues.shattered && (app.reduce || cue.expansion >= DOMAIN_BREAK)) {
+        cues.shattered = true
+        audio.play('domainBreak')
+      }
+      // The impact label has had its beat. Clear the centre for the wave.
+      if (cue.expansion >= DOMAIN_WAVE && !flight.blackFlash) burst.hidden = true
+    }
     const age = flight.blackFlash?.age
-    if (age >= (app.reduce ? .14 : IMPACT_RELEASE + .06) && burst.hidden && impactVisible(g, result)) burst.hidden = false
+    // A finished domain cue must not reveal the old knockout banner again.
+    if (result.fall && cues.domain) burst.hidden = true
+    else if (age >= (app.reduce ? .14 : IMPACT_RELEASE + .06) && burst.hidden && impactVisible(g, result)) burst.hidden = false
     if (flight.sinking && t >= 0.76 && !cues.submerged) {
       cues.submerged = true
       audio.play('bubbles')
     }
-    tickHealth(age ?? t)
-    const large = result.damage > 12 || result.fall || result.lost
+    // The drop is only scored after the ruler has flown clear of the case.
+    tickHealth(flight.fallen ? t : age ?? t)
+    if (result.fall) return // The knockout strip is anchored to the screen.
+    const large = result.damage > 12 || result.lost
     const p = board.screen(large ? target(g) : result.hit)
     // On a tall phone the wave spans most of the width of the shot.
-    const below = flight.blackFlash && !result.fall && innerHeight > innerWidth * 1.35
+    const below = flight.blackFlash && innerHeight > innerWidth * 1.35
     const x = large && !below ? p.x + scoreSide * Math.min(innerWidth * 0.265, 320) : p.x
     const y = below ? innerHeight - 164 - t * 20 : p.y + (large ? 26 : -18) - t * 44
     burst.style.left = clamp(x, 90, innerWidth - 90) + 'px'

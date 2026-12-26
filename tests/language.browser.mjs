@@ -25,7 +25,7 @@ try {
     if (process.env.SCREENSHOTS) await page.screenshot({ path: 'build/' + screen + '.png' })
   }
   const checkRules = async (lang) => {
-    await click('#rules')
+    await click('#help')
     const spreads = new Set()
     for (;;) {
       const spread = await page.innerText('.spread')
@@ -35,20 +35,29 @@ try {
       if (await page.textContent('#nextLeaf') === messages['book.close'][lang]) break
       await click('#nextLeaf')
     }
+    const domainPages = ['domain.expand', 'book.domainTip', 'domain.clash', 'book.clashTip']
+    assert.ok([...spreads].some(spread => domainPages.every(key => spread.includes(messages[key][lang]))))
     assert.ok((await page.innerText('.spread')).includes(messages['book.winTip'][lang]))
     await click('#close')
   }
   await page.goto(url)
   await ready('zh-CN')
   assert.equal(await page.title(), messages['app.title'].zh)
+  await click('#arcade')
+  await click('#launchStage')
+  assert.equal(await page.textContent('#intro .ringing'), messages['intro.fight'].zh)
+  await click('#intro')
   await checkRules('zh')
+  await click('#pause')
+  await page.getByText(messages['menu.home'].zh, { exact: true }).click()
+  await ready('zh-CN')
   await click('#language')
   await ready('en')
   assert.equal(await page.title(), messages['app.title'].en)
   await page.reload()
   await ready('en')
   await check('home')
-  await checkRules('en')
+  assert.equal(await page.textContent('#arcade'), messages['home.arcade'].en)
   await page.evaluate(([key, save]) => localStorage.setItem(key, JSON.stringify(save)),
     [campaignKey('recess', false), previewSeason(7)])
   await page.reload()
@@ -62,6 +71,7 @@ try {
   await click('#launchStage')
   await page.waitForSelector('#intro', { state: 'hidden' })
   await check('match')
+  await checkRules('en')
   await click('.label.team0 .pilot')
   await check('traits')
   await click('.closeCard')
@@ -83,6 +93,7 @@ try {
   await click('[data-test-stage="9"]')
   await check('boss')
   await click('#launchStage')
+  assert.equal(await page.textContent('#intro .ringing'), messages['intro.fight'].en)
   await page.waitForSelector('#intro', { state: 'hidden' })
   await click('#pause')
   await page.getByText(messages['dev.win'].en, { exact: true }).click()

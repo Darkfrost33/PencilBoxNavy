@@ -10,11 +10,13 @@ import { renderHud, initPlate, statusPlate, positionLabels } from '../hud.js'
 import { icon } from '../icons.js'
 import { shieldGain, shotBonus } from '../roster.js'
 import { shotFeedback } from './shot-feedback.js'
+import { domainCutin } from './domain-cutin.js'
 import * as audio from '../sound.js'
 
 export function createBattleView(app) {
   const { board, ids, traits, reduce } = app
   const { fire, notice, power, burst } = ids
+  const drawDomain = domainCutin(app)
   let noticeTime = 0, apLabel, quipped = false
   const labels = sides.map((_, i) => {
     const node = document.createElement('div')
@@ -23,6 +25,7 @@ export function createBattleView(app) {
     node.innerHTML =
       '<button class="pilot" aria-haspopup="dialog"></button>' +
       '<div class="plateMeters">' +
+        '<span class="domainCount" hidden></span>' +
         '<div class="hp" role="meter" aria-valuemin="0"><em></em><div></div><i class="patch"></i></div>' +
         '<div class="domainMeter" role="meter" aria-valuemin="0"><div></div></div>' +
       '</div>' +
@@ -60,6 +63,7 @@ export function createBattleView(app) {
   }
 
   function reset(g) {
+    drawDomain(null)
     feedback.reset()
     quipped = false
     setOverview(false)
@@ -242,6 +246,7 @@ export function createBattleView(app) {
       }
     }
     const anchors = board.frame(session.display, renderTime, age, flight, kick, impact)
+    drawDomain(board.domain)
     ids.sea.classList.toggle('impactFrame', board.impactFrame)
     const pendingBreaks = g.phase === 'flight' && !scored ? flight.breaks : null
     for (let i = 0; i < g.boats.length; i++) statusPlate(g, i, labels[i], board.pickup, pendingBreaks)

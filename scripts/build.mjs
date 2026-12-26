@@ -44,8 +44,9 @@ async function inlineArt(file, quality, width) {
   const data = await img.webp({ quality }).toBuffer()
   return 'data:image/webp;base64,' + data.toString('base64')
 }
-const [ending, showdown, wordmark] = await Promise.all([
-  inlineArt('ending', 90), inlineArt('showdown', 92), inlineArt('wordmark', 93, 1152),
+const [ending, showdown, showdownWide, wordmark] = await Promise.all([
+  inlineArt('ending', 90), inlineArt('showdown', 92), inlineArt('showdown-wide', 91),
+  inlineArt('menu-title', 96, 1400),
 ])
 const portraits = await pilotCss()
 let html = edition.template(await readFile('src/index.html', 'utf8'))
@@ -53,8 +54,8 @@ let html = edition.template(await readFile('src/index.html', 'utf8'))
   .replace('{{app.title}}', messages['app.title'].zh)
   .replace('__ENDING__', ending)
   .replace('__SHOWDOWN__', showdown)
+  .replace('__SHOWDOWN_WIDE__', showdownWide)
   .replace('__WORDMARK__', wordmark)
-  .replace('/*JS*/', () => result.outputFiles[0].text.replaceAll('</script', '<\\/script'))
 for (const file of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) {
   const notice = await readFile(file, 'utf8')
   if (notice.includes('-->')) throw new Error(`Unsafe HTML comment in ${file}`)
@@ -62,7 +63,9 @@ for (const file of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) {
 }
 await mkdir(folder, { recursive: true })
 // Make offline bundles identical across Git checkout line-ending settings.
-await writeFile(output, html.replace(/\r\n/g, '\n'))
+export const template = html.replace(/\r\n/g, '\n')
+export const script = result.outputFiles[0].text.replace(/\r\n/g, '\n')
+await writeFile(output, template.replace('/*JS*/', () => script.replaceAll('</script', '<\\/script')))
 if (!debug) {
   // Preserve the release filename and keep the native launcher on the web version.
   const { version } = JSON.parse(await readFile('package.json', 'utf8'))

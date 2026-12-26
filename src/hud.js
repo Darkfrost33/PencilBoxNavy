@@ -134,6 +134,9 @@ export function renderHud(g, ids, labels, { board, stage, testing, healthTween, 
     energy.setAttribute('aria-valuenow', a.energy)
     energy.classList.toggle('expanded', expanded)
     energy.firstElementChild.style.width = (a.energy / ENERGY_CAP) * 100 + '%'
+    const count = o.querySelector('.domainCount')
+    count.hidden = !a.domainShots
+    count.textContent = a.domainShots ? t('hud.domainCount', { count: a.domainShots }) : ''
     o.classList.toggle('danger', a.hp > 0 && a.hp <= a.max * 0.28)
   }
 }
@@ -155,6 +158,7 @@ export function statusPlate(g, i, o, pickup, pendingBreaks) {
     preview,
     b.bossUsed,
     b.disabled.length,
+    b.domainShots,
     b.punished,
     b.painted,
     b.detained,
@@ -176,6 +180,7 @@ export function statusPlate(g, i, o, pickup, pendingBreaks) {
   patch.style.width = (100 * heal) / b.max + '%'
   // Keep status details available to screen readers without a second row.
   const states = []
+  if (b.domainShots) states.push(t('hud.domainCount', { count: b.domainShots }))
   if (b.disabled.length) states.push(t('hud.single'))
   if (shields > 0) states.push(t('hud.shields', { count: shields }))
   if (preview === 'shield') states.push(t('hud.shieldPreview', { count: shieldGain(b) }))
@@ -290,6 +295,7 @@ export function positionLabels(g, board, ids, labels, anchors) {
     ...(notice ? [ids.notice] : [ids.coach]),
   ]
     .map((o) => o.getBoundingClientRect()).filter((r) => r.width && r.height)
+  if (board.turnMarker) panels.push(board.turnMarker)
   const compact = w <= 690 || h <= 500
   const port = !compact && !ids.harbor.hidden ? ids.harbor.getBoundingClientRect() : null
   const stacked = g.boats.length > 2 && (w <= 440 || (h <= 420 && w <= 760))
@@ -303,11 +309,18 @@ export function positionLabels(g, board, ids, labels, anchors) {
     return { ...a, i, y, width: o.offsetWidth, height: o.offsetHeight }
   })
   const points = labelLayout(plates, panels, w, h, g.turn, compact && !board.zoom)
+  // A portrait phone can put a second copy of a face right under the strip.
+  // Hide only the covered plates, without making the other labels jump.
+  const cutin = compact && (board.domain?.expansion != null || board.domain?.ending)
+    ? ids.game.querySelector('.domainCutin:not([hidden])')?.getBoundingClientRect() : null
   for (const [i, a] of plates.entries()) {
     const o = labels[i]
-    o.style.opacity = a ? '1' : '0'
-    o.style.visibility = a ? 'visible' : 'hidden'
-    if (!a) continue
+    const p = points[i]
+    const covered = a && cutin && p.right > cutin.left && p.left < cutin.right &&
+      p.bottom > cutin.top && p.top < cutin.bottom
+    o.style.opacity = a && !covered ? '1' : '0'
+    o.style.visibility = a && !covered ? 'visible' : 'hidden'
+    if (!a || covered) continue
     const { left, right, top, bottom } = points[i]
     o.style.setProperty('--plate-x', (left + right) / 2 + 'px')
     o.style.setProperty('--plate-y', bottom + 'px')

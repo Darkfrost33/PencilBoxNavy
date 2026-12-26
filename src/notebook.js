@@ -216,6 +216,33 @@ const pages = [
       boom(224, 69, 0.51),
   ],
   [
+    t('domain.expand'),
+    t('book.domainTip'),
+    ring(72, 111, 62, '#bce7ff') +
+      ring(72, 111, 50, '#e3f7ff') +
+      tin(72, 112, -6, .71) +
+      rect(20, 11, 104, 30, '#532997', 7) +
+      text(72, 33, t('hud.domainCount', { count: 2 }), '#fff5ad', 20) +
+      rect(28, 160, 88, 13, '#a584fc', 6) +
+      path('M38 165h65', 'none', paper, 2) +
+      tin(244, 125, 174, .72, red) +
+      path('M107 86Q175 -32 237 104', 'none', blue, 4, '6 7') +
+      rubber(178, 32, 12, .92) +
+      boom(228, 94, .57),
+  ],
+  [
+    t('domain.clash'),
+    t('book.clashTip'),
+    path('M133 46A69 69 0 1 0 132 151L147 119 125 95 142 78Z', '#bce7ff', blue, 4) +
+      path('M177 46A69 69 0 1 1 178 151L163 119 185 95 168 78Z', '#ffce9d', red, 4) +
+      tin(77, 102, -8, .67) +
+      tin(233, 96, 172, .67, red) +
+      path('M166 16 136 94 155 89 143 180 176 101 157 106Z', gold) +
+      path('M112 17l10 12m-27 1 12 6m95 129 12 9m-26 -4 7 13', 'none', ink, 4) +
+      star(200, 36, .79) +
+      star(107, 159, .7),
+  ],
+  [
     t('book.ammo'),
     t('book.ammoTip'),
     tin(64, 119, 0, 0.72) +

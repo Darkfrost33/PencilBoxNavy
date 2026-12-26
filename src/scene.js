@@ -16,6 +16,8 @@ import { boat, rubber, previewGhost } from './rendering/models.js'
 import { desk, book } from './rendering/desk.js'
 import { supplies, marker, impactLines, particles } from './rendering/battle-effects.js'
 import { domainEffects, domainFrame } from './rendering/domain-effects.js'
+import { guidanceEffects } from './rendering/guidance-effects.js'
+import { DOMAIN_BREAK } from './domain-timing.js'
 
 // Layer zero remains the complete table. Isolating real meshes keeps raised
 // terrain, other boats and scenery out of the two-tone impact shot.
@@ -68,6 +70,7 @@ export class Board {
     this.comic = comic(scene)
     this.flash = impactLines(scene)
     this.particles = particles(scene)
+    this.guidance = guidanceEffects(scene)
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
     this.followShots = !this.reduced
     this.high = 0
@@ -278,26 +281,32 @@ export class Board {
     // same camera projection as picking, labels and drag previews.
     const whole = { x: focus.x, y: focus.y, z: focus.z, height: visibleH }
     const base = playerFrame(g, whole, w / h)
-    const effects = domainFrame(g, flight, this.reduced)
+    const effects = this.domain = domainFrame(g, flight, this.reduced, time)
     const { visibleHit, flash: blackFlash, expansion } = effects
     this.impactFrame = effects.silhouette
     const view = this.framing.update(g, base, flight, w / h, dt, {
       locked: this.locked, reduced: this.reduced, followShots: this.followShots, switching,
-      overview: whole, expansion,
+      overview: whole, expansion, clash: effects.clash, ending: effects.ending,
     })
-    const t = blackFlash ? effects.flashAge - IMPACT_RELEASE
-      : flight?.result?.fall && flight.stop !== undefined
-        ? 0.17 - flight.stop + flight.sinkAge
-        : (flight?.fxAge ?? 2)
+    const t = blackFlash ? effects.flashAge - IMPACT_RELEASE : (flight?.fxAge ?? 2)
     const amplitude = !this.reduced && t >= 0 && t < 0.32
-      ? (blackFlash ? .26 : flight.result?.fall ? .225 : .136) * Math.exp(-t * 9) : 0
+      ? (blackFlash ? .26 : .136) * Math.exp(-t * 9) : 0
     // Once the camera has returned to the table the owner's newly lit rail is visible again.
-    this.zoom = flight && flight.elapsed > .08 && !(expansion > .25) ? 1 : 0
+    this.zoom = flight && flight.elapsed > .08 && !(expansion > .25 || effects.ending?.elapsed > .32) ? 1 : 0
     cam.position.set(view.x, view.y, view.z)
     cam.position.addScaledVector(axis, dist)
     cam.position.x += Math.sin(t * 109 + 0.94) * amplitude
     cam.position.y += Math.sin(t * 83 - 1) * amplitude
     cam.position.z += Math.cos(t * 134) * amplitude * 0.6
+    if (!this.reduced && this.followShots && effects.clash) {
+      // Keep both ships readable while the seam splits, then settle on the desk.
+      const elapsed = expansion - DOMAIN_BREAK
+      if (elapsed >= 0 && elapsed < .32) {
+        const strength = view.height * .014 * Math.exp(-elapsed * 11)
+        cam.position.x += Math.sin(elapsed * 91 + .73) * strength
+        cam.position.y += Math.cos(elapsed * 72) * strength * .72
+      }
+    }
     cam.updateMatrixWorld()
     cam.fov = 2 * Math.atan(view.height / (dist * 2)) * 180 / Math.PI
     if (phone) cam.setViewOffset(w, h, 0, h <= 700 ? 40 : 31, w, h)
@@ -321,7 +330,7 @@ export class Board {
       }
       const victim = flight?.result?.victim === i
       const r = victim ? flight.result : flight?.result?.others?.find((o) => o.victim === i)
-      const effectAge = r ? flight.elapsed - flight.impactTime - (flight.fallen ? 0.82 : 0) : 0
+      const effectAge = r ? flight.scoreAge : 0
       const preview = current ? this.pickup : null
       this.status[i](
         preview ? previewPose : b,
@@ -408,12 +417,21 @@ export class Board {
       this.moving = true
       this.shadows()
     }
-    const showBurst = visibleHit && !blackFlash
     this.comic(!this.reduced && visibleHit ? flight : null, cam)
-    this.flash(showBurst ? flight : null, cam)
+    this.guidance(g, this.reduced || blackFlash ? null : flight, cam)
+    // Reserve screen space for the turn so a portrait cannot hide the hook.
+    this.turnMarker = null
+    const turn = flight?.guidance
+    if (turn && !turn.stop && !this.reduced && flight.elapsed >= turn.start &&
+        (isHomeTeam(g) || inView(g, turn.origin))) {
+      const { x, y } = this.screen(turn.origin)
+      const r = 2 * h / view.height
+      this.turnMarker = { left: x - r, top: y - r, right: x + r, bottom: y + r }
+    }
+    this.flash(visibleHit && !blackFlash ? flight : null, cam)
     const hop = flight?.rabbit
     this.particles(
-      this.reduced || !showBurst
+      this.reduced || !visibleHit
         ? null
         : hop && !flight.result
           ? {

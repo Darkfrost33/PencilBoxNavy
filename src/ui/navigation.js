@@ -187,7 +187,6 @@ export function bindNavigation(app) {
   if (!import.meta.release) ids.developer.onclick = openConsole
   ids.intro.onclick = resume
   ids.arcade.onclick = () => show('club', 'home')
-  ids.rules.onclick = () => show('help', 'home')
 
   ids.help.onclick = () => show('help')
   ids.pause.onclick = () => show('pause')

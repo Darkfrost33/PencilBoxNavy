@@ -1,5 +1,6 @@
 import { active, AP, combat, ended, FIRST_SUPPLY_ROUND, rivals } from './state.js'
 import { propose } from './actions.js'
+import { clearDomain } from './domain.js'
 import { bearing, local, lidSide } from './geometry.js'
 import { workingGuns } from '../fleet.js'
 import { mapFor, surface } from '../grounds.js'
@@ -11,7 +12,6 @@ export function ready(g) {
   return g.turn !== 0 || g.ground?.exit == null || g.round > 1 || !!g.ground.departed
 }
 
-// The CPU aims at this rival even when their domain counters guidance.
 function pickRival(g) {
   const b = active(g)
   const rank = (t) =>
@@ -113,20 +113,28 @@ export function commitPosition(g) {
   return tr('supply.repairPickup', { amount: heal })
 }
 
+// The presentation can anticipate a timeout at impact, but the clock
+// actually expires only when the last usable barrel hands off.
+export function handoffPlan(g) {
+  const boat = active(g)
+  const next = workingGuns(boat).find(j => j > g.gun)
+  const expires = next === undefined && boat.domainUntil > 0 && boat.domainUntil <= g.round
+  return { next, expires }
+}
+
 export function finishShot(g) {
   g.domain = null
   if (ended(g)) {
     g.phase = 'over'
     return
   }
-  const next = workingGuns(active(g)).find((j) => j > g.gun)
+  const { next, expires } = handoffPlan(g)
   g.followUp = next !== undefined
   if (g.followUp) {
     g.gun = next
     pickRival(g)
   } else {
-    // Both barrels belong to one turn. Expire only on the final handoff.
-    if (active(g).domainUntil <= g.round) active(g).domainUntil = 0
+    if (expires) clearDomain(active(g))
     active(g).detained = false
     active(g).stuck = false
     active(g).punished = false

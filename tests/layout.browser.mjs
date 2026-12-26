@@ -7,7 +7,7 @@ import messages from '../scripts/localization.mjs'
 import { campaignKey, previewSeason, ROUTE } from '../src/season.js'
 
 const url = (folder, lang) => pathToFileURL('build/' + folder + '/' + messages['app.name'].zh + '.html').href + '#lang=' + lang
-const menuSizes = [[1366, 768], [320, 480], [568, 320], [390, 844], [667, 375], [768, 960], [960, 960], [1024, 768]]
+const menuSizes = [[1366, 768], [320, 480], [568, 320], [390, 844], [667, 375], [768, 960], [960, 960], [1024, 768], [844, 390]]
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 try {
   for (const lang of ['zh', 'en']) {
@@ -24,6 +24,8 @@ try {
         if (panel.id === 'home') {
           const art = panel.querySelector('img.coverArt')
           const logo = panel.querySelector('#homeLogo img')
+          // A viewport resize can replace picture's selected source on the next frame.
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
           await Promise.all([art.decode(), logo.decode()])
           if (!logo.naturalWidth || !logo.naturalHeight) issues.push('missing wordmark')
           const english = document.documentElement.lang === 'en'
@@ -31,21 +33,40 @@ try {
             issues.push('wrong title language')
           const css = getComputedStyle(art)
           const edge = art.getBoundingClientRect()
-          if (!art.naturalWidth || art.naturalWidth !== art.naturalHeight ||
-            Math.abs(edge.width - edge.height) > 1 || css.objectFit !== 'contain')
-            issues.push('cover must preserve the square composition')
-          if (css.transform !== 'none' || css.rotate !== 'none') issues.push('transformed cover')
+          const wide = matchMedia('(min-aspect-ratio: 9/10)').matches
+          if (css.objectFit !== 'cover' || Math.abs(art.naturalWidth / art.naturalHeight - (wide ? 16 / 9 : 1)) > .01)
+            issues.push('wrong cover composition')
           const onScreen = rect => rect.width > 0 && rect.height > 0 && rect.left >= -1 && rect.top >= -1 &&
             rect.right <= innerWidth + 1 && rect.bottom <= innerHeight + 1
           if (!onScreen(edge) || css.visibility !== 'visible' || Number(css.opacity) === 0)
-            issues.push('cover hidden or cropped')
-          // Corner tools may sit over the artwork. Keep the title and play controls clear of it.
-          for (const selector of ['.mast', '#homeLogo', '#arcade', '#rules']) {
+            issues.push('cover hidden')
+          // Project the eyes and hand signs from each drawing through object-fit.
+          const points = wide ? [[.19, .46], [.32, .38], [.645, .188], [.69, .24], [.71, .39]]
+            : [[.26, .62], [.46, .54], [.655, .178], [.66, .21], [.62, .39]]
+          const scale = Math.max(edge.width / art.naturalWidth, edge.height / art.naturalHeight)
+          const [ax, ay] = css.objectPosition.split(' ').map(value => parseFloat(value) / 100)
+          const visible = points.map(([u, v]) => ({
+            x: edge.left + edge.width * ax + (u - ax) * art.naturalWidth * scale,
+            y: edge.top + edge.height * ay + (v - ay) * art.naturalHeight * scale,
+          }))
+          const inside = rect => ({ x, y }) => x > rect.left && x < rect.right && y > rect.top && y < rect.bottom
+          // Hit testing includes the slanted clipping edges of the illustration.
+          art.style.pointerEvents = 'auto'
+          if (!visible.every(({ x, y }) => document.elementsFromPoint(x, y).includes(art))) issues.push('character cropped')
+          art.style.removeProperty('pointer-events')
+          for (const selector of ['#homeLogo', '#arcade']) {
             const rect = panel.querySelector(selector).getBoundingClientRect()
             if (!onScreen(rect)) issues.push(selector + ' off screen')
-            if (rect.left < edge.right - 1 && rect.right > edge.left + 1 &&
-              rect.top < edge.bottom - 1 && rect.bottom > edge.top + 1) issues.push(selector + ' overlaps cover')
+            if (Math.abs(rect.left + rect.width / 2 - innerWidth / 2) > 1) issues.push(selector + ' off centre')
+            if (visible.some(inside(rect))) issues.push(selector + ' obscures a character')
           }
+          const title = panel.querySelector('#homeLogo').getBoundingClientRect()
+          const tools = panel.querySelector('.homeTools').getBoundingClientRect()
+          const action = panel.querySelector('#arcade').getBoundingClientRect()
+          if (title.bottom > innerHeight / 3) issues.push('title below the top third')
+          if (title.right > tools.left && title.top < tools.bottom) issues.push('title overlaps tools')
+          if (title.bottom >= action.top) issues.push('title overlaps action')
+          if (action.top < innerHeight * 2 / 3) issues.push('action above the bottom third')
         }
         for (const selector of actions) {
           const button = panel.querySelector(selector)
@@ -95,8 +116,8 @@ try {
     await check('ammo', footer)
     await tap('#nextStep')
     await tap('.clubBack')
-    const menuButtons = ['#arcade', '#rules', '#language', '#homeSound']
-    const absent = '#worldCup, #custom, #solo, #duo, #online, #mapPicker, #enterCup, #lobby'
+    const menuButtons = ['#arcade', '#language', '#homeSound']
+    const absent = '#worldCup, #custom, #solo, #duo, #online, #mapPicker, #enterCup, #lobby, #rules, #home .ribbon'
     assert.equal(await page.locator(absent + ', #developer').count(), 0)
     assert.equal(await page.getAttribute('#homeLogo', 'aria-label'), messages['app.name'][lang])
     for (const [width, height] of menuSizes) {
@@ -117,7 +138,7 @@ try {
       await page.setViewportSize({ width, height })
       await check('debug-menu', [...menuButtons, '#developer'], '#home')
       const dev = await page.locator('#developer').boundingBox()
-      for (const selector of ['#language', '.mast']) {
+      for (const selector of ['#language', '#homeLogo']) {
         const other = await page.locator(selector).boundingBox()
         assert.ok(dev.x + dev.width <= other.x || other.x + other.width <= dev.x ||
           dev.y + dev.height <= other.y || other.y + other.height <= dev.y,

@@ -1,5 +1,6 @@
 import { active, clamp, enemy, RAD, target } from './state.js'
 import { deckLocal, lever, lidSide, lidDepth } from './geometry.js'
+import { clearDomain } from './domain.js'
 import { applyImpactSkills } from '../impact-skills.js'
 import { recordSalvo } from '../recon.js'
 import { loadAt } from '../roster.js'
@@ -68,7 +69,7 @@ function applyContact(g, result, primary) {
   const ammo = loadAt(b, g.gun)
   applyImpactSkills({ shooter: b, victim: t, hit: result, primary, gun: g.gun, ammo })
   if (!t.hp) {
-    t.domainUntil = 0
+    clearDomain(t)
     t.painted = false
     t.ink = []
     t.stuck = false

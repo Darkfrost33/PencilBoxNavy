@@ -1,0 +1,126 @@
+/* A tilted action strip above the horizon keeps the collision seam in view. */
+.domainCutin {
+  --rush: 0;
+  --slam: 1;
+  --drift: 0em;
+  position: absolute;
+  left: 50%;
+  top: max(24%, 88px);
+  z-index: 8;
+  pointer-events: none;
+  font-size: min(9.4vw, 9.8vh, 112px);
+  width: 10em;
+  height: 1.6em;
+  transform: translate(-50%, -50%) rotate(-3deg);
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 .075em var(--ink)) drop-shadow(0 .08em .035em #19152b77);
+}
+.domainWing {
+  --slash: polygon(1% 7%, 94% 0, 100% 12%, 94% 59%, 100% 53%, 95% 96%, 22% 100%, 0 91%, 8% 81%, 3% 80%, 12% 59%, 2% 56%, 9% 49%, 0 44%, 9% 39%);
+  --edge: #6fe8ff;
+  --field: #177bea;
+  position: absolute;
+  width: 53%;
+  height: 100%;
+  left: 0;
+  transform: translateX(calc(-52% * var(--rush)));
+}
+.domainWing.warm {
+  --edge: #ffdf64;
+  --field: #f34018;
+}
+.domainWing:nth-child(2) {
+  left: auto;
+  right: 0;
+  transform: translateX(calc(52% * var(--rush))) scaleX(-1);
+}
+.domainWing::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: var(--slash);
+  background: var(--ink);
+}
+.domainWing::after {
+  content: '';
+  position: absolute;
+  clip-path: var(--slash);
+  inset: .055em;
+  background:
+    repeating-linear-gradient(0deg, #fff6cf88 0 .025em, transparent .03em .17em, #fff6cf66 .18em .19em, transparent .2em .43em),
+    radial-gradient(#05153983 22%, transparent 26%) var(--drift) 0 / .095em .095em,
+    linear-gradient(108deg, var(--edge), var(--field) 47%, #0b1834 85%);
+  box-shadow: inset 0 .11em var(--edge), inset 0 -.09em var(--edge);
+}
+.domainWing span {
+  position: absolute;
+  z-index: 1;
+  width: 2.48em;
+  height: 2.02em;
+  left: .65em;
+  top: -.29em;
+  background: var(--ink);
+  clip-path: polygon(16% 0, 100% 5%, 80% 100%, 0 96%);
+}
+.domainWing .face {
+  position: absolute;
+  width: 95%;
+  left: 2.5%;
+  top: -.17em;
+  clip-path: polygon(0 14%, 86% 10%, 100% 87%, 21% 90%);
+  transform: scaleX(-1);
+}
+.domainWing.inward .face {
+  clip-path: polygon(100% 14%, 14% 10%, 0 87%, 79% 90%);
+  transform: none;
+}
+.domainCutin[data-stage='expand'] .domainWing:first-child { width: 85%; left: 6%; }
+.domainCutin[data-stage='expand'] .domainWing:nth-child(2),
+.domainCutin[data-stage='cancel'] .domainWing,
+.domainCutin[data-stage='fade'] .domainWing,
+.domainCutin.quiet .domainWing { display: none; }
+.domainCutin b {
+  position: relative;
+  color: #fff5d0;
+  font: 1000 1em/1.16 var(--font);
+  letter-spacing: .025em;
+  white-space: nowrap;
+  transform: skew(-10deg) scale(var(--slam));
+  paint-order: stroke fill;
+  -webkit-text-stroke: .15em var(--ink);
+  text-shadow: .03em .075em 0 var(--ink), .05em .115em 0 var(--gold);
+}
+.domainCutin[data-stage='expand']:not(.quiet) b { left: 12%; }
+.domainCutin[data-stage='cancel'] b,
+.domainCutin.quiet b { color: #ffdf6c; }
+.domainCutin[data-stage='cancel'] b::before,
+.domainCutin[data-stage='fade'] b::before,
+.domainCutin.quiet b::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -.18em -.85em -.25em;
+  background: var(--strip-fill, linear-gradient(105deg, #53d9ff 9%, var(--ink) 9.5% 89%, #ff691b 89.5%));
+  clip-path: polygon(0 6%, 18% 12%, 12% 0%, 98% 5%, 90% 23%, 100% 20%, 93% 58%, 100% 86%, 84% 85%, 90% 95%, 3% 100%, 12% 74%, 0 77%, 9% 51%);
+}
+.domainCutin[data-stage='fade'] {
+  --strip-fill: linear-gradient(110deg, #af92ff 8%, #342262 9%, var(--ink) 88%, #a38dff 89%);
+  font-size: clamp(21px, min(6vw, 4.8vh), 48px);
+}
+.domainCutin[data-stage='fade'] b {
+  color: #fbf5ff;
+  text-shadow: .02em .05em 0 #492389, .04em .1em 0 #a887ff;
+}
+html:lang(en) .domainCutin b {
+  font: 1000 .44em/1.15 'Arial Black', Arial, sans-serif;
+  letter-spacing: -.045em;
+  text-transform: uppercase;
+}
+html:lang(en) .domainCutin[data-stage='clash'] b { font-size: .5em; }
+@media (orientation: portrait) {
+  .domainCutin { top: max(20%, 108px); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .domainCutin { top: max(26%, 88px); }
+}

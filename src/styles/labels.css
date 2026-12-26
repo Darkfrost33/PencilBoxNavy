@@ -97,6 +97,29 @@
   position: relative;
   margin: 0 calc(var(--lip) + 2px) var(--lip) 0;
 }
+#labels .domainCount {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + 2px);
+  left: 0;
+  padding: 2px 6px 3px;
+  color: #fff5ad;
+  background: linear-gradient(110deg, #33216c, #662ec3);
+  border: 1.5px solid #261742;
+  border-radius: 6px;
+  box-shadow: inset 0 1px #ba95ff, 0 1px 0 #321656;
+  font-size: clamp(11px, 1.12vw, 16px);
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#labels .label.below .domainCount { bottom: calc(100% + 5px); }
+#labels.melee .label .domainCount { font-size: 11px; padding: 2px 3px; }
+#labels.melee:not(.stacked) .shielded .domainCount {
+  left: calc(-1 * var(--lip) - var(--portrait));
+  bottom: 0;
+}
 #labels .hp {
   position: relative;
   height: var(--rail);
@@ -224,6 +247,12 @@
   margin: 2px 0 3px;
   z-index: 1;
 }
+#labels.stacked .label .domainCount {
+  left: 50%;
+  bottom: calc(100% + 1px);
+  translate: -50% 0;
+}
+#labels.stacked .label.shielded .domainCount { left: calc(50% - var(--shield) / 2); }
 #labels.stacked .label::after { width: 10px; height: 6px; }
 #labels.stacked .label.below::after { bottom: calc(100% - 1px); left: 50%; }
 #labels.stacked .label.west::after { left: calc(100% + 2px); }

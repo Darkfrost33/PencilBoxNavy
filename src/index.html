@@ -91,28 +91,21 @@
   </div>
 </main>
 <section id="home" hidden aria-label="{{home.menu}}">
-  <img class="coverArt" src="__SHOWDOWN__" alt="">
-  <button data-requires="development" id="developer">⚙　{{home.developer}}</button>
+  <picture>
+    <source media="(min-aspect-ratio: 9/10)" srcset="__SHOWDOWN_WIDE__">
+    <img class="coverArt" src="__SHOWDOWN__" alt="">
+  </picture>
+  <button data-requires="development" id="developer" aria-label="{{home.developer}}" title="{{home.developer}}">⚙<span>　{{home.developer}}</span></button>
   <div class="homeTools">
     <button id="language" class="paper" title="{{app.switch}}"></button>
     <button id="homeSound" class="square" aria-label="{{home.mute}}" data-icon="sound"></button>
   </div>
   <div class="homeContent">
-    <div class="mast">
-      <h1 id="homeLogo" aria-label="{{app.name}}">
-        <img src="__WORDMARK__" alt="">
-        <span>{{app.name}}</span>
-      </h1>
-      <div class="ribbon">{{home.tagline}}</div>
-    </div>
-    <div class="startList">
-      <button id="arcade" class="primary"><i data-icon="play"></i>{{home.arcade}}</button>
-      <button id="rules" class="paper">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>
-        </svg>{{home.rules}}
-      </button>
-    </div>
+    <h1 id="homeLogo" aria-label="{{app.name}}">
+      <img src="__WORDMARK__" alt="">
+      <span>{{app.name}}</span>
+    </h1>
+    <button id="arcade"><span>{{home.arcade}}</span></button>
   </div>
 </section>
 <button id="intro" hidden aria-label="{{home.skip}}"></button>

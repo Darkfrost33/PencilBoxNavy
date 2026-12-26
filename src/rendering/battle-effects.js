@@ -1,6 +1,7 @@
 import * as T from 'three'
 import * as art from '../art.js'
 import { bagClearance } from '../status.js'
+import { impactBurst } from '../effects.js'
 import { RAD, clamp, lidSide, lidDepth } from '../game.js'
 import { mat, group, mesh, box, rod, contact, silver, cream } from './primitives.js'
 
@@ -191,8 +192,9 @@ export function particles(scene) {
   )
   pulse.rotation.x = -Math.PI / 2
   return (f) => {
-    const t = f?.result ? f.elapsed - f.impactTime : 2
-    const d = f?.result?.damage || 0
+    const burst = impactBurst(f)
+    const t = burst?.age ?? 2
+    const d = burst?.strength ?? 0
     bits.visible = t < 0.83 && d > 5
     pulse.visible = t < 0.45 && f.result.part !== 'cover' && f.result.part !== 'gap'
     if (!pulse.visible && !bits.visible) return

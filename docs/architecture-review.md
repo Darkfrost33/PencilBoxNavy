@@ -2,9 +2,9 @@
 
 ## 正式版与调试版
 
-本分支只有课间挑战赛 12 关。主菜单的「单人闯关」进入 [clubhouse](../src/club.js)。教学、重玩、配装和结算共用同一赛程。通过最后一关后可以回整备页，也可以查看通关纪念画。
+本分支只有课间挑战赛 12 关。主菜单的「开战」进入 [clubhouse](../src/club.js)。教学、重玩、配装和结算共用同一赛程。通过最后一关后可以回整备页，也可以查看通关纪念画。
 
-[构建入口](../scripts/build.mjs) 先校验内容，再由 [gameEdition](../scripts/edition.mjs) 注入 `import.meta.release` 和双语表。调试版额外提供跳关、试射和预览，存档与正式版隔离。[打包脚本](../scripts/package-toy.mjs) 只读取本次构建的正式 HTML，将它作为 ZIP 根目录的 `index.html`，同时在 `build/toy/` 保存相同的预览文件。
+[构建入口](../scripts/build.mjs) 先校验内容，再由 [gameEdition](../scripts/edition.mjs) 注入 `import.meta.release` 和双语表。调试版额外提供跳关、试射和预览，存档与正式版隔离。[打包脚本](../scripts/package-toy.mjs) 与单文件版共用本次构建的模板和脚本。Toy 要求解压后的入口小于 1 MB，因此 ZIP 根目录的 `index.html` 相对引用同包的 `game.js` 和 WebP 图片。`build/toy/` 保存相同文件供本地预览。
 
 角色、赛程、船型、地图和双语文案通过数据表配置。新增技能机制、船型、模型结构或胜负规则时，按下面的分工修改代码。
 
@@ -19,11 +19,14 @@
 
 ### 领域的时序
 
-[领域规则](../src/core/domain.js)在松手时先定目标，再检查目标是否也有领域。混战中，玩家的发射方向优先，预计落点用于区分同方向的船。电脑沿用原先选定的目标。迷雾中只允许选择己方已发现的对手。
+1. **松手开炮。** [领域规则](../src/core/domain.js)中的 `domainShot` 只查询目标。混战时先看发射方向，再用预计落点区分同方向的船。电脑沿用已选定的可见目标。会话确认开炮后，`commitDomainShot` 将必中目标记入 `g.domain`，并扣除一次 `domainShots`。取消蓄力、预览和迷雾中没有可见目标的射击都不扣次数。
+2. **预演与实射。** [发射入口](../src/physics.js)用相同种子预演完整弹道。必中生效时，原本就能直击的炮弹保持原轨迹，也占用一次必中。只有原本无法直击时，[弹道引导](../src/physics/guidance.js)才在主弹首次接触前约 0.1 秒接管飞行，越过桌缝时以桌面高度为准。它把主弹原落点换算到目标船的局部坐标，按本炮种子在邻近的侧壁或双子号中隔板上选点，避开直尺。特写预演与实射共用同一转折点和目标点。[星环与拖尾](../src/rendering/guidance-effects.js)按模拟时间读取已经飞过的轨迹，主弹首次命中后淡出。
+3. **命中结算。** [伤害结算](../src/core/combat.js)先清除沉船的领域。`chargeDomain` 收回最后一次必中用完的领域，再按整炮伤害加能量。弹跳和散射每炮只加一次发射基础值。若 `ended(g)` 已判定胜负，末炮照常累计能量，最高 100 点，跳过展开与对抗。战斗继续时，能量满 100 点就归零，若有敌船的领域仍生效，展开者和所有这些敌船的领域及剩余次数立即清零。敌船重新积攒的能量和友军领域不受影响。
+4. **持续时间。** 没有敌方领域时，展开者获得两次必中，`domainUntil` 设为当前轮次加二。双炮的第二炮可直接使用第一炮刚展开的领域。[换手](../src/core/turns.js)时只在该船打完本回合最后一门可用炮后检查到期。即使还有剩余次数，第二个完整回合结束也会清除领域。
 
-[发射入口](../src/physics.js)使用相同种子预演完整弹道。仅在必中生效且原本没有直击时，[弹道引导](../src/physics/guidance.js)才修正主弹。特写只读取预演结果。实弹结算时，会话按整炮伤害加能量，一次弹跳或多枚散射弹不会重复获得发射基础值。[换手](../src/core/turns.js)时以发射者的回合和最后一门可用炮判断到期。对手展开不会清空其他人的计时。
+[演出时序](../src/domain-timing.js)读取结算时保存在 `flight.expansion.participants` 的席位。展开者排在末尾，多人参与表示对抗。即使领域已经抵消，[画面](../src/rendering/domain-effects.js)仍能按参与者重现对抗，同时遵守迷雾可见性。预演确认会击落直尺时，黑闪在实弹接触直尺时触发，双尺船掉一把尺也适用。伤害和断尺仍等实际物理结算，普通擦碰和书签救回的直尺不触发黑闪。
 
-[领域与黑闪](../src/rendering/domain-effects.js)只读战局和弹体时钟。多人交界线按桌面各点到最近两个领域中心的距离绘制。黑闪等击沉确认后再播放，靠近支点的普通擦边或未沉船的断尺不触发。
+最后一次必中结算或领域到期时，会话在 `flight.domainEnd` 记录消散的船和时间。到期判断与换手共用 `handoffPlan`，只在最后一门可用炮结算时触发。消散沿用命中后的等待时间，不延长回合。对撞、重新展开和沉船清除领域时不重复播放。
 
 ### 在 Node 中跑一炮
 
@@ -61,7 +64,7 @@ console.log(g.phase, battle.stats[0])
 | 炮弹与技能 | [roster.json](../data/roster.json)、[combat.json](../data/combat.json) | 可调速度、质量、伤害、散射、配色和共用数值。新行为需实现事件处理或物理规则 |
 | 地图与关卡 | [maps.json](../data/maps.json)、[campaign.json](../data/campaign.json) | 复用场景零件、地形、风力和关卡覆盖。新零件须兼顾预览、寻路和碰撞 |
 | 阵位及配色 | [formations.json](../data/formations.json)、[palettes.json](../data/palettes.json) | 2 至 4 艘船的出生位置、朝向与配色。席位 0 为玩家，其他席位由电脑控制 |
-| 主菜单 | [index.html](../src/index.html)、[home.css](../src/styles/home.css)、[封面素材](../assets/cover-prompt.md) | 主菜单保持方形插画的完整构图，横屏和竖屏共用一份图像资源。开局时启动战斗循环，回主菜单时停止循环并释放会话 |
+| 主菜单 | [index.html](../src/index.html)、[home.css](../src/styles/home.css)、[封面素材](../assets/cover-prompt.md) | `picture` 根据屏幕宽高比选择横版或方版分镜。标题和「开战」居中，语言和声音开关在右上角。开局时启动战斗循环，回主菜单时停止循环并释放会话 |
 | 试射 | [practice.json](../data/practice.json) | 设定调试试射参数，关卡由 [season.js](../src/season.js) 组织 |
 
 ### 文案表的约定

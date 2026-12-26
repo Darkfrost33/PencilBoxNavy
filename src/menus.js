@@ -179,7 +179,7 @@ export function opening(g) {
     (b) => `<div>${portrait(b.pilot)}<strong>${b.perk.name}</strong><small>${b.name}</small></div>`,
   )
   const boss = g.boats[1].boss
-  const title = t('intro.bell')
+  const title = t('intro.fight')
   const mode = boss
     ? t(boss.id === 'doubleCheck' ? 'intro.rep' : 'intro.boss', { name: boss.name })
     : g.boats.length > 2 ? t('intro.free') : t('intro.duel')

@@ -12,13 +12,13 @@
 
 | 用途 | 命令 | 产物 |
 | --- | --- | --- |
-| B 站 Toy 投稿 | `npm run package:toy` | `build/bilibili-toy.zip`，根目录仅有 `index.html`。可直接打开同内容的 `build/toy/index.html` 试玩 |
+| B 站 Toy 投稿 | `npm run package:toy` | `build/bilibili-toy.zip`，根目录包含 `index.html`、`game.js` 和 WebP 图片。可直接打开 `build/toy/index.html` 试玩 |
 | 正式版 | `npm run build` | `build/web/文具回战.html` |
 | 调试版 | `npm run build:dev` | `build/debug/文具回战.html`，增加开发者控制台 |
 
 `npm start` 在 http://127.0.0.1:5173/ 启动调试版。打包只生成本地文件，发布需在 [Toy 平台](https://www.bilibili.com/toy/intro)提交 ZIP，格式见[开发者常见问题](https://www.bilibili.com/opus/1241171666570051585)。
 
-主菜单默认简体中文。点 English 或简体中文切换并重载，点「游戏规则」翻阅插图册。闯关进度保存在当前浏览器，独立于语言设置。正式版与调试版各存一份。不同站点、设备和本地文件之间不自动同步。浏览器禁止存储时，本次打开期间仍可游玩。
+主菜单默认简体中文。点「开战」进入整备页，点右上角的 English 或简体中文切换语言并重载。对战时点右上角的问号可翻阅规则插图册。闯关进度保存在当前浏览器，独立于语言设置。正式版与调试版各存一份。不同站点、设备和本地文件之间不自动同步。浏览器禁止存储时，本次打开期间仍可游玩。
 
 ![十二款角色笔盒](docs/editions.jpg)
 

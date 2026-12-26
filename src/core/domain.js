@@ -1,4 +1,4 @@
-import { active, combat, isCPU, rivals, target } from './state.js'
+import { active, combat, ended, isCPU, rivals, target } from './state.js'
 import { bearing, muzzle } from './geometry.js'
 import { velocity } from './aim.js'
 import { descendingArc } from '../ballistics.js'
@@ -20,8 +20,7 @@ export function energyGain(result) {
   return Math.min(combat.energyLimit, gain)
 }
 
-// Select before checking the defender's domain. An immune target must never
-// redirect an otherwise missed shot onto a more vulnerable bystander.
+// Target selection and trajectory previews never spend a shot.
 function intendedRival(g, power) {
   const shooter = active(g)
   const sight = chartFor(g, shooter.team)
@@ -39,17 +38,38 @@ function intendedRival(g, power) {
 }
 
 export function domainShot(g, power) {
-  if (!active(g).domainUntil) return null
+  if (!active(g).domainShots) return null
   const opponent = intendedRival(g, power)
   if (!opponent) return null
-  return { target: opponent.side, guaranteed: !opponent.domainUntil }
+  return { target: opponent.side, guaranteed: true }
+}
+
+export function commitDomainShot(g, power) {
+  g.domain = domainShot(g, power)
+  if (g.domain) active(g).domainShots--
+}
+
+export function clearDomain(boat) {
+  boat.domainUntil = 0
+  boat.domainShots = 0
 }
 
 export function chargeDomain(g, result) {
   const boat = active(g)
-  boat.energy += energyGain(result)
-  if (boat.energy < ENERGY_CAP) return
+  // Keep the last shot's field through flight, then retire it before recharging.
+  if (boat.domainUntil && !boat.domainShots) clearDomain(boat)
+  // Credit the final hit, but leave the knockout uninterrupted. A sinking
+  // in a free-for-all can still leave a playable opponent on the table.
+  boat.energy = Math.min(ENERGY_CAP, boat.energy + energyGain(result))
+  if (boat.energy < ENERGY_CAP || ended(g)) return
   boat.energy = 0
-  boat.domainUntil = g.round + 1
-  return [...rivals(g).filter(other => other.domainUntil).map(other => other.side), boat.side]
+  const opponents = rivals(g).filter(other => other.domainUntil)
+  if (opponents.length) {
+    const clash = [...opponents, boat]
+    clash.forEach(clearDomain)
+    return clash.map(b => b.side)
+  }
+  boat.domainUntil = g.round + 2
+  boat.domainShots = 2
+  return [boat.side]
 }

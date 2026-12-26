@@ -105,11 +105,16 @@ export function addBoat(world, t) {
     const piece = rigid(world, deckPoint(t, x, y, z), mountRotation(t, tilt, turn), [w, h, d])
     piece.part = 'hull'
     piece.boat = t
+    return piece
+  }
+  // The long walls and the twins' divider stay clear of the rulers.
+  const rail = (x, w, d) => {
+    tray(x, t.h * 0.5, 0, w, t.h, d).railX = x
   }
   tray(0, 0.09, 0, t.w, 0.18, t.d)
   for (const j of [-1, 1]) {
     tray(0, t.h * 0.5, j * (t.d * 0.5 - 0.065), t.w - 0.1, t.h, 0.13)
-    tray(j * (t.w * 0.5 - 0.065), t.h * 0.5, 0, 0.13, t.h, t.d - 0.08)
+    rail(j * (t.w * 0.5 - 0.065), 0.13, t.d - 0.08)
   }
   if (t.lid !== null) {
     const a = t.lid * RAD
@@ -124,7 +129,7 @@ export function addBoat(world, t) {
       -a,
       (sign * Math.PI) / 2,
     )
-  } else tray(0, t.h * 0.5, 0, 0.18, t.h, t.d)
+  } else rail(0, 0.18, t.d)
   return t.guns.map((x, j) => {
     if (t.disabled.includes(j)) return null
     const arm = lever(t, j)

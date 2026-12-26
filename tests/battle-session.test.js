@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { active, aimError, bearing, createMatch, evades, prepareTurn, propose, snapshot, target } from '../src/game.js'
+import { active, aimError, bearing, createMatch, evades, prepareTurn, propose, RAD, snapshot, target } from '../src/game.js'
+import { flashRecoil, impactBurst, IMPACT_RELEASE } from '../src/effects.js'
 import { AMMO, HERO } from '../src/roster.js'
 import { rookie, schoolMatch } from '../src/season.js'
 import { homeChart, startRecon } from '../src/recon.js'
@@ -101,6 +102,102 @@ test('the dock lesson enforces departure and resolves one real 65% shot through 
   assert.deepEqual(session.stats[0], { shots: 1, hits: 1 })
   assert.ok(!session.startCharge() && !session.shoot(.65))
   assert.equal(draws, 1, 'only the accepted shot should draw a seed')
+})
+
+test('Twin Peaks flashes as the brick strikes the ruler, before its flight or score', () => {
+  for (const closeups of [false, true]) {
+    const g = schoolMatch({ ...rookie(), ammo: 1, trait: 1, levels: [0, 5, 0, 0] }, 'twinPeaks')
+    const victim = g.boats[2], hp = victim.hp
+    let impacts = 0
+    const s = new BattleSession(g, { closeups, events: { impact() { impacts++ } } })
+    assert.ok(s.apply(propose(g, 'aim', { angle: -13.75 * RAD })))
+    assert.ok(s.shoot(1459 / 1520, .45))
+    until(s, () => s.flight?.result)
+    const f = s.flight, flash = f.blackFlash
+    assert.equal(flash.victim, 2)
+    assert.equal(flash.age, 0)
+    assert.equal(f.elapsed, f.impactTime)
+    assert.ok(f.fallen && !f.resolved)
+    assert.equal(impactBurst(f), null)
+    const contact = f.fallen.position.clone()
+    s.update(.08)
+    assert.equal(impactBurst(f), null)
+    s.update(.07)
+    assert.deepEqual(f.fallen.position, contact)
+    assert.equal(f.elapsed, f.impactTime)
+    assert.equal(f.outcome, undefined)
+    s.update(.09)
+    assert.ok(f.fallen.position.distanceTo(contact) > .05)
+    assert.ok(impactBurst(f).age > 0 && impactBurst(f).strength < f.result.damage)
+    assert.ok(flashRecoil(victim, flash, f.sinkAge).y > 0)
+    assert.ok(!s.scored && !f.sinking)
+    assert.equal(victim.hp, hp)
+    assert.equal(active(g).energy, 0)
+    assert.equal(impacts, 0)
+    until(s, () => s.scored)
+    assert.equal(f.blackFlash, flash)
+    assert.ok(flash.age > .8 && f.resolved && f.sinking)
+    assert.equal(f.stop, 0)
+    assert.deepEqual(f.sunk, [2])
+    assert.equal(victim.hp, 0)
+    until(s, () => s.cpuTurn)
+    assert.equal(impacts, 1)
+    assert.deepEqual(s.stats[0], { shots: 1, hits: 1 })
+  }
+})
+
+test('only a released ruler gets a short colour burst after the silhouette', () => {
+  const f = { result: { damage: 78 }, elapsed: 1.04, impactTime: 1 }
+  const ordinary = impactBurst(f)
+  assert.equal(ordinary.age, f.elapsed - f.impactTime)
+  assert.equal(ordinary.strength, 78)
+  f.blackFlash = { age: IMPACT_RELEASE }
+  assert.equal(impactBurst(f), null)
+  f.flashOnRelease = true
+  assert.equal(impactBurst(f).age, 0)
+  f.blackFlash.age += .25
+  // A cinematic camera still sees the ruler close to the contact point.
+  // The centre of the star must be gone even if simulation time barely moved.
+  assert.ok(impactBurst(f).age >= .33)
+})
+
+test('losing one twin ruler flashes on release but never sinks the case', () => {
+  for (const reduced of [false, true]) {
+    const g = createMatch([0, 3], false, [HERO, HERO])
+    const b = target(g)
+    active(g).angle = 14 * RAD
+    const s = new BattleSession(g, { reduced })
+    assert.ok(s.shoot(.56, .45))
+    until(s, () => s.flight?.result)
+    const f = s.flight
+    assert.equal(f.blackFlash.age, 0)
+    assert.deepEqual(b.disabled, [])
+    s.update(.08)
+    assert.equal(f.elapsed > f.impactTime, reduced)
+    until(s, () => s.scored)
+    assert.equal(f.result.lost, 'out')
+    assert.deepEqual(b.disabled, [0])
+    assert.ok(!f.sinking && !f.sunk)
+    assert.equal(b.hp, b.max)
+    until(s, () => g.turn === 1)
+    assert.equal(g.gun, 1)
+  }
+})
+
+test('a nonlethal rim catch or bookmark rescue does not flash', () => {
+  for (const [angle, power, pilot] of [[20, .599, HERO], [23, .59, 8]]) {
+    const g = createMatch([0, 1], false, [HERO, pilot])
+    active(g).angle = angle * RAD
+    const s = new BattleSession(g, { closeups: true })
+    assert.ok(s.shoot(power, .45))
+    until(s, () => s.flight?.fallen)
+    const f = s.flight
+    assert.equal(f.blackFlash, undefined)
+    until(s, () => s.scored)
+    assert.ok(!f.result.fall && !f.result.lost && !f.sinking)
+    assert.equal(!!f.result.rescued, pilot === 8)
+    assert.equal(f.blackFlash, undefined)
+  }
 })
 
 test('a twin CPU plays both barrels and returns control once, with or without travel animation', () => {

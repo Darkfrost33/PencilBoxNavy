@@ -10,8 +10,7 @@ audio.cue,开场音效,Opening cue
 audio.music,课间小调,Recess tune
 home.menu,开始菜单,Main menu
 home.ribbon,课间十分钟,Ten Minutes of Recess
-home.arcade,单人闯关,Campaign
-home.tagline,领域展开 · 课间十分钟,Domain Expansion · Recess
+home.arcade,开战,Battle
 home.rules,游戏规则,How to play
 home.developer,开发者控制台,Developer console
 home.mute,关闭声音,Mute
@@ -28,7 +27,12 @@ hud.apHint,移动、转向、调尺共用 {ap} 点体力,"Moving, turning and sl
 hud.ap,体力,Action points
 hud.undo,撤销上一步,Undo last move
 hud.domainEnergy,领域能量,Domain energy
+hud.domainCount,必中 ×{count},Lock ×{count}
 hud.domainActive,领域已展开 · 能量,Domain active · Energy
+domain.expand,领域展开,Domain Expansion
+domain.clash,领域对抗,Domain Clash
+domain.cancel,领域抵消,Domains Canceled
+domain.fade,领域消散,Domain Faded
 play.confident,会赢的,Nah I'd win
 hud.rig,左移垫高尺尾，右移垫高支点,Slide left to raise the tail or right to lift the pivot
 hud.arc,调节尺子垫高,Adjust ruler height
@@ -131,6 +135,8 @@ book.supply,进圈领补给,Collect supplies
 book.supplyTip,闯关前两关无补给。其余对局第 3 回合起，进圈开炮领两面盾或修补最多 {tapeHeal} 点。盾最多四面。,"From round 3, fire inside a circle to gain two shields (max four) or heal up to {tapeHeal} HP. No supplies in stages 1 and 2."
 book.props,借文具撞船,Use stationery
 book.propsTip,打飞带星标的文具。撞上对方，照样能造成伤害。,Knock a starred item across the desk to damage any opponent it hits.
+book.domainTip,每炮都攒能量，攒满自动展开。接下来两炮必中，双炮分开算。最晚用到自己下下回合结束。,Fire to fill the bar. Your next two shots can’t miss. Each barrel counts. Use both by the end of your next two turns.
+book.clashTip,对手在你的领域生效时展开，双方领域立刻抵消。剩下的必中次数清零，新攒的能量保留。,"If a rival opens a domain while yours is active, both lose all remaining guaranteed shots. You keep any new energy."
 book.ammo,选好橡皮,Pick your ammo
 book.ammoTip,三色散射一次飞出三颗。小白兔会乱跳一次，可塑球能黏住对手。,"Tri-Shot fires three pellets, Bunny takes a wild hop and Clay Ball sticks to the enemy."
 book.win,赢下课间赛,Win at recess
@@ -154,11 +160,11 @@ pick.next,下一步,Next
 pick.save,保存配装,Save
 pick.previous,上一步,Previous
 pick.back,返回,Back
-intro.bell,下课啦！,Recess!
+intro.fight,开战！,Fight!
 intro.rep,班长考核 · {name},Class Rep’s test · {name}
 intro.boss,首领战 · {name},Boss battle · {name}
 intro.free,各自为战,Free-for-all
-intro.duel,开始决斗,Let’s duel!
+intro.duel,一对一,One-on-one
 intro.skip,点击跳过,Click to skip
 menu.home,返回主菜单,Main menu
 hud.pilot,查看{side} · {pilot}的耐久和特性,View HP and skills · {side} · {pilot}

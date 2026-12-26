@@ -1,6 +1,7 @@
 import { active, clamp } from './game.js'
 import { impactVisible, isHomeTeam } from './recon.js'
 import { shotFrame } from './shot-camera.js'
+import { DOMAIN_WAVE } from './domain-timing.js'
 
 const smooth = t => t * t * (3 - 2 * t)
 
@@ -46,13 +47,14 @@ export class BattleCamera {
   constructor() {
     this.current = this.shot = this.transfer = null
   }
-  update(g, base, flight, aspect, dt, { reduced, followShots, locked, switching, overview, expansion }) {
+  update(g, base, flight, aspect, dt, { reduced, followShots, locked, switching, overview, expansion, clash, ending }) {
     if (locked && this.current) return this.current
     if (flight) {
       if (this.shot !== flight) {
         this.shot = flight
         this.launch = base
         this.transfer = null
+        this.holdOverview = false
       }
       const trackable = isHomeTeam(g)
       const hit = flight.result
@@ -60,7 +62,19 @@ export class BattleCamera {
         this.current = shotFrame(flight, this.launch, aspect)
         // The clash happens between boats, often outside the impact close-up.
         // Stay wide after it fades to avoid a second pan on turn handoff.
-        if (expansion > 0) this.current = mix(this.current, overview, smooth(Math.min(1, expansion / .36)))
+        const returnTime = ending ? ending.elapsed - .06 : expansion
+        if (returnTime == null && this.holdOverview) this.current = overview
+        if (returnTime > 0) {
+          this.holdOverview = true
+          const amount = smooth(Math.min(1, returnTime / .36))
+          this.current = mix(this.current, overview, amount)
+          if (!clash && !ending && expansion < DOMAIN_WAVE && flight.expansion) {
+            const b = active(g)
+            const close = { x: b.x, y: b.y + .6, z: b.z, height: overview.height * .68 }
+            const push = Math.sin(Math.PI * expansion / DOMAIN_WAVE) ** 2
+            this.current = mix(this.current, close, .68 * push)
+          }
+        }
       } else if (hit && impactVisible(g, hit)) {
         // With motion reduced use a static cut at impact. For an incoming
         // blind shot wait until the splash itself is visible.

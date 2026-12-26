@@ -1,9 +1,10 @@
 import { active, isCPU } from '../core/state.js'
 import { accept, restore } from '../core/actions.js'
 import { applyBounce, applyImpact } from '../core/combat.js'
-import { chargeDomain, domainShot } from '../core/domain.js'
-import { commitPosition, finishShot, ready } from '../core/turns.js'
-import { advance, holdFlash } from '../effects.js'
+import { chargeDomain, commitDomainShot } from '../core/domain.js'
+import { commitPosition, finishShot, handoffPlan, ready } from '../core/turns.js'
+import { advance, startFlash } from '../effects.js'
+import { domainCue } from '../domain-timing.js'
 import { period } from '../guard.js'
 import { launch } from '../physics.js'
 import { homeChart, observeFleet, detected } from '../recon.js'
@@ -95,7 +96,7 @@ export class BattleSession {
     const b = active(g), before = b.shield
     b.lastPower = this.power = power
     const pickup = commitPosition(g)
-    g.domain = domainShot(g, power)
+    commitDomainShot(g, power)
     this.history.length = 0
     this.stats[g.turn].shots++
     this.snapTime = 0
@@ -139,35 +140,35 @@ export class BattleSession {
     g.shieldTime = (f.startClock + f.elapsed) % period
     const first = f.rabbit?.first
     if (first?.damage && !first.applied) applyBounce(g, first)
+    // A physical release can precede the score by the entire ruler flight.
+    if (!hadContact && f.fallen && f.flashOnRelease) startFlash(f, f.result, this.reduced)
     events.flight?.(f, hadContact, result)
     if (!result) return
     if (!this.scored) {
       this.scored = true
       const victim = g.boats[result.victim], before = victim.hp
       applyImpact(g, result)
+      const shooter = active(g), hadDomain = !!shooter.domainUntil
       const participants = chargeDomain(g, result)
       if (participants) f.expansion = { participants, time: f.elapsed }
+      else if (hadDomain && (!shooter.domainUntil || handoffPlan(g).expires))
+        f.domainEnd = { side: shooter.side, time: f.elapsed }
       if (victim.hp <= 0) {
         const sunk = [result, ...(result.others || [])].filter(hit => !g.boats[hit.victim].hp)
         f.sinking = true
         f.sunk = sunk.map(hit => hit.victim)
         f.sinkAge = 0
         const critical = sunk.find(hit => hit.part === 'ruler' || hit.launcher)
-        if (critical) {
-          const { victim, hit, pellet = 0 } = critical
-          f.blackFlash = { victim, hit, age: 0, incoming: f.balls[pellet].incoming }
-        }
+        if (critical && !f.blackFlash) startFlash(f, critical, this.reduced)
       }
-      if (f.blackFlash && !this.reduced) holdFlash(f)
-      else if (result.fall && this.closeups && !this.reduced) f.stop = 0.17
       if (result.opening?.damage || result.damage || result.lost || result.others?.some(r => r.damage))
         this.stats[g.turn].hits++
       events.impact?.(result, before)
     }
-    const age = f.elapsed - f.impactTime - (f.fallen ? 0.82 : 0)
+    const age = f.scoreAge
     if (f.sinking) f.sinkAge = age
     events.score?.(f, age)
-    if (age > recoveryTime(f, this.reduced)) this.finish()
+    if (age > recoveryTime(f, this.reduced) && !domainCue(g, f, this.reduced)) this.finish()
   }
 
   finish() {

@@ -121,6 +121,7 @@ export function outfit(spec, side, pilot = 0, ammo = 0) {
     max: hp,
     energy: 0,
     domainUntil: 0,
+    domainShots: 0,
     shield: perk.shields ?? 0,
     offset: 0,
     extensions: spec.guns.map(() => 0.5),

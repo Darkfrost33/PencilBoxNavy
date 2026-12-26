@@ -11,7 +11,7 @@ import { velocity } from './core/aim.js'
 import { applyBounce } from './core/combat.js'
 import { addBoat, addTerrain, makeGuard, moveGuard, mountRotation, rigid, vec } from './physics/bodies.js'
 import { assess, detonate } from './physics/contacts.js'
-import { guideShot, onTarget } from './physics/guidance.js'
+import { correction, guideShot } from './physics/guidance.js'
 export { assess }
 
 export class Flight {
@@ -320,6 +320,14 @@ export class Flight {
     }
     this.resolved = true
   }
+  // Contact releases the ruler immediately. Only its measured resting place
+  // can commit damage, even if presentation pauses the simulation in between.
+  get scoreAge() {
+    return this.elapsed - this.impactTime - (this.fallen ? .82 : 0)
+  }
+  get outcome() {
+    return this.fallen && !this.resolved ? undefined : this.result
+  }
   tick(seconds, pauseAtHit = false, observe) {
     const step = this.step
     this.acc += seconds
@@ -367,7 +375,8 @@ export class Flight {
       this.acc -= step
       this.elapsed += step
       // A fast shell can graze a sight boundary between rendered frames.
-      // Only the live simulation supplies an observer, never a prediction.
+      // A prediction may pass an observer only to sample the guidance approach;
+      // recon and fog updates belong to the live simulation alone.
       if (!this.settled && observe) observe(this)
       if (this.relay && !this.relay.scored && !this.result) {
         if (!this.relay.launched) this.kickProp()
@@ -406,22 +415,28 @@ export class Flight {
           ball.linearDamping = 0.8
           ball.angularDamping = 0.88
         }
-        if (pauseAtHit && (this.result.damage >= HEAVY || this.cinema?.heavy)) {
+        if (pauseAtHit && (this.flashOnRelease || this.result.damage >= HEAVY || this.cinema?.heavy)) {
           this.acc = 0
           break
         }
       }
       if (this.fallen && this.elapsed - this.impactTime >= 0.28) this.fallen.collisionFilterMask = -1
-      if (this.fallen && !this.resolved && this.elapsed - this.impactTime >= 0.82) this.resolveDrop()
+      if (this.fallen && !this.resolved && this.scoreAge >= 0) this.resolveDrop()
     }
-    if (this.fallen && !this.resolved) return
-    return this.result
+    return this.outcome
   }
 }
 
-function predict(probe) {
+function predict(probe, approach) {
+  // Only sample the centre pellet's free flight. Its first contact can be
+  // much earlier than the end of a spread, relay, skip or rabbit hop.
+  const observe = approach && (f => {
+    const b = f.ball
+    if (!b.done && !b.skipped && !f.rabbit && b.position.y > 0)
+      approach.push(b.position.clone())
+  })
   for (let i = 0; i < (probe.timeout + 1) / 0.05; i++)
-    if (probe.tick(0.05)) break
+    if (probe.tick(0.05, false, observe)) break
   return probe
 }
 
@@ -436,19 +451,24 @@ export function launch(g, power, enable = true, random = Math.random) {
   const speed = Math.hypot(v.x, v.z)
   const { time, range } = descendingArc({ flat: speed, up: v.y }, -origin.y)
   f.track = { time, range, speed }
-  const guaranteed = g.domain?.guaranteed === true
-  if (!enable && !guaranteed) return f
-  let probe = predict(new Flight(g, power))
-  if (guaranteed && !onTarget(probe)) {
-    guideShot(f, g.domain.target)
-    if (enable) {
+  if (g.recon && !enable && !g.domain?.guaranteed) return f
+  const approach = g.domain?.guaranteed && [origin]
+  let probe = predict(new Flight(g, power), approach)
+  const aim = approach && correction(probe, g.domain.target, g.shotSeed, approach)
+  if (aim) {
+    guideShot(f, aim)
+    // The release cue below needs the guided outcome even without close-ups.
+    if (enable || !g.recon) {
       probe = new Flight(g, power)
-      guideShot(probe, g.domain.target)
+      guideShot(probe, aim)
       predict(probe)
     }
   }
-  if (!enable) return f
   const r = probe.result
+  // Twin Peaks can deal lethal damage even when the released ruler catches
+  // the rim. Keep just the cue, leaving all scoring to the live simulation.
+  f.flashOnRelease = !g.recon && !!r?.slip && (!!r.lost || r.damage >= probe.target.hp)
+  if (!enable) return f
   if (r && !g.recon) {
     const { x, y, z } = r.hit
     f.track = {

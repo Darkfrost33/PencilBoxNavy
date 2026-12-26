@@ -125,6 +125,34 @@ export function play(which) {
       tap(0.55, 0.119, 800)
       tone(415, 135, 0.49, 0.042)
       break
+    case 'domainTurn':
+      tone(310, 1880, .16, .086, 'triangle')
+      tone(1760, 540, .31, .065, 'sine', .07)
+      tap(.29, .13, 3200, .04)
+      break
+    case 'domainOpen':
+      tone(515, 82, .3, .13, 'triangle')
+      tone(86, 465, .59, .16, 'sine', .035)
+      tone(1440, 660, .46, .05, 'sine', .23)
+      break
+    case 'domainClash':
+      tone(390, 70, .42, .14, 'triangle')
+      tone(79, 180, .87, .15)
+      tone(82, 199, .81, .11, 'triangle', .09)
+      break
+    case 'domainEnd':
+      tone(880, 245, .43, .088)
+      tone(1340, 395, .36, .052, 'triangle', .052)
+      tone(210, 68, .46, .102, 'sine', .13)
+      break
+    case 'domainBreak':
+      tone(226, 42, .56, .29, 'triangle')
+      tone(120, 35, .72, .23)
+      for (let i = 0; i < 11; i++) {
+        const pitch = 1350 + (i * 1063) % 2840
+        tone(pitch, pitch * .41, .12 + (i % 3) * .09, .042, 'sine', .002 * i * i)
+      }
+      break
     case 'bubbles':
       tap(0.85, 0.28, 670)
       ;[340, 415, 260, 510, 365, 288, 610].forEach((n, i) =>

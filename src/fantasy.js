@@ -2,7 +2,7 @@ import { editions } from './editions.js'
 import palettes from '../data/palettes.json' with { type: 'json' }
 import * as T from 'three'
 import { clamp } from './game.js'
-import { SINK_DURATION, WAVE_CREST } from './effects.js'
+import { impactBurst, SINK_DURATION, WAVE_CREST } from './effects.js'
 const tau = Math.PI * 2,
   white = 0xfff6db,
   ink = 0x1c354b
@@ -459,17 +459,17 @@ export function comic(scene) {
   const stars = Array.from({ length: 17 }, (_, i) => sticker(star, fill[i % 4]))
   const mist = Array.from({ length: 9 }, () => oval(root, fill[2], 0, 0, 0, 0.14, 0.14, 0.14))
   return (f, cam) => {
-    const r = f?.result,
-      t = r ? f.elapsed - f.impactTime : 9
+    const r = f?.result, burst = impactBurst(f)
+    const t = burst?.age ?? 9
     const desk = r?.part === 'desk'
     waterHit(desk ? r.hit : null, t, r?.damage ? 1.04 : 0.81)
     sunk(f?.sinking ? f.target : null, (f?.sinkAge || 0) - 0.76, 1.75)
-    root.visible = !!r && !f.blackFlash && !desk && r.part !== 'gap' && t < 0.86
+    root.visible = !!burst && !desk && r.part !== 'gap' && t < 0.86
     if (!root.visible) return
     root.position.copy(r.hit)
     root.position.y += 0.2
     root.quaternion.copy(cam.quaternion)
-    const power = clamp((r.damage + 12) / 54, 0.44, 1.4)
+    const power = clamp((burst.strength + 12) / 54, 0.44, 1.4)
     root.scale.setScalar(power)
     const pulse = smooth((0.33 - t) / 0.24)
     sun.visible = pulse > 0
