@@ -98,18 +98,6 @@
 #traits footer .face { width: 2.5em; }
 #traits section p { text-wrap: pretty; }
 #traits section em:empty { display: none; }
-#game.localMatch #traits .identity small { display: block; padding-right: 22px; }
-#game.localMatch #traits .identity .face { flex: none; }
-#game.localMatch #traits footer { gap: clamp(6px, 2vw, 10px); }
-#game.localMatch #traits footer button { flex-direction: column; border-color: var(--ink); }
-#game.localMatch #traits footer .face { width: min(11vw, 2.55em); }
-#game.localMatch #traits footer span {
-  width: 100%;
-  padding-block: 2px;
-  color: white;
-  font-size: clamp(10px, 2.6vw, 12px);
-  white-space: nowrap;
-}
 
 @media (max-height: 500px) {
   #traits { font-size: 13px; }

@@ -8,8 +8,7 @@ import {
   defaultSkin, compileAmmo, portrait, expression,
 } from '../src/roster.js'
 import { editions } from '../src/editions.js'
-import { rookie, compileRoute, ROUTE, STAGES, schoolMatch, readSeason, saveSeason, validSeason } from '../src/season.js'
-import { roster, lastRoster, saveRoster } from '../src/loadouts.js'
+import { rookie, compileRoute, ROUTE, schoolMatch, readSeason, saveSeason, validSeason } from '../src/season.js'
 import { pilotCss } from '../scripts/pilot-art.mjs'
 import { checkCombat, checkContent, checkSkills } from '../scripts/check-content.mjs'
 import combat from '../data/combat.json' with { type: 'json' }
@@ -107,17 +106,17 @@ test('malformed ammo fails before a projectile or preview can be created', () =>
   assert.throws(() => compileAmmo({ ...spread, mass: 0 }), /stats/)
 })
 
-test('school recon is opt-in, validated and independent of world fleet rules', (t) => {
+test('school recon is opt-in, validated and independent of ship type', (t) => {
   const index = campaign.stages.findIndex(({ id }) => id === 'gust')
   const stage = campaign.stages[index]
-  const original = STAGES[index]
+  const original = ROUTE[index]
   const options = { sight: 2, shellSight: 1.5, flareShots: 2 }
   const compile = (recon) => compileRoute([{ ...stage, recon }])[0]
   assert.equal(schoolMatch(rookie(), index).recon, undefined)
   for (const bad of [null, {}, { ...options, sight: 0 }, { ...options, shellSight: NaN }, { ...options, flareShots: 1.2 }])
     assert.throws(() => compile(bad), /recon/)
-  STAGES[index] = compile(options)
-  t.after(() => { STAGES[index] = original })
+  ROUTE[index] = compile(options)
+  t.after(() => { ROUTE[index] = original })
   const g = schoolMatch(rookie(), index, () => 0.42)
   assert.equal(g.naval, undefined)
   assert.equal(g.recon.seed, 0.42)
@@ -131,8 +130,8 @@ test('legacy season is readable, new saves prefer IDs, and reset removes locked 
   const key = 'pencilbox.arcade.v1'
   const legacy = { cleared: 1, levels: [0, 0, 0, 0], hull: 2, ammo: 0, trait: 9 }
   records.set(key, JSON.stringify(legacy))
-  assert.deepEqual(readSeason(), { ...legacy, international: 0 })
-  const pick = { ...legacy, international: 0, skin: defaultSkin(legacy.trait) }
+  assert.deepEqual(readSeason(), legacy)
+  const pick = { ...legacy, skin: defaultSkin(legacy.trait) }
   assert.ok(saveSeason(pick))
   const written = JSON.parse(records.get(key))
   assert.equal(written.ids.trait, CLASS[pick.trait].id)
@@ -141,15 +140,4 @@ test('legacy season is readable, new saves prefer IDs, and reset removes locked 
   Object.assign(pick, rookie())
   assert.ok(validSeason(pick))
   assert.equal(pick.skin, null)
-})
-
-test('local lineup IDs override obsolete numeric slots, preserving default and empty skins', (t) => {
-  const records = storage(t)
-  const pick = { ...roster(true), map: 1, skins: [null, -1] }
-  assert.ok(saveRoster(pick))
-  const key = 'pencilbox.lineup.v1.solo'
-  const written = JSON.parse(records.get(key))
-  assert.deepEqual(written.ids.pilots, pick.pilots.map((slot) => CLASS[slot].id))
-  records.set(key, JSON.stringify({ ...written, pilots: [1, 0], map: 0 }))
-  assert.deepEqual(lastRoster(true), pick)
 })

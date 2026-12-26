@@ -72,14 +72,13 @@ export function addTerrain(world, g, b, power) {
       bridge.half * 2,
     ]).part = 'desk'
   for (const o of g.props) {
-    if (o.spent || o.fixed) continue
+    if (o.spent) continue
     const body = rigid(world, o, new Quaternion(), [o.w, o.h, o.d])
     body.part = 'prop'
     body.prop = o
   }
-  // Extend the offscreen floor as well as the launch range. A shot that
-  // sails over the edge still gets a normal landing instead of a false gap.
-  const floor = 300 * Math.max(1, b.launchSpeed ?? 1)
+  // A shot over the edge should land on the desk instead of triggering a false gap.
+  const floor = 300
   if (gap) {
     for (const sign of [-1, 1]) {
       const center = { x: sign * (floor / 4 + gap / 2), y: -0.36, z: 0 }

@@ -67,8 +67,7 @@ function buildShield(parent) {
     for (const m of mats) m.opacity = ghost ? 0.49 : 0.95
   }
 }
-// The group is in world coordinates so the firing and defending clients
-// see the same orbit, even on slopes and through cinematic slow motion.
+// World coordinates keep the orbit consistent on slopes and in slow motion.
 function shieldFleet(scene) {
   const plates = [],
     bits = []

@@ -1,14 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { active, accept, combat, createMatch, createMatchFromSpec, gauge, propose, RAD, target } from '../src/game.js'
-import practice from '../data/practice.json' with { type: 'json' }
+import { active, accept, combat, createMatch, gauge, propose, RAD, target } from '../src/game.js'
 import { Flight } from '../src/physics.js'
 import { AMMO, CLASS } from '../src/roster.js'
 import { MAPS } from '../src/grounds.js'
 import { rookie, schoolMatch } from '../src/season.js'
 import { dockTip } from '../src/training.js'
 import { prepareMeter, renderPower } from '../src/charge.js'
-import { renderSight } from '../src/scope.js'
 import { t } from '../src/i18n.js'
 
 test('the starter lesson suggests a real shot only from the instructed position', () => {
@@ -48,7 +46,7 @@ test('a shared display shows the active boat’s last shot, including zero, with
   b.lastPower = .5
   prepareMeter(g, ids)
   assert.equal(ids.lastMark.style.bottom, '50%')
-  assert.equal(ids.lastPower.textContent, t('scope.previous', { power: 50 }))
+  assert.equal(ids.lastPower.textContent, t('hud.previous', { power: 50 }))
   for (const elapsed of [.8, .92, 1]) {
     renderPower(ids, gauge(elapsed, b))
     assert.equal(ids.powerNote.textContent, '50%')
@@ -86,25 +84,22 @@ test('the pierce cue agrees with the actual flight at the threshold and disappea
   assert.ok(ids.pierceMark.hidden && ids.piercePower.hidden)
 })
 
-test('scope and meter round the previous shot down near the threshold only when piercing is possible', () => {
-  const pilot = CLASS.find((c) => c.skill === 'pierce').id
-  const { arena, seats } = practice.world
-  const g = createMatchFromSpec({ arena, seats: [{ ...seats[0], pilot }, seats[1]] })
-  const ids = { ...meter(), bearingDial: {}, scopeRange: {}, scopeWind: {} }
-  const board = { scope: true, scopeCenter: { x: 50, y: 50 }, screen: () => board.scopeCenter }
+test('the meter rounds the previous shot down near the threshold only when piercing is possible', () => {
+  const pilot = CLASS.findIndex((c) => c.skill === 'pierce')
+  const books = MAPS.findIndex((m) => m.id === 'books')
+  const g = createMatch([0, 1], true, [pilot, 1], [0, 0], books)
+  const ids = meter()
   const threshold = Math.round(combat.piercePower * 100)
   function check(power, expected) {
     active(g).lastPower = power
     prepareMeter(g, ids)
-    renderSight(g, ids, board)
-    assert.equal(ids.lastPower.textContent, t('scope.previous', { power: expected }))
-    assert.ok(ids.scopeWind.textContent.endsWith(ids.lastPower.textContent))
+    assert.equal(ids.lastPower.textContent, t('hud.previous', { power: expected }))
   }
   check(combat.piercePower - .001, threshold - 1)
   check(combat.piercePower, threshold)
   g.turn = 1
   check(combat.piercePower - .001, threshold)
   g.turn = 0
-  g.ground = { ...g.ground, blocks: [] }
+  g.ground = { ...MAPS[books], blocks: [] }
   check(combat.piercePower - .001, threshold)
 })

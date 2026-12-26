@@ -1,7 +1,7 @@
 import {
-  AP_UNIT, RAD, orbitMove, inSupply, active, rivals, fireOrder, propose, bearing, plan, arenaAim, clamp,
+  AP_UNIT, RAD, orbitMove, inSupply, active, rivals, fireOrder, propose, bearing, plan, clamp,
 } from './game.js'
-import { fireContact, isHomeTeam, observeFleet } from './recon.js'
+import { fireContact, observeFleet } from './recon.js'
 import { mapFor, wind } from './grounds.js'
 
 // Look down a lane at desk height, without predicting a hit or a charge.
@@ -25,7 +25,7 @@ function obstruction(map, a, b) {
 }
 function rulerSetting(boat, range, random) {
   if (boat.perk.skill === 'spring') return boat.springEnd === -1 ? 0.72 : 0.28
-  const variation = boat.launchSpeed ? 0.11 : random() * 0.22
+  const variation = random() * 0.22
   return clamp(0.98 - range * 0.032 + variation, 0.08, 0.94)
 }
 export function cpuRuler(g, random = Math.random) {
@@ -43,40 +43,13 @@ function chartOrder(g, random, angleTo) {
   const b = active(g), { scale } = g.recon.field
   // With no reports, sweep the opposing half in lanes. The search uses
   // public board and seat information, independent of hidden spawn jitter.
-  const forward = g.naval ? isHomeTeam(g, b) : b.x <= 0
-  const lane = g.naval ? Math.floor(b.side / g.recon.charts.length) : b.side
+  const forward = b.x <= 0
   const pin = fireContact(g, random, angleTo) ?? {
     x: (forward ? 1 : -1) * scale * (7 + random() * 2),
-    z: scale * (4 * ((g.round + lane) % 3 - 1) + 2 * random() - 1),
+    z: scale * (4 * ((g.round + b.side) % 3 - 1) + 2 * random() - 1),
     h: 1.2, y: 0,
   }
   g.recon.order = { x: pin.x, y: pin.y, z: pin.z, h: pin.h, evaded: pin.evaded }
-}
-
-function navalPlan(g, random, heading) {
-  const b = active(g), pin = fireOrder(g)
-  const error = (random() - .5) * .075 * (isHomeTeam(g, b) ? 1 : g.aimError ?? 1)
-  let move = propose(g, 'move', {})
-  if (b.ship.role !== 'main' && !g.followUp) {
-    const leader = g.boats.find((o) => o.hp && o.team === b.team && o.ship.role === 'main')
-    // Escorts shadow the flagship. Scouts close aggressively until their
-    // own sensors cover the contact, then leave room to fire and maneuver.
-    const guarding = leader && (b.ship.intercepts || b.ship.concealment)
-    const destination = guarding ? leader : pin
-    const dx = destination.x - b.x, dz = destination.z - b.z
-    const stop = guarding ? 11 : b.ship.sight * .66
-    const d = Math.hypot(dx, dz)
-    const step = Math.min(Math.max(0, d - stop), b.speed * 3.4)
-    for (const a of [0, .65, -.65, 1.2, -1.2]) {
-      const yaw = Math.atan2(dz, dx) + a
-      const trial = propose(g, 'move', { dx: step * Math.cos(yaw), dz: step * Math.sin(yaw) })
-      if (trial.issue || Math.abs(heading(trial.pose, pin) + error) > b.turn * RAD * (g.ap - trial.cost - AP_UNIT) / AP_UNIT)
-        continue
-      move = trial
-      break
-    }
-  }
-  return { move, angle: heading(move.pose, pin) + error }
 }
 
 export function cpuPlan(g, random = Math.random) {
@@ -84,24 +57,11 @@ export function cpuPlan(g, random = Math.random) {
   const choose = (pose) => propose(g, 'move', pose)
   const heading = (position, foe) => {
     const range = Math.hypot(position.x - foe.x, position.z - foe.z)
-    if (position.launchSpeed) {
-      // The CPU turns before changing the shim and sliding the ruler. Account
-      // for both settings when estimating the duration of an exposed crossing.
-      const extensions = [...position.extensions], shims = [...position.shims]
-      const old = extensions[g.gun], span = g.ap / AP_UNIT
-      if (!position.detained) {
-        const setting = rulerSetting(position, range, random)
-        extensions[g.gun] = g.naval ? setting : clamp(setting, old - span, old + span)
-      }
-      shims[g.gun] = arcSetting(map, position, foe, range)
-      return arenaAim({ ...position, extensions, shims }, foe, g.gun, wind(g)).angle
-    }
     const dz = wind(g) * 0.5 * (range / 15) ** 2
     return bearing(position, { x: foe.x, z: foe.z - dz }, b.guns[g.gun])
   }
   if (g.recon) {
     chartOrder(g, random, point => heading(b, point))
-    if (g.naval) return navalPlan(g, random, heading)
     if (g.followUp) return { move: choose({}), angle: 0 }
   }
   const draft = plan(g, random), t = fireOrder(g)
@@ -138,9 +98,7 @@ export function cpuPlan(g, random = Math.random) {
     const arc = orbitMove(g)
     if (arc) return { move: arc, angle: rotation(arc.pose) }
   }
-  // Across a full arena, close the distance instead of repeatedly stacking
-  // shields. A damaged boat still diverts to a repair pickup.
-  if (g.supply && !(b.launchSpeed && Math.hypot(t.x - b.x, t.z - b.z) > 45 && b.shield && g.supply.kind === 'shield')) {
+  if (g.supply) {
     // Consider the centre and the near edge of the real pickup circle.
     // A shorter path can leave enough stamina to finish turning.
     const s = g.supply,

@@ -104,30 +104,14 @@ export function supplies(scene) {
     shell.material = lid.material = cross.visible ? red : blue
   }
 }
-export function marker(p, b, arena) {
+export function marker(p, b) {
   const activeRing = group(p, lidSide(b) * lidDepth(b) * 0.5, 0.054, 0),
-    rad = Math.hypot(b.w + lidDepth(b), b.d) * 0.5 + (arena ? .76 : .18)
+    rad = Math.hypot(b.w + lidDepth(b), b.d) * 0.5 + .18
   const m = new T.MeshBasicMaterial({ color: 0xfff4cf, transparent: true, opacity: 0.94, side: T.DoubleSide })
-  const border = arena && new T.MeshBasicMaterial({ color: 0x192a46, transparent: true, depthWrite: false })
-  if (arena) {
-    m.color.setHex(0xffd55b)
-    m.depthWrite = false
-  }
-  const ring = (radius, half, start, length, material) => {
-    const arc = mesh(activeRing, new T.RingGeometry(radius - half, radius + half, 14, 1, start, length),
-      material, 0, 0, 0, false)
-    arc.rotation.x = -Math.PI * 0.5
-    if (arena) arc.renderOrder = material === m ? .25 : .24
-  }
-  if (arena) {
-    for (let i = 0; i < 4; i++) {
-      const a = i * Math.PI / 2
-      ring(rad, .34, a + .19, 1.19, border)
-      ring(rad, .21, a + .23, 1.11, m)
-    }
-  } else {
-    for (let i = 0; i < 32; i++)
-      if (i !== 7 && i !== 8) ring(rad, .047, i * Math.PI / 16 + .028, .138, m)
+  for (let i = 0; i < 32; i++) {
+    if (i === 7 || i === 8) continue
+    const arc = new T.RingGeometry(rad - .047, rad + .047, 14, 1, i * Math.PI / 16 + .028, .138)
+    mesh(activeRing, arc, m, 0, 0, 0, false).rotation.x = -Math.PI * 0.5
   }
   const arrows = group(activeRing, b.guns[0], 0.02, -rad - 0.1)
   const arrow = new T.Shape()
@@ -138,11 +122,10 @@ export function marker(p, b, arena) {
   arrow.lineTo(0, 0.38)
   arrow.lineTo(-0.35, 0.13)
   for (let i = 0; i < 2; i++) {
-    const obj = mesh(arrows, new T.ShapeGeometry(arrow), m, 0, 0, -i * (arena ? .39 : .32), false)
+    const obj = mesh(arrows, new T.ShapeGeometry(arrow), m, 0, 0, -i * .32, false)
     obj.rotation.x = -Math.PI / 2
-    if (arena) obj.renderOrder = .26
   }
-  arrows.scale.setScalar(arena ? 3.4 : 1.48)
+  arrows.scale.setScalar(1.48)
   return { activeRing, arrows }
 }
 export function impactLines(scene) {

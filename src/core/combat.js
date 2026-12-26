@@ -2,7 +2,6 @@ import { active, clamp, enemy, RAD, target } from './state.js'
 import { deckLocal, lever, lidSide, lidDepth } from './geometry.js'
 import { applyImpactSkills } from '../impact-skills.js'
 import { recordSalvo } from '../recon.js'
-import { prepareNavalHit, spendInterception } from '../naval.js'
 import { loadAt } from '../roster.js'
 
 export const MAX_INK = 12
@@ -59,10 +58,6 @@ function inkSpot(t, contact, ammo) {
 function applyContact(g, result, primary) {
   const t = g.boats[result.victim] || target(g)
   if (!enemy(g, t)) return
-  if (g.naval) {
-    prepareNavalHit(g, t, result)
-    spendInterception(g, result)
-  }
   if (primary) {
     g.foe = t.side
     if (result.damage || result.lost) g.lastHit = t.side

@@ -1,5 +1,4 @@
-import { AP, AP_UNIT, FLEET, mobility } from './game.js'
-import { AMMO, CLASS, outfit } from './roster.js'
+import { AP, AP_UNIT, mobility } from './game.js'
 import { upgrades } from './season.js'
 import { t } from './i18n.js'
 
@@ -30,22 +29,10 @@ export function statLabel(stat, value) {
     : ''
   return `<span class="statName"><span class="statText">${name}</span>${help}</span>`
 }
-export function attributes(step, pending, side, index) {
-  if (!step) {
-    const p = CLASS[index]
-    return (
-      '<div class="skillCard"><small>' +
-      p.when +
-      '</small><strong>' +
-      p.trait +
-      '</strong><p>' +
-      p.desc +
-      '</p></div>'
-    )
-  }
+export function attributes(category, item) {
   let rows
-  if (step === 2) {
-    const a = AMMO[index]
+  if (category === 'ammo') {
+    const a = item
     const count = a.spread?.length || 1
     rows = [
       [t('stat.speed'), a.speed, 1.2, pct(a.speed)],
@@ -54,8 +41,7 @@ export function attributes(step, pending, side, index) {
       [a.spread ? t('stat.pelletMass') : t('stat.mass'), a.mass, 0.07, Math.round(1000 * a.mass) + 'g'],
     ]
   } else {
-    const pilot = pending.pilots[side]
-    const b = pending.ship?.(index) || outfit(FLEET[index], side, pilot)
+    const b = item
     rows = [
       [t('stat.hp'), b.hp, 145, b.hp],
       [turn, b.turn, 66, mobility(b).turn],
@@ -72,6 +58,6 @@ export function attributes(step, pending, side, index) {
       )
       .join('') +
     '</div>' +
-    (step === 1 ? `<small class="apNote">${t('hud.apHint', { ap: AP })}</small>` : '')
+    (category === 'types' ? `<small class="apNote">${t('hud.apHint', { ap: AP })}</small>` : '')
   )
 }

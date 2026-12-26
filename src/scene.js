@@ -1,20 +1,17 @@
 import { inkLayer } from './ink.js'
 import { effectsForBoat } from './status.js'
-import { arenaRadius, mapFor } from './grounds.js'
+import { mapFor } from './grounds.js'
 import { scenery } from './scenery.js'
-import { rimWidth } from './tournament.js'
 import { seaMist } from './sea-mist.js'
 import { detected, homeChart, impactVisible, inView, isHomeTeam } from './recon.js'
-import { arenaFrame, lightTable, sightCamera } from './arena-camera.js'
 import { BattleCamera, playerFrame } from './battle-camera.js'
 import { imagination, comic } from './fantasy.js'
 import { Sketch } from './sketch.js'
 import { boatVisible, rulerPose } from './effects.js'
 import * as T from 'three'
 import { AMMO } from './roster.js'
-import * as art from './art.js'
 import { inSupply, RW, lidSide, loadHeight, RAD, point, lever, lidDepth, silhouette, clamp } from './game.js'
-import { group, box, rod, flat, mesh, tex } from './rendering/primitives.js'
+import { group, box, rod, flat, mesh } from './rendering/primitives.js'
 import { boat, rubber, previewGhost } from './rendering/models.js'
 import { desk, book } from './rendering/desk.js'
 import { supplies, marker, impactLines, particles } from './rendering/battle-effects.js'
@@ -32,13 +29,16 @@ export class Board {
     renderer.shadowMap.type = T.PCFSoftShadowMap
     renderer.shadowMap.autoUpdate = false
     const scene = (this.scene = new T.Scene())
-    scene.background = this.woodBackground = new T.Color(0xa67243)
-    this.arenaBackground = new T.Color(0x102342)
+    scene.background = new T.Color(0xa67243)
     scene.add(new T.HemisphereLight(0xd0deff, 0xffb47f, 1.24))
-    const sun = this.sun = new T.DirectionalLight(0xffe0b4, 3.36)
+    const sun = new T.DirectionalLight(0xffe0b4, 3.36)
     sun.castShadow = true
     sun.shadow.mapSize.set(2048, 2048)
     sun.shadow.normalBias = 0.012
+    sun.position.set(-13, 17, -12)
+    Object.assign(sun.shadow.camera, { left: -21, right: 21, bottom: -20, top: 20, near: 0.1, far: 70 })
+    sun.shadow.camera.updateProjectionMatrix()
+    sun.shadow.bias = -0.00018
     scene.add(sun)
     const bounce = new T.DirectionalLight(0xc4d9ff, 0.62)
     bounce.position.set(3, 4, 5)
@@ -64,12 +64,6 @@ export class Board {
   }
   reset(g) {
     const map = mapFor(g)
-    this.arenaScale = map.arena ? map.scale : 1
-    lightTable(this.sun, this.arenaScale)
-    this.scope = false
-    this.scopeCenter = null
-    this.scene.background = map.arena ? this.arenaBackground : this.woodBackground
-    this.scene.fog = null
     this.animateScenery = this.scenery(map, g.props)
     this.voyage = this.ghost = null
     this.framing = new BattleCamera()
@@ -89,9 +83,9 @@ export class Board {
     this.imagine.reset()
     while (this.status.length < g.boats.length) this.status.push(effectsForBoat(this.scene))
     this.models = g.boats.map((b) => {
-      const m = boat(this.objects, b, g.local)
+      const m = boat(this.objects, b)
       m.ink = inkLayer(m)
-      return { ...m, ghost: previewGhost(this.objects, b), ...marker(m.base, b, map.arena) }
+      return { ...m, ghost: previewGhost(this.objects, b), ...marker(m.base, b) }
     })
     this.balls.flat().forEach((ball) => (ball.visible = false))
     this.shadows()
@@ -146,14 +140,14 @@ export class Board {
     scene.add(rim)
     return { scene, sun, canvas: this.previewRenderer.domElement }
   }
-  preview(spec, side, ammo = 0, skin = -1, teamPaint = false) {
+  preview(spec, side, ammo = 0, skin = -1) {
     const { scene, sun, canvas } = this.previewStage(460, 312, side)
     const camera = new T.OrthographicCamera(-4.08, 4.08, 2.77, -2.77, 0.1, 48)
     if (spec) {
       const mid = lidSide({ side }) * lidDepth(spec) * 0.5
       camera.position.set(mid + (side ? -13 : 13), 15, side ? -5 : 5)
       camera.lookAt(mid, 0.63, -0.48)
-      const model = boat(scene, { ...spec, side, skin, loads: spec.guns.map(() => ammo) }, teamPaint)
+      const model = boat(scene, { ...spec, side, skin, loads: spec.guns.map(() => ammo) })
       // Fit the actual raised lid, tools and launcher in camera space. Exclude
       // invisible ammo and the oversized transparent contact shadow plane.
       const bounds = new T.Box3(), part = new T.Box3(), toCamera = new T.Matrix4()
@@ -181,31 +175,6 @@ export class Board {
     sun.shadow.dispose()
     return canvas.toDataURL()
   }
-  inspectCase(spec) {
-    const { scene, sun, canvas } = this.previewStage(1152, 768, 0)
-    sun.shadow.mapSize.set(1024, 1024)
-    const camera = new T.PerspectiveCamera(28, 1.5, 0.1, 110)
-    const model = boat(scene, spec)
-    const offset = lidSide(spec) * lidDepth(spec) * 0.5
-    model.base.position.x = -offset
-    const wood = tex('wood', art.wood, { color: 0xe4d7d2, roughness: 0.69 })
-    flat(scene, 140, 93.33, wood, 0, 0, 0)
-    const center = new T.Vector3(0, spec.h, -0.43)
-    // Orbit a stationary model. Sun, contact shadows and surface grain stay put.
-    const radius = spec.d * 2.43 + 2.15
-    function orbit(yaw, tilt) {
-      camera.position.setFromSphericalCoords(radius, tilt, yaw - Math.PI / 2).add(center)
-      camera.lookAt(center)
-    }
-    return {
-      canvas,
-      draw: (yaw, tilt) => {
-        orbit(yaw, tilt)
-        this.previewSketch.render(scene, camera)
-      },
-      dispose: () => sun.shadow.dispose(),
-    }
-  }
   pick(x, y, height = 0) {
     const ray = new T.Raycaster()
     ray.setFromCamera({ x: (x / this.w) * 2 - 1, y: 1 - (y / this.h) * 2 }, this.camera)
@@ -221,35 +190,28 @@ export class Board {
       this.high = this.reduced || g.phase === 'snap' || flight
         ? +this.top : this.high + clamp(+this.top - this.high, -step, step)
     }
-    const map = mapFor(g), arena = !!map.arena, scoped = arena && this.scope && !flight
+    const map = mapFor(g)
     const high = this.high ** 2 * (3 - 2 * this.high), portrait = w / h < 1.18
-    const pitch = !arena ? .808 : portrait ? 1.14 : h <= 560 && w / h > 1.9 ? .51 : .635
+    const pitch = .808
     const elev = pitch + high * (1.498 - pitch)
-    const radius = arena ? arenaRadius(map.scale) : 0
-    const yaw = (this.yaw = portrait && !this.home ? (arena ? -Math.PI / 2 : -1.115) : (map.cameraYaw ?? 0)),
-      dist = (arena ? 50 : 40) * this.arenaScale
+    const yaw = (this.yaw = portrait && !this.home ? -1.115 : (map.cameraYaw ?? 0)),
+      dist = 40
     const mid = g.boats.map(silhouette)
     const chartView = homeChart(g)
     this.mist(chartView, time, this.reduced)
     const shown = (i) => detected(g, g.boats[i]) && boatVisible(g.boats[i], flight)
     const phone = portrait && w <= 690
     const focus = new T.Vector3()
-    let breadth
-    const frame = arena && arenaFrame(radius + rimWidth, dist, elev, w / h, portrait)
-    if (frame) {
-      focus.set(Math.sin(yaw) * frame.offset, 0, Math.cos(yaw) * frame.offset)
-    } else {
-      const live = mid.filter((_, i) => shown(i))
-      if (!live.length) live.push({ x: 0, z: 0 })
-      const xs = live.map((o) => o.x),
-        zs = live.map((o) => o.z)
-      breadth = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs))
-      focus.set(
-        (Math.max(...xs) + Math.min(...xs)) / 2,
-        0.35,
-        (Math.max(...zs) + Math.min(...zs)) / 2 + 0.22,
-      )
-    }
+    const live = mid.filter((_, i) => shown(i))
+    if (!live.length) live.push({ x: 0, z: 0 })
+    const xs = live.map((o) => o.x),
+      zs = live.map((o) => o.z)
+    const breadth = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs))
+    focus.set(
+      (Math.max(...xs) + Math.min(...xs)) / 2,
+      0.35,
+      (Math.max(...zs) + Math.min(...zs)) / 2 + 0.22,
+    )
     const axis = new T.Vector3(Math.sin(yaw) * Math.cos(elev), Math.sin(elev), Math.cos(yaw) * Math.cos(elev))
     cam.position.copy(focus).addScaledVector(axis, dist)
     cam.lookAt(focus)
@@ -264,44 +226,39 @@ export class Board {
         }
       return points
     })
-    let visibleH
-    if (frame) {
-      visibleH = frame.height
-    } else {
+    let visibleH = Math.max(
+      11 + high * 1.55,
+      Math.min(14.6, breadth) + high * 2.4,
+      ((portrait ? 12.8 : Math.min(25.9, breadth + 6.96)) * h) / w,
+    )
+    const verticalPadding = phone ? h / Math.max(h * 0.205, h * 0.5 - 186) : 0
+    for (const p of bounds.filter((_, i) => shown(i)).flat()) {
+      const v = new T.Vector3(p.x, p.y, p.z).applyMatrix4(cam.matrixWorldInverse)
       visibleH = Math.max(
-        11 + high * 1.55,
-        Math.min(14.6, breadth) + high * 2.4,
-        ((portrait ? 12.8 : Math.min(25.9, breadth + 6.96)) * h) / w,
+        visibleH,
+        (dist / -v.z) *
+          Math.max(
+            (Math.abs(v.x) * 2.19 * h) / w,
+            Math.abs(v.y) * Math.max(verticalPadding, v.y > 0 ? 2.81 : 2.98),
+          ),
       )
-      const verticalPadding = phone ? h / Math.max(h * 0.205, h * 0.5 - 186) : 0
-      for (const p of bounds.filter((_, i) => shown(i)).flat()) {
-        const v = new T.Vector3(p.x, p.y, p.z).applyMatrix4(cam.matrixWorldInverse)
-        visibleH = Math.max(
-          visibleH,
-          (dist / -v.z) *
-            Math.max(
-              (Math.abs(v.x) * 2.19 * h) / w,
-              Math.abs(v.y) * Math.max(verticalPadding, v.y > 0 ? 2.81 : 2.98),
-            ),
-        )
-      }
-      // Reserve space above the control strip for the whole buoy. Keep the
-      // framing through the shot, even after commitPosition consumes the drop.
-      if (this.turnStart !== g.start) {
-        this.turnStart = g.start
-        this.frameDrop = isHomeTeam(g) ? g.supply : null
-      }
-      if (this.frameDrop && g.boats.length > 2) {
-        const s = this.frameDrop
-        const v = new T.Vector3(s.x, s.y, s.z).applyMatrix4(cam.matrixWorldInverse)
-        const space = Math.max(h * 0.2, h * 0.5 - (phone ? 147 : h < 520 ? 85 : 123))
-        visibleH = Math.max(
-          visibleH,
-          (dist / -v.z) * h * Math.max(((Math.abs(v.x) + 1.35) * 2.1) / w, (-v.y + 1.1) / space),
-        )
-      }
-      if (g.ground?.exit !== undefined) visibleH *= 1.19
     }
+    // Reserve space above the control strip for the whole buoy. Keep the
+    // framing through the shot, even after commitPosition consumes the drop.
+    if (this.turnStart !== g.start) {
+      this.turnStart = g.start
+      this.frameDrop = isHomeTeam(g) ? g.supply : null
+    }
+    if (this.frameDrop && g.boats.length > 2) {
+      const s = this.frameDrop
+      const v = new T.Vector3(s.x, s.y, s.z).applyMatrix4(cam.matrixWorldInverse)
+      const space = Math.max(h * 0.2, h * 0.5 - (phone ? 147 : h < 520 ? 85 : 123))
+      visibleH = Math.max(
+        visibleH,
+        (dist / -v.z) * h * Math.max(((Math.abs(v.x) + 1.35) * 2.1) / w, (-v.y + 1.1) / space),
+      )
+    }
+    if (g.ground?.exit !== undefined) visibleH *= 1.19
     if (!portrait && h <= 560) visibleH *= 1.065
     if (this.home) {
       focus.set(0, 0.56, 0)
@@ -314,7 +271,7 @@ export class Board {
     // The table fit is the optional overview. Aiming and flight use the
     // same camera projection as picking, labels and drag previews.
     const whole = { x: focus.x, y: focus.y, z: focus.z, height: visibleH }
-    const base = this.home ? whole : playerFrame(g, whole, w / h, high)
+    const base = this.home ? whole : playerFrame(g, whole, w / h)
     const view = this.framing.update(g, base, flight, w / h, dt, {
       locked: this.locked, reduced: this.reduced, followShots: this.followShots, switching,
     })
@@ -330,9 +287,6 @@ export class Board {
     cam.position.y += Math.sin(t * 83 - 1) * amplitude
     cam.position.z += Math.cos(t * 134) * amplitude * 0.6
     cam.updateMatrixWorld()
-    cam.near = arena ? Math.max(0.1, this.arenaScale * 0.5) : 0.1
-    // Include the floor behind the far edge in low, widescreen views.
-    cam.far = (arena ? 150 : 80) * this.arenaScale
     cam.fov = 2 * Math.atan(view.height / (dist * 2)) * 180 / Math.PI
     if (phone) cam.setViewOffset(w, h, 0, h <= 700 ? 40 : 31, w, h)
     else if (cam.view?.enabled) cam.clearViewOffset()
@@ -340,22 +294,12 @@ export class Board {
     this.moving = !this.locked && (!!this.framing.transfer ||
       Math.abs(base.height - view.height) > .01 || Math.hypot(base.x - view.x, base.y - view.y, base.z - view.z) > .015)
     const actor = g.boats[g.turn]
-    const sight = scoped && this.ghost?.mode === 'aim' ? this.ghost.pose : actor
-    if (scoped) {
-      this.scopeCenter = sightCamera(cam, sight, g.gun, w, h, map)
-      this.scene.fog = this.haze ??= new T.Fog(this.arenaBackground, 133, 265)
-      this.scene.background = this.haze.color
-    } else if (this.scopeCenter) {
-      this.scopeCenter = null
-      this.scene.background = this.arenaBackground
-      this.scene.fog = null
-    }
     const previewPose = this.ghost?.mode === 'move' && !this.ghost.issue ? this.ghost.pose : actor
     this.pickup =
       isHomeTeam(g) && !g.followUp && ['aim', 'charge'].includes(g.phase) && inSupply(g, previewPose) ? g.supply.kind : null
     this.models.forEach((m, i) => {
       const current = g.turn === i,
-        b = scoped && current ? sight : g.boats[i]
+        b = g.boats[i]
       if (!detected(g, b)) {
         m.base.visible = false
         m.ghost(null)
@@ -379,9 +323,9 @@ export class Board {
       )
       m.ink.update(b.ink, dt, this.reduced, time)
 
-      m.base.visible = !this.imagine(b, this.voyage, flight, time, this.reduced, g.local, m.finish) && shown(i)
+      m.base.visible = !this.imagine(b, this.voyage, flight, time, this.reduced) && shown(i)
       m.clay(b, this.voyage, time, this.reduced)
-      m.ghost(scoped ? null : this.ghost)
+      m.ghost(this.ghost)
       m.base.position.set(b.x, b.y, b.z)
       m.base.rotation.set(b.grade, b.angle - Math.PI * 0.5, b.bank, 'YXZ')
       const recoil = current ? kick : 0,
@@ -389,13 +333,13 @@ export class Board {
       m.g.position.z = 0.11 * recoil + (dmg ? 0.22 : 0) * impact
       m.g.rotation.x = 0.028 * recoil + (dmg ? 0.065 : 0) * impact
       m.activeRing.visible =
-        !scoped && !this.ghost && !this.voyage && !this.home && current && g.phase !== 'flight' && g.phase !== 'over'
+        !this.ghost && !this.voyage && !this.home && current && g.phase !== 'flight' && g.phase !== 'over'
       const gun = current ? g.gun : 0
       m.arrows.position.x = b.guns[gun] - m.activeRing.position.x
       const armTip = lever(b, gun)
       m.arrows.position.y = armTip.pivotY + armTip.outside * Math.sin(armTip.tilt)
       m.arrows.position.z =
-        armTip.lip - armTip.outside * Math.cos(armTip.tilt) - (arena ? 1.19 : .69) - (this.reduced ? 0 : .08 * Math.sin(time * 4.4))
+        armTip.lip - armTip.outside * Math.cos(armTip.tilt) - .69 - (this.reduced ? 0 : .08 * Math.sin(time * 4.4))
       const bounce = flight?.rabbit
       const pose = this.reduced ? b
         : bounce?.first.victim === i && !r?.retracted
@@ -448,7 +392,7 @@ export class Board {
       }),
     )
     this.satchel(isHomeTeam(g) ? g : { ...g, supply: null }, this.reduced ? 0 : time, this.pickup, !!this.voyage)
-    if (this.animateScenery(flight, g, this.reduced ? 0 : time, this.reduced, scoped)) {
+    if (this.animateScenery(flight, g, this.reduced ? 0 : time, this.reduced)) {
       this.moving = true
       this.shadows()
     }
@@ -468,13 +412,13 @@ export class Board {
             }
           : flight,
     )
-    this.sketch.render(this.scene, cam, arena ? (scoped ? 100 : dist) : 0, !arena && !map.gap, radius)
+    this.sketch.render(this.scene, cam, !map.gap)
     return bounds.map((points, i) => {
       const ps = points.map((p) => this.screen(p))
       // Keep labels clear of the playable end of each ruler and aim arrows.
       this.models[i].rulers.forEach(({ r, fulcrum }, j) => {
         if (!fulcrum.visible || g.boats[i].disabled.includes(j)) return
-        const tip = -lever(g.boats[i], j).length / 2 - (i === g.turn && g.gun === j ? (arena ? 3.8 : 1.3) : 0)
+        const tip = -lever(g.boats[i], j).length / 2 - (i === g.turn && g.gun === j ? 1.3 : 0)
         for (const x of [-RW / 2, RW / 2])
           ps.push(this.screen(new T.Vector3(x, 0, tip).applyMatrix4(r.matrixWorld)))
       })

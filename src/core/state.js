@@ -13,8 +13,7 @@ export const otherBoats = (g) => g.boats.filter((b) => b.hp > 0 && b.side !== g.
 export const enemy = (g, b) => b.team !== active(g).team
 export const rivals = (g) => otherBoats(g).filter((b) => enemy(g, b))
 export const target = (g) => (g.boats.length === 2 ? g.boats[1 - g.turn] : g.boats[g.foe])
-export const isLocalPlayer = (g, boat = active(g)) =>
-  g.local ? boat.controller === 'local' : !g.cpu || boat.side === 0
+export const isLocalPlayer = (g, boat = active(g)) => !g.cpu || boat.side === 0
 export const isCPU = (g) => !isLocalPlayer(g)
 const liveTeams = (g) => new Set(g.boats.filter((b) => b.hp > 0).map((b) => b.team))
 export function winningTeam(g) {
@@ -25,7 +24,7 @@ export function winningTeam(g) {
 // CPU rivals survive. A team in solo play keeps fighting for its fallen player.
 export function ended(g) {
   const teams = liveTeams(g)
-  return teams.size <= 1 || (!g.local && g.cpu && !teams.has(g.boats[0].team))
+  return teams.size <= 1 || (g.cpu && !teams.has(g.boats[0].team))
 }
 
 export function distance(g) {

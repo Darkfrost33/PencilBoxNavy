@@ -1,11 +1,4 @@
 {
-  "duel": {
-    "map": "playground",
-    "seats": [
-      { "pilot": "lin", "hull": "star", "ammo": "cube" },
-      { "pilot": "wang", "hull": "sun", "ammo": "cube" }
-    ]
-  },
   "home": {
     "map": "playground",
     "seats": [

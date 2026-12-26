@@ -44,17 +44,16 @@ try {
     }
     await tap('.clubBack')
     await page.setViewportSize({ width: 390, height: 844 })
-    await tap('#solo')
+    const loadLastStage = async (development) => {
+      await page.evaluate(([key, save]) => localStorage.setItem(key, JSON.stringify(save)),
+        [campaignKey('recess', development), previewSeason(ROUTE.length - 1)])
+      await page.reload()
+    }
+    await loadLastStage(false)
+    await tap('#arcade')
+    await tap('#editGear')
     const footer = ['#previousStep', '#nextStep']
-    await check('pilots', [...footer, '.shelfPager button:last-child'])
-    const first = await page.locator('.pick').first().boundingBox()
-    await tap('.shelfPager button:last-child')
-    await check('page-two', [...footer, '.shelfPager button:first-child'])
-    const second = await page.locator('.pick').first().boundingBox()
-    assert.ok(Math.abs(first.height - second.height) < 2, 'portrait size changed on the last page')
-    await tap('.shelfPager button:first-child')
     await page.setViewportSize({ width: 320, height: 568 })
-    await tap('#nextStep')
     await check('hulls', [...footer, '.finishes button:last-child', '.finishes select', '.skills'])
     await page.locator('.finishes button:first-child').focus()
     await page.keyboard.press('Tab')
@@ -65,20 +64,13 @@ try {
     await tap('.finishes button:first-child')
     assert.equal(await page.inputValue('.finishes select'), skin)
     await tap('#nextStep')
-    await tap('#mapPicker')
-    await check('maps', ['.clubBack', '[data-arena="atlas"]'])
-    await tap('[data-arena="atlas"]')
-    await check('ammo', [...footer, '#mapPicker'])
-    assert.ok((await page.innerText('#mapPicker')).includes(messages['arena.atlas.name'][lang]))
-    assert.ok(await page.locator('#mapPicker').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
-    const loadLastStage = async (development) => {
-      await page.evaluate(([key, save]) => localStorage.setItem(key, JSON.stringify(save)),
-        [campaignKey('recess', development), previewSeason(ROUTE.length - 1)])
-      await page.reload()
-    }
-    const menuButtons = ['#arcade', '#custom', '#solo', '#duo', '#online', '#rules']
-    await loadLastStage(false)
-    assert.equal(await page.locator('#worldCup').count(), 0)
+    await check('ammo', footer)
+    await tap('#nextStep')
+    await tap('.clubBack')
+    const menuButtons = ['#arcade', '#rules', '#language', '#homeSound']
+    const absent = '#worldCup, #custom, #solo, #duo, #online, #mapPicker, #enterCup, #lobby'
+    assert.equal(await page.locator(absent + ', #developer').count(), 0)
+    assert.equal(await page.getAttribute('#homeLogo', 'aria-label'), messages['app.name'][lang])
     for (const [width, height] of menuSizes) {
       await page.setViewportSize({ width, height })
       await check('menu', menuButtons, '#home')
@@ -90,12 +82,12 @@ try {
       await check('gear', ['#editGear', '#launchStage', '.clubBack'])
       await tap('.clubBack')
     }
-    // The last locked round has the widest World Cup progress label.
     await page.goto(url('debug', lang))
     await loadLastStage(true)
+    assert.equal(await page.locator(absent).count(), 0)
     for (const [width, height] of menuSizes) {
       await page.setViewportSize({ width, height })
-      await check('debug-menu', [...menuButtons, '#developer', '#worldCup', '#language', '#homeSound'], '#home')
+      await check('debug-menu', [...menuButtons, '#developer'], '#home')
       const dev = await page.locator('#developer').boundingBox()
       for (const selector of ['#language', '.mast']) {
         const other = await page.locator(selector).boundingBox()
@@ -103,9 +95,6 @@ try {
           dev.y + dev.height <= other.y || other.y + other.height <= dev.y,
         'Developer button overlaps ' + selector + ' at ' + width)
       }
-      const gap = await page.locator('#worldCup:disabled').evaluate((el) =>
-        el.getBoundingClientRect().right - el.querySelector('small').getBoundingClientRect().right)
-      assert.ok(gap >= 8, 'World Cup progress too close to the edge at ' + width)
     }
     assert.deepEqual(errors, [])
     await page.close()

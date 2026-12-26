@@ -2,7 +2,6 @@ import * as T from 'three'
 import palettes from '../../data/palettes.json' with { type: 'json' }
 import { editions, fittings } from '../editions.js'
 import { caseShape, clayLayer } from '../case-shape.js'
-import { worldCases } from '../world-cases.js'
 import { AMMO } from '../roster.js'
 import * as art from '../art.js'
 import { RW, lidSide, loadHeight, RAD, lever, lidDepth } from '../game.js'
@@ -93,12 +92,12 @@ function schoolRuler(r, length) {
   decal.rotation.z = Math.PI / 2
   box(r, 0.026, 0.02, length - 0.1, cream, RW / 2 - 0.035, 0.045, 0, 0.01)
 }
-function makeRuler(parent, b, x, j, build = schoolRuler) {
+function makeRuler(parent, b, x, j) {
   const arm = lever(b, j)
   const fulcrum = group(parent, x, b.h + 0.099, arm.lip)
   fulcrum.userData.gun = j
   const r = group(fulcrum, 0, 0, arm.center)
-  build(r, arm.length)
+  schoolRuler(r, arm.length)
   const erasers = AMMO.map((_, i) => {
     const eraser = rubber(r, i)
     eraser.visible = i === (b.loads?.[j] ?? 0)
@@ -130,8 +129,7 @@ function makeRuler(parent, b, x, j, build = schoolRuler) {
   return { r, fulcrum, erasers, adjust, support }
 }
 
-const buildWorldCase = worldCases({ group, mesh, box, rod, flat, shell, contact, mat, tex })
-export function boat(parent, b, teamPaint = false) {
+export function boat(parent, b) {
   const base = group(parent),
     mount = group(base),
     g = group(mount)
@@ -142,30 +140,17 @@ export function boat(parent, b, teamPaint = false) {
   if (!twin) g.rotation.y = (lidSide(b) * Math.PI) / 2
   const slot = b.teamSlot ?? side
   const palette = palettes[slot] ?? palettes[0]
-  // In a custom room, keep the pilot's illustration and hardware but repaint
-  // the entire case, including the lining visible from the overhead camera.
-  const finish = teamPaint ? palette : theme
-  const custom = buildWorldCase(g, b, finish)
-  function assemble() {
-    const rulers = b.guns.map((x, j) => {
-      box(mount, RW + 0.118, 0.09, 0.19, custom?.pivot ?? 0xeab557, x, h + 0.024, lever(b).lip, 0.04)
-      return makeRuler(mount, b, x, j, custom?.arm)
-    })
-    const clay = clayLayer(mount, outerWidth, b.d, custom?.radius ?? radius)
-    return { base, g: mount, hull: g, rulers, clay, finish: custom?.finish }
-  }
-  if (custom) return assemble()
   const team = palette.base
-  const color = finish?.base ?? (heavy ? 0xef8523 : light ? 0x148f77 : twin ? 0x784591 : team)
+  const color = theme?.base ?? (heavy ? 0xef8523 : light ? 0x148f77 : twin ? 0x784591 : team)
   const dark =
-    finish?.shade ??
+    theme?.shade ??
     (heavy ? 0x603127 : light ? 0x095959 : twin ? 0x482159 : palette.shade)
   const bright =
-    finish?.trim ??
+    theme?.trim ??
     (heavy ? 0xffc434 : light ? 0x61cdbc : twin ? 0xad73c5 : palette.trim)
   const enamel = mat('enamel' + color, color, { roughness: 0.29, metalness: 0.16 })
   const lining =
-    finish?.inside ??
+    theme?.inside ??
     (heavy ? 0xffdf93 : light ? 0xa6ead2 : twin ? 0xd1bce6 : palette.inside)
   const artMat = theme
     ? tex('edition' + b.skin + '/' + twin, () => art.editionPrint(b.skin, theme, twin), { roughness: 0.64 })
@@ -183,8 +168,8 @@ export function boat(parent, b, teamPaint = false) {
     shell(p, width - 0.04, d - 0.04, r, 0, 0.02, 0.134, enamel)
     flat(p, width - 0.19, d - 0.19, lining, 0, 0.18, 0, Math.max(0.035, r - 0.095))
     shell(p, width, d, r, 0.113, 0.105, h - 0.122, enamel)
-    shell(p, width + 0.018, d + 0.018, r + 0.009, 0.073, h - 0.008, 0.04, teamPaint ? bright : silver)
-    shell(p, width + 0.015, d + 0.015, r + 0.008, 0.048, h * 0.39, 0.055, !finish && style === 0 && !slot ? 0xf2782c : team)
+    shell(p, width + 0.018, d + 0.018, r + 0.009, 0.073, h - 0.008, 0.04, silver)
+    shell(p, width + 0.015, d + 0.015, r + 0.008, 0.048, h * 0.39, 0.055, !theme && style === 0 && !slot ? 0xf2782c : team)
     shell(p, width + 0.012, d + 0.012, r + 0.006, 0.053, 0.105, 0.056, dark)
     shell(p, width - 0.212, d - 0.212, Math.max(0.055, r - 0.104), 0.037, 0.19, h - 0.225, bright)
     if (heavy && theme?.art !== 10) {
@@ -235,7 +220,7 @@ export function boat(parent, b, teamPaint = false) {
     const cover = group(hinge, 0, 0, d * 0.5)
     shell(cover, w, d, radius, 0, -0.119, 0.125, enamel)
     shell(cover, w, d, radius, 0.065, 0, 0.106, enamel)
-    shell(cover, w, d, radius, 0.05, 0.104, 0.026, teamPaint ? bright : silver)
+    shell(cover, w, d, radius, 0.05, 0.104, 0.026, silver)
     flat(cover, w - 0.16, d - 0.16, artMat, 0, 0.026, 0, Math.max(0.06, radius - 0.08)).rotation.z = Math.PI
     contact(g, 0, d * 0.5 + lidDepth(b) * 0.5, w, lidDepth(b), 0.013, 0.22)
     for (let k of [-1, 1]) {
@@ -253,7 +238,12 @@ export function boat(parent, b, teamPaint = false) {
     if (theme?.art !== 10) stubs(rack, 0, heavy ? 2 : 1, w * 0.69)
   }
   contact(g, 0, 0.03, w, d)
-  return assemble()
+  const rulers = b.guns.map((x, j) => {
+    box(mount, RW + 0.118, 0.09, 0.19, 0xeab557, x, h + 0.024, lever(b).lip, 0.04)
+    return makeRuler(mount, b, x, j)
+  })
+  const clay = clayLayer(mount, outerWidth, b.d, radius)
+  return { base, g: mount, hull: g, rulers, clay }
 }
 
 export function previewGhost(parent, b) {

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 import messages from '../scripts/localization.mjs'
+import { campaignKey, previewSeason } from '../src/season.js'
 
 const url = pathToFileURL('build/web/' + messages['app.name'].zh + '.html').href
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
@@ -22,13 +23,17 @@ async function open(lang, width, height) {
   const frame = () => page.clock.fastForward(100)
   const click = (selector) => page.locator(selector).click()
   await frame()
-  await click('#custom')
+  await page.evaluate(([key, save]) => localStorage.setItem(key, JSON.stringify(save)),
+    [campaignKey('recess', false), previewSeason(9)])
+  await page.reload()
+  await frame()
+  await click('#arcade')
   return { page, frame, click }
 }
 
 async function round(fast) {
   const { page, frame, click } = await open('zh', 800, 450)
-  await click('#launchLocal')
+  await click('#launchStage')
   await click('#intro')
   await frame()
   assert.ok(await page.isHidden('#cpuSpeed'))
@@ -43,7 +48,7 @@ async function round(fast) {
     const state = await page.evaluate(() => ({
       title: document.querySelector('#turnText').textContent,
       human: !document.querySelector('#fire').disabled,
-      cpu: !!document.querySelector('.label.current.cpu'),
+      cpu: !document.querySelector('#cpuSpeed').hidden,
       ap: document.querySelector('#ap').textContent,
       // The accessible description includes the current shield, debuffs and other effects.
       fleet: [...document.querySelectorAll('.label:not([hidden])')].map((o) => {
@@ -86,13 +91,15 @@ try {
   assert.equal(fast.frames, Math.ceil(normal.frames / 3))
 
   const { page, frame, click } = await open('en', 320, 568)
-  await click('[data-format="1v1"]')
-  await page.selectOption('[data-seat="0"] [data-controller]', 'cpu')
-  await click('#launchLocal')
+  await click('#launchStage')
   await click('#intro')
   await frame()
+  await page.keyboard.down('Space')
+  await page.clock.fastForward(200)
+  await page.keyboard.up('Space')
   const speed = page.locator('#cpuSpeed')
-  assert.equal(await page.innerText('#cpuSpeed strong'), messages['local.spectate'].en)
+  for (let i = 0; i < 100 && await speed.isHidden(); i++) await frame()
+  assert.equal(await page.innerText('#cpuSpeed strong'), messages['hud.cpu'].en)
   assert.ok(await speed.evaluate((o) => o.scrollWidth <= o.clientWidth && o.scrollHeight <= o.clientHeight))
   await speed.press('Enter')
   assert.equal(await speed.getAttribute('aria-pressed'), 'true')
@@ -105,13 +112,17 @@ try {
   assert.equal(await page.innerText('#turnText'), frozen)
   await page.keyboard.press('Escape')
   assert.equal(await page.innerText('#cpuSpeed b'), '3×')
-  for (let i = 0; i < 600 && await page.isHidden('.scoreSheet'); i++) await frame()
-  assert.ok(await page.isVisible('.scoreSheet'))
-  assert.ok(await speed.isHidden())
+  await click('#pause')
   await page.locator('#panel').getByText(messages['menu.home'].en, { exact: true }).click()
-  await click('#custom')
-  await click('#launchLocal')
+  await click('#arcade')
+  await click('#launchStage')
   await click('#intro')
+  await frame()
+  await page.keyboard.down('Space')
+  await page.clock.fastForward(200)
+  await page.keyboard.up('Space')
+  for (let i = 0; i < 100 && await speed.isHidden(); i++) await frame()
+  assert.ok(await speed.isVisible())
   assert.equal(await page.innerText('#cpuSpeed b'), '1×')
   assert.deepEqual(errors, [])
   console.log('CPU pace passed:', normal.frames, '→', fast.frames, 'frames with identical turns and battle states')

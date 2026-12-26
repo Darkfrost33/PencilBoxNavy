@@ -30,13 +30,12 @@ export function shipFrame(boat, aspect) {
 
 // During the other team's turn in fog, stay with the home fleet. Neither
 // the camera nor its zoom level should give away the enemy's position.
-export function playerFrame(g, whole, aspect, high) {
+export function playerFrame(g, whole, aspect) {
   const boat = isHomeTeam(g) ? active(g) : g.boats.find(b => isHomeTeam(g, b) && b.hp)
   if (!boat) return whole
   const near = shipFrame(boat, aspect)
-  if (g.ground?.arena) return mix(near, whole, high)
   // Ordinary classroom duels already frame both players at the right size.
-  // Move in only for a distant shot, e.g. from a wide six-seat formation.
+  // Move in only for distant shots on the larger desks.
   if (g.phase === 'aim' || whole.height <= near.height * 1.16) return whole
   return near
 }

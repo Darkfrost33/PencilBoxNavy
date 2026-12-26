@@ -1,34 +1,8 @@
 {
-  "world": {
-    "arena": "atlas",
-    "seats": [
-      { "pilot": "lin", "hull": "star", "ammo": "cube" },
-      { "pilot": "qiu", "hull": "star", "ammo": "cube" }
-    ]
-  },
-  "worldSquads": {
-    "arena": "atlas",
-    "seats": [
-      { "team": "home", "pilot": "lin",  "hull": "star",  "ammo": "cube" },
-      { "team": "away", "pilot": "wang", "hull": "sun",   "ammo": "cube" },
-      { "team": "home", "pilot": "qiu",  "hull": "fish",  "ammo": "bunny" },
-      { "team": "away", "pilot": "shen", "hull": "star",  "ammo": "spread" },
-      { "team": "home", "pilot": "gu",   "hull": "twins", "ammo": "cube" },
-      { "team": "away", "pilot": "zhao", "hull": "fish",  "ammo": "clay" }
-    ]
-  },
-  "squads": {
-    "cpu": true,
-    "map": "playground",
-    "seats": [
-      { "team": "home", "pilot": "lin",  "hull": "star",  "ammo": "clay" },
-      { "team": "away", "pilot": "wang", "hull": "sun",   "ammo": "cube" },
-      { "team": "home", "pilot": "qiu",  "hull": "fish",  "ammo": "bunny" },
-      { "team": "away", "pilot": "shen", "hull": "star",  "ammo": "spread" },
-      { "team": "home", "pilot": "gu",   "hull": "twins", "ammo": "cube" },
-      { "team": "away", "pilot": "zhao", "hull": "fish",  "ammo": "clay" }
-    ]
-  },
+  "seats": [
+    { "pilot": "lin", "hull": "star", "ammo": "cube" },
+    { "pilot": "wang", "hull": "sun", "ammo": "cube" }
+  ],
   "shots": [
     { "id": "out",  "map": "playground", "hull": "sun",   "angle": 23, "power": 0.59 },
     { "id": "in",   "map": "playground", "hull": "sun",   "angle": 23, "power": 0.69 },

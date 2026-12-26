@@ -1,13 +1,3 @@
-.winner b { display: block; }
-.winner .face {
-  width: 94px;
-  border: 2px solid var(--ink);
-  border-radius: 10px;
-  transform: rotate(-3deg);
-  outline: 3px solid white;
-  box-shadow: 0 4px 5px #0003;
-}
-.winner { color: var(--team); font-size: 20px; }
 .defeat {
   display: flex;
   align-items: center;
@@ -82,83 +72,13 @@
   margin-left: 0.6em;
 }
 #panel.graduation button {
-  margin-inline: auto;
+  margin: 1em auto 0;
   height: 2.52em;
   font-size: 1em;
   width: 12em;
 }
-/* Both albums are reachable after the Recess Cup. */
-.albumActions {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin-top: 1em;
-  gap: 1em;
-}
-#panel.graduation .albumActions button { margin: 0; }
-#panel.champion {
-  width: min(790px, 100%);
-  background: repeating-linear-gradient(transparent 0 29px, #5289b425 29px 30px), #fff7dc;
-}
-.signatures {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1em;
-  padding: 1em 0;
-  border-block: 2px dashed #be9056;
-}
-.signatures figure {
-  display: grid;
-  justify-items: center;
-  gap: 0.43em;
-  padding: 0.35em;
-  margin: 0;
-  background: #fffef5;
-  box-shadow: 0 0.2em 0.4em #58291142;
-  rotate: -3deg;
-}
-.signatures figure:nth-child(even) { rotate: 3deg; }
-.signatures .face { width: min(100%, 17vh); border: 2px solid var(--ink); }
-.signatures .captain { background: #ffcf52; }
-.signatures small { display: block; color: #76502b; }
-.champion p {
-  margin: 0.9em auto;
-  width: min(100%, 32em);
-  line-height: 1.5;
-}
-.localFinish button { touch-action: pan-y; }
-#panel.localFinish { width: min(570px, 100%); }
-.scoreSheet {
-  border-collapse: collapse;
-  width: 100%;
-  font-size: clamp(12px, 3vw, 16px);
-}
-.scoreSheet thead { color: #735232; font-size: .8em; }
-.scoreSheet th, .scoreSheet td { padding: .28em .12em; }
-.scoreSheet tbody th {
-  border-left: .36em solid var(--squad);
-  display: flex;
-  align-items: center;
-  text-align: left;
-}
-.scoreSheet .face {
-  border-radius: 50%;
-  width: 2.45em;
-  margin-inline: .4em;
-}
-.scoreSheet small { display: block; color: var(--squad); }
-.scoreSheet tr { border-bottom: 1px solid #af804c5e; }
-.scoreSheet .won { background: #ffe2a1; }
-#panel.cupReport { width: min(620px, 100%); }
 
 @media (max-width: 690px) {
   #panel.finish { padding: 1.12em; }
-  #panel.graduation .albumActions button { white-space: normal; }
-  .signatures { gap: 0.45em; }
-  .signatures figcaption { font-size: 0.84em; }
-  .albumActions { gap: 0.46em; }
-}
-
-@media (max-width: 619px), (max-width: 700px) and (min-height: 521px) {
-  #panel.localFinish { padding: 1em .5em; }
+  #panel.graduation button { white-space: normal; }
 }

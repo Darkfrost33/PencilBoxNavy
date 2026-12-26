@@ -5,7 +5,6 @@ import { AMMO, HERO } from '../src/roster.js'
 import { rookie, schoolMatch } from '../src/season.js'
 import { homeChart, startRecon } from '../src/recon.js'
 import { BattleSession } from '../src/runtime/battle-session.js'
-import { Duel } from '../src/match-sync.js'
 
 const middle = () => .5
 function until(session, done) {
@@ -170,33 +169,4 @@ test('moving through fog discovers a passing hull without drawing a frame and co
     return g.recon
   }
   assert.deepEqual(cross(false), cross(true))
-})
-
-test('a guest waiting for a delayed host checkpoint never scores twice or takes an early turn', () => {
-  const state = createMatch([0, 1], false, [HERO, HERO])
-  const packets = []
-  const host = new BattleSession(state, { duel: new Duel(0, packet => packets.push(packet), assert.fail) })
-  const guestState = structuredClone(state)
-  let waiting = false, impacts = 0
-  const guest = new BattleSession(guestState, {
-    duel: new Duel(1, assert.fail, assert.fail),
-    events: { wait() { waiting = true }, impact() { impacts++ } },
-  })
-  assert.ok(!guest.startCharge() && !guest.apply(propose(guestState, 'aim', { angle: .01 })))
-  assert.ok(host.shoot(.65, .25))
-  const fire = packets.shift()
-  assert.equal(fire.type, 'fire')
-  assert.ok(guest.shoot(fire.p, fire.seed))
-  until(guest, () => waiting)
-  for (let i = 0; i < 5; i++) guest.update(.1)
-  assert.ok(guest.remote && !guest.startCharge())
-  until(host, () => host.remote)
-  const checkpoint = packets.shift()
-  assert.equal(checkpoint.type, 'state')
-  guest.duel.receive(checkpoint)
-  guest.update(.05)
-  assert.equal(impacts, 1)
-  assert.deepEqual(guest.stats, host.stats)
-  assert.equal(guestState.turn, state.turn)
-  assert.ok(!guest.remote && guest.startCharge())
 })

@@ -4,34 +4,16 @@ import { pilotCss } from './pilot-art.mjs'
 import messages from './localization.mjs'
 import sharp from 'sharp'
 import { build } from 'esbuild'
-import { createHash } from 'node:crypto'
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 const debug = process.argv.includes('--dev')
 checkContent()
 const edition = gameEdition(debug)
 const folder = debug ? 'build/debug' : 'build/web'
 const name = messages['app.name'].zh
-if (!/^[\p{L}\d -]+$/u.test(name)) throw new Error('Invalid game filename')
+if (!/^[\p{L}\d ，！-]+$/u.test(name)) throw new Error('Invalid game filename')
 export const output = folder + '/' + name + '.html'
-// Room IDs depend on the simulation and catalog order, never on the selected language.
-const ruleFiles = async (folder) => (await readdir(folder))
-  .filter(name => name.endsWith('.js')).sort().map(name => folder + '/' + name)
-const rules = [
-  ...await ruleFiles('src/core'), ...await ruleFiles('src/physics'),
-  'src/runtime/battle-session.js', 'src/runtime/movement.js', 'src/recon-field.js',
-  'src/game.js', 'src/physics.js', 'src/guard.js', 'src/roster.js', 'src/match-sync.js',
-  'src/fleet.js', 'src/impact-skills.js', 'src/grounds.js', 'src/formations.js', 'src/network.js',
-  'src/naval.js', 'src/recon.js', 'data/naval.json',
-  'src/matches.js', 'src/catalog.js', 'src/loadouts.js', 'src/ballistics.js',
-  'data/roster.json', 'data/combat.json', 'data/fleet.json', 'data/maps.json', 'data/formations.json', 'data/arenas.json',
-]
-const version = createHash('sha256')
-const lock = JSON.parse(await readFile('package-lock.json', 'utf8'))
-version.update(lock.packages['node_modules/cannon-es'].version)
-for (const file of rules) version.update((await readFile(file, 'utf8')).replaceAll('\r\n', '\n'))
-const matchVersion = version.digest('hex').slice(0, 16)
 const result = await build({
-  define: { ...edition.define, __MATCH_VERSION__: JSON.stringify(matchVersion) },
+  define: edition.define,
   entryPoints: ['src/main.js'],
   bundle: true,
   plugins: [edition.plugin],

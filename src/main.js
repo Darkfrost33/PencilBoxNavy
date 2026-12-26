@@ -7,7 +7,6 @@ import { graduate, readSeason, saveSeason } from './season.js'
 import { Board } from './scene.js'
 import { icon } from './icons.js'
 import { opening } from './menus.js'
-import { localOpening } from './local-match-ui.js'
 import { traitBook } from './traits.js'
 import { createBattleView } from './ui/battle-view.js'
 import { bindInput } from './ui/input.js'
@@ -25,7 +24,7 @@ function boot(board) {
   const app = {
     ids, board, campaign, run: campaign, traits: traitBook(ids.traits),
     reduce: board.reduced, closeups: board.followShots,
-    testing: false, menu: '', room: null, cpuRate: 1, dirty: true,
+    testing: false, menu: '', cpuRate: 1, dirty: true,
     get g() { return this.session?.state },
     reset, goHome, complete, setCloseups,
   }
@@ -35,19 +34,16 @@ function boot(board) {
     app.session.setCloseups(enabled)
   }
 
-  function reset(request = app.request, duel = null) {
+  function reset(request = app.request) {
     const home = request.kind === 'home'
     app.traits.close()
     app.input.reset()
     const g = startMatch(request, app.run)
     app.request = request
     app.session = new BattleSession(g, {
-      duel, reduced: app.reduce, closeups: app.closeups, events: { ...app.view.events, handoff },
+      reduced: app.reduce, closeups: app.closeups, events: { ...app.view.events, handoff },
     })
-    if (home) {
-      app.cpuRate = 1
-      app.nav.refreshHome()
-    }
+    if (home) app.cpuRate = 1
     app.view.reset(g, home)
     app.nav.resume()
     app.view.refresh()
@@ -55,22 +51,16 @@ function boot(board) {
     ids.home.hidden = !home
     app.menu = home ? 'home' : 'intro'
     ids.game.inert = true
-    if (request.kind === 'practice') {
-      app.menu = ''
-      ids.game.inert = false
-      app.view.announce(t(g.ground?.arena ? 'arena.brief' : 'play.teams'), 4, true)
-    } else if (!home && request.kind !== 'shot') {
-      ids.intro.innerHTML = g.local ? localOpening(g) : opening(g)
+    if (request.kind === 'campaign') {
+      ids.intro.innerHTML = opening(g)
       ids.intro.hidden = false
       audio.unlock()
       audio.play('opening')
-      app.introEnd = performance.now() / 1000 + (g.local ? 2 : 1.46)
+      app.introEnd = performance.now() / 1000 + 1.46
     }
   }
 
   function goHome() {
-    app.room?.close()
-    app.room = null
     app.testing = false
     app.run = campaign
     reset({ kind: 'home' })

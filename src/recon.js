@@ -1,10 +1,9 @@
-import { concealment } from './naval.js'
 import { mapFor } from './grounds.js'
 import { clipEcho, inField, reconField } from './recon-field.js'
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const circle = (p, r) => ({ x: p.x, z: p.z, r })
-const inside = (circles, point, factor = 1) => circles.some((c) => distance(c, point) <= c.r * factor)
+const inside = (circles, point) => circles.some((c) => distance(c, point) <= c.r)
 const inBounds = (g, p) => inField(g.recon.field, p)
 
 function chart(field, team) {
@@ -24,13 +23,12 @@ export function validateRecon(options) {
   return { sight, shellSight, flareShots, ...(homeTeam === undefined ? {} : { homeTeam }) }
 }
 
-// Existing Cup matches use their individual ships' sensors. Other modes
-// opt in explicitly, without changing the boats' combat or movement rules.
+// A classroom stage may opt into fog without changing combat or movement.
 export function startRecon(g, seed = 0, options) {
-  const settings = options === undefined ? undefined : validateRecon(options)
-  const sensors = g.boats.map(b => settings ?? validateRecon(b.ship))
+  const settings = validateRecon(options)
+  const sensors = g.boats.map(() => settings)
   const teams = new Set(g.boats.map(b => b.team))
-  const homeTeam = settings?.homeTeam ?? g.boats.find(b => b.controller === 'local')?.team ?? g.boats[0].team
+  const homeTeam = settings.homeTeam ?? g.boats[0].team
   if (!teams.has(homeTeam)) throw new Error('Unknown recon home team')
   const field = reconField(mapFor(g))
   const charts = [...teams].map(team => chart(field, team))
@@ -74,26 +72,14 @@ function reflectSalvo(g, view, sources) {
   if (!sources.length) return
   for (const b of g.boats) {
     if (!b.hp || view.team === b.team) continue
-    const factor = concealment(g, b)
+    if (view.visible.has(b.side)) continue
+    // Use only the closest impact of a spread, avoiding multiple returns that
+    // triangulate the hidden target.
+    const source = sources.reduce((a, c) => distance(a, b) <= distance(c, b) ? a : c)
+    const reach = source.r + 2.8 * view.field.cell
     const phase = g.recon.seed * 13 + b.side * 17 + g.recon.step * 2.4
-    const reflect = (point, decoy = false) => {
-      // A spread produces a single return from the closest impact, never
-      // multiple arcs that would triangulate the same hidden target.
-      const source = sources.reduce((a, c) => distance(a, point) <= distance(c, point) ? a : c)
-      const reach = (source.r + 2.8 * view.field.cell) * factor
-      const wave = reflection(g, source, point, phase + (decoy ? -b.side - 1 : b.side), reach)
-      if (!wave) return
-      // Freeze the conditions at impact. A jammer moving later cannot alter
-      // the footprint of an existing reflection.
-      const key = decoy ? 'decoy-' + b.side : b.side
-      view.echoes.set(key, { side: b.side, decoy, factor, wave })
-    }
-    if (!view.visible.has(b.side)) reflect(b)
-    if (b.ship?.decoy) {
-      const a = g.recon.seed * 11 + g.round * 2.4 + b.side
-      const fake = { x: b.x + Math.cos(a) * 19, z: b.z + Math.sin(a) * 19 }
-      if (inBounds(g, fake) && !inside(view.circles, fake)) reflect(fake, true)
-    }
+    const wave = reflection(g, source, b, phase + b.side, reach)
+    if (wave) view.echoes.set(b.side, wave)
   }
   updateWaves(g, view)
 }
@@ -101,10 +87,9 @@ function reflectSalvo(g, view, sources) {
 function updateWaves(g, view) {
   view.step = g.recon.step
   view.waves = []
-  for (const [key, { side, decoy, factor, wave }] of view.echoes) {
-    if (wave.until <= view.step || !g.boats[side].hp || (!decoy && view.visible.has(side)) ||
-        inside(view.circles, wave, factor)) {
-      view.echoes.delete(key)
+  for (const [side, wave] of view.echoes) {
+    if (wave.until <= view.step || !g.boats[side].hp || view.visible.has(side) || inside(view.circles, wave)) {
+      view.echoes.delete(side)
       continue
     }
     // Nearby returns blend together instead of revealing a count of ships.
@@ -129,14 +114,13 @@ function updateChart(g, view, shells) {
   view.visible = new Set()
   for (const b of g.boats) {
     const i = b.side
-    const factor = concealment(g, b)
-    if (friendly(b) || inside(view.circles, b, factor)) {
+    if (friendly(b) || inside(view.circles, b)) {
       view.visible.add(i)
       if (!friendly(b) && b.hp) view.seen.set(i, { x: b.x, z: b.z })
     } else if (b.hp) {
       const old = view.seen.get(i)
       // A sweep of an empty last-known position clears the stale report.
-      if (old && inside(view.circles, old, factor)) view.seen.delete(i)
+      if (old && inside(view.circles, old)) view.seen.delete(i)
     } else if (prior.has(i)) view.visible.add(i)
     if (!b.hp) view.seen.delete(i)
   }
@@ -210,7 +194,7 @@ export function advanceRecon(g) {
 }
 
 // Each fleet fires from its own information. A contact in the mist has
-// neither a hull nor an identity. A false wake can attract a real shot.
+// neither a hull nor an identity.
 export function fireContact(g, random = Math.random, angleTo) {
   const actor = g.boats[g.turn]
   const view = chartFor(g, actor.team)

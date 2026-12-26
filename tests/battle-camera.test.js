@@ -1,30 +1,25 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import practice from '../data/practice.json' with { type: 'json' }
 import { BattleCamera, playerFrame, shipFrame } from '../src/battle-camera.js'
-import { active, createMatchFromSpec, createMatch } from '../src/game.js'
+import { active, createMatch } from '../src/game.js'
 import { launch } from '../src/physics.js'
-import { previewSeason, schoolMatch } from '../src/season.js'
-import { homeChart } from '../src/recon.js'
+import { homeChart, startRecon } from '../src/recon.js'
 
 const table = Object.freeze({ x: 0, y: 0, z: 15, height: 115 })
 const settings = { followShots: true, reduced: false }
 const middle = () => .5
 
-test('the nearest ship view matches the original scale on either flank and opens to one whole-table view', () => {
-  const g = createMatchFromSpec(practice.world)
+test('the close-up frames on both flanks give the active boat room to shoot', () => {
+  const g = createMatch([0, 0])
   for (const side of [0, 1]) {
     g.turn = side
     const b = active(g)
     for (const aspect of [1300 / 800, 390 / 844, 667 / 375]) {
-      const view = playerFrame(g, table, aspect, 0)
+      const view = shipFrame(b, aspect)
       const width = view.height * aspect
       assert.ok(Math.abs(view.x - b.x) < width / 4)
       assert.ok(b.d / width > .14 && b.d / width < .34)
       assert.ok((view.x - b.x) * Math.cos(b.angle) > 0)
-      const between = playerFrame(g, table, aspect, .5)
-      assert.ok(between.height > view.height && between.height < table.height)
-      assert.deepEqual(playerFrame(g, table, aspect, 1), table)
     }
   }
 })
@@ -32,21 +27,21 @@ test('the nearest ship view matches the original scale on either flank and opens
 test('the original short-range composition stays put on release, a distant formation closes in', () => {
   const g = createMatch()
   const duel = { ...table, z: 0, height: 18 }
-  assert.deepEqual(playerFrame(g, duel, 1.6, 0), duel)
+  assert.deepEqual(playerFrame(g, duel, 1.6), duel)
   g.phase = 'charge'
-  assert.deepEqual(playerFrame(g, duel, 1.6, 0), duel)
-  const near = playerFrame(g, table, 1.6, 0)
+  assert.deepEqual(playerFrame(g, duel, 1.6), duel)
+  const near = playerFrame(g, table, 1.6)
   assert.deepEqual(near, shipFrame(active(g), 1.6))
   g.phase = 'snap'
-  assert.deepEqual(playerFrame(g, table, 1.6, 0), near)
+  assert.deepEqual(playerFrame(g, table, 1.6), near)
 })
 
 test('the handoff leaves the impact smoothly and ends on the next shooter or the same ship for a second barrel', () => {
   for (const next of [0, 1]) {
-    const g = createMatchFromSpec(practice.world)
+    const g = createMatch()
     const camera = new BattleCamera()
     const frame = (f, dt = 1 / 60, options = {}) => camera.update(
-      g, playerFrame(g, table, 1.6, 0), f, 1.6, dt, { ...settings, ...options })
+      g, shipFrame(active(g), 1.6), f, 1.6, dt, { ...settings, ...options })
     const start = frame(null)
     g.shotSeed = .4
     const shot = launch(g, .7, true, middle)
@@ -67,10 +62,11 @@ test('the handoff leaves the impact smoothly and ends on the next shooter or the
 })
 
 test('hidden shooters and unseen splashes never steer the home camera', () => {
-  const g = schoolMatch(previewSeason(12), 'sumi', middle)
+  const g = startRecon(createMatch(), 0, { sight: 2, shellSight: 1, flareShots: 2 })
   g.turn = 1
+  g.phase = 'charge'
   const camera = new BattleCamera()
-  const view = () => playerFrame(g, table, 1.6, 0)
+  const view = () => playerFrame(g, table, 1.6)
   const home = view()
   assert.deepEqual(home, shipFrame(g.boats[0], 1.6))
   assert.ok(!homeChart(g).visible.has(1))
@@ -89,8 +85,8 @@ test('hidden shooters and unseen splashes never steer the home camera', () => {
 })
 
 test('reduced motion and disabled tracking use static views during flight', () => {
-  const g = createMatchFromSpec(practice.world)
-  const base = playerFrame(g, table, 1.6, 0)
+  const g = createMatch()
+  const base = playerFrame(g, table, 1.6)
   for (const options of [{ reduced: true, followShots: true }, { reduced: false, followShots: false }]) {
     const camera = new BattleCamera()
     const f = launch(g, .8, false)

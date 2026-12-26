@@ -11,7 +11,6 @@
   box-shadow: inset 0 -4px #f2cc8d, 0 4px #ffeec7, 0 7px #172c46, 0 12px #c35737, 0 15px #182c45, 0 28px 42px #27190985;
   border: 3px solid var(--ink);
 }
-#panel.assembly[data-team='1'] { --accent: #d34630; --shade: #a12422; }
 #panel.assembly::before {
   content: '';
   position: absolute;
@@ -37,41 +36,6 @@
   border-top: 2px dashed #cca267;
   padding-top: 1.12em;
 }
-#playerFlag {
-  position: absolute;
-  left: 0;
-  color: #fff6d8;
-  font: 1000 italic 1.61em/1 Arial;
-  background: var(--accent);
-  padding: 0.21em 0.65em 0.22em 0.49em;
-  border: 2px solid var(--ink);
-  box-shadow: 0 3px var(--ink), inset 0 2px #ffffff4f;
-  border-radius: 0.25em;
-  transform: skew(-9deg) rotate(-3deg);
-  text-shadow: 0.04em 0.06em var(--shade);
-}
-#playerFlag::before {
-  content: '★';
-  font-size: 0.63em;
-  color: #ffdc66;
-  vertical-align: 0.16em;
-  margin-right: 0.48em;
-}
-#editCPU {
-  position: absolute;
-  right: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.45em;
-  font-size: 0.85em;
-  padding: 0.22em 0.5em 0.22em 0.24em;
-  background: #fffae8;
-  border: 2px solid var(--ink);
-  box-shadow: 0 2px var(--ink);
-  border-radius: 0.6em;
-}
-#editCPU .face { width: 2em; border-radius: 0.3em; }
-#editCPU svg { width: 1em; }
 :is(.stepTrack, .step) {
   display: flex;
   align-items: center;
@@ -94,7 +58,6 @@
   overflow: hidden;
   box-shadow: 0 0.12em var(--accent);
 }
-.step.done .face { width: 100%; }
 .step.done img {
   width: 108%;
   height: 100%;
@@ -132,13 +95,6 @@
   min-width: 0;
   width: 100%;
 }
-/* Incomplete pages keep the same portrait proportions as the first page. */
-[data-step='pilots'] .options {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: calc((100% - 1.76em) / 3);
-  align-content: center;
-}
-[data-step='pilots'] .album { margin-block: 1.4em .75em; }
 .pick {
   position: relative;
   border: 0.15em solid var(--ink);
@@ -146,16 +102,6 @@
   box-shadow: 0 0.2em #172c46, 0 0.36em 0.25em #62431537;
   background: radial-gradient(#fffcf0, #f1deaf);
   transition: transform 0.13s, box-shadow 0.13s;
-}
-.pick > .face {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: 0.54em;
-  display: block;
-  object-fit: contain;
-  pointer-events: none;
 }
 .pick img {
   position: absolute;
@@ -375,46 +321,6 @@
 }
 #previousStep svg { transform: rotate(180deg); width: 1.1em; }
 #nextStep svg { width: 1.15em; }
-#reuse {
-  display: flex;
-  align-items: center;
-  gap: 0.4em;
-  padding: 0.6em 0.5em;
-  color: var(--shade);
-  border-radius: 0.4em;
-}
-#reuse:hover { background: #ffdc84; }
-#reuse svg { width: 1.16em; }
-#replaceNote { font-size: 0.85em; color: #9b3e28; }
-.skillCard {
-  width: 96%;
-  text-align: center;
-  padding: 1.35em 0.7em;
-  border-block: 2px dashed #ad8049a1;
-  background: repeating-linear-gradient(0deg, #fff9e7 0 calc(1.65em - 1px), #c6dada 1.65em);
-}
-.skillCard small {
-  display: inline-block;
-  background: var(--accent);
-  color: #fff8da;
-  border: 2px solid var(--ink);
-  padding: 0.18em 0.7em;
-  border-radius: 1em;
-}
-.skillCard strong {
-  display: block;
-  margin: 0.47em 0 0.28em;
-  font-size: 1.65em;
-  color: var(--ink);
-  letter-spacing: 0.07em;
-}
-.skillCard p {
-  font-size: 1.02em;
-  line-height: 1.55;
-  margin: 0 auto;
-  max-width: 14em;
-  text-wrap: balance;
-}
 .shelf {
   position: relative;
   min-width: 0;
@@ -492,21 +398,6 @@
   outline: 2px solid var(--ink);
   outline-offset: -3px;
 }
-#mapPicker {
-  font-size: 0.96em;
-  padding: 0.5em 0.7em;
-  border-width: 2px;
-  display: flex;
-  align-items: center;
-  gap: 0.58em;
-}
-#mapPicker .miniMap {
-  width: 3.65em;
-  border-radius: 0.3em;
-  border-width: 1.5px;
-}
-#mapPicker span { white-space: normal; text-wrap: balance; }
-#panel.assembly:has(.atlases) { display: grid; grid-template-rows: minmax(0, 1fr); }
 .options.pair { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
 .options.pair .pick img {
   width: 75%;
@@ -518,50 +409,9 @@
   font-size: 1.15em;
   transform: translateY(-50%);
 }
-#panel.assembly[data-team='2'] { --team: #087b53; }
-#panel.assembly[data-team='3'] { --team: #8645af; }
 html:lang(en) .caption b { letter-spacing: 0; }
 html:lang(en) .pick small { font-size: .8em; }
 html:lang(en) #panel .step h2 { font-size: 1.1em; }
-#gearViewer {
-  width: min(900px,96vw,calc(144vh - 165px));
-  max-width: 96vw;
-  max-height: 98vh;
-  border: 3px solid var(--ink);
-  border-radius: 3px;
-  padding: 0;
-  background: var(--ink);
-  color: var(--cream);
-}
-#gearViewer::backdrop { background: #0a1627bc; }
-#gearViewer canvas {
-  display: block;
-  width: 100%;
-  cursor: grab;
-  touch-action: none;
-}
-#gearViewer canvas:active { cursor: grabbing; }
-#gearViewer :is(div,footer) {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  font-size: clamp(13px,2vw,17px);
-}
-#gearViewer h2 { margin: 0; font-size: 1.2em; }
-#gearViewer span { color: var(--gold); font-size: .85em; }
-#gearViewer div button {
-  margin-left: auto;
-  width: 32px;
-  font-size: 24px;
-}
-#gearViewer footer small { margin-right: auto; }
-#gearViewer footer button {
-  background: var(--gold);
-  color: var(--ink);
-  padding: 7px 12px;
-}
-
 @media (max-width: 999px), (max-height: 599px) {
   .pick small + .tick { top: -.48em; bottom: auto; }
 }
@@ -583,14 +433,6 @@ html:lang(en) #panel .step h2 { font-size: 1.1em; }
     background: repeating-linear-gradient(transparent 0 calc(1.8em - 1px), #527c9230 calc(1.8em - 1px) 1.8em), #fff5d9;
   }
   #panel.assembly::before { display: none; }
-  .pageHead { justify-content: space-between; gap: 0.4em; }
-  #playerFlag {
-    position: static;
-    font-size: 1.3em;
-    padding: 0.29em 0.5em;
-  }
-  #editCPU { position: static; font-size: 0.85em; }
-  #playerFlag::before, #editCPU svg { display: none; }
   .stepTrack { font-size: 0.88em; }
   .stepTrack > i { width: 0.77em; }
   .album {
@@ -604,7 +446,6 @@ html:lang(en) #panel .step h2 { font-size: 1.1em; }
     gap: .65em;
     min-height: 7.1em;
   }
-  [data-step='pilots'] .feature { grid-template-columns: minmax(0, .85fr) minmax(0, 1.5fr); }
   .skills {
     width: 100%;
     font-size: 1em;
@@ -621,7 +462,6 @@ html:lang(en) #panel .step h2 { font-size: 1.1em; }
     padding-top: .75em;
     flex-wrap: wrap;
   }
-  #replaceNote { order: -2; width: 100%; }
   #previousStep {
     font-size: 1em;
     padding: 0 0.5em 0.2em;
@@ -635,37 +475,15 @@ html:lang(en) #panel .step h2 { font-size: 1.1em; }
     min-width: 4.9em;
     width: 7.8em;
   }
-  #reuse { font-size: 0.95em; padding: 0; }
 }
 
 @media (max-width: 360px) and (orientation: portrait) {
   .stepTrack { font-size: 0.74em; }
   .stepTrack > i { width: 0.22em; }
-  #reuse svg { display: none; }
-}
-
-@media (max-height: 540px), (max-aspect-ratio: 106/100) {
-  .skillCard { padding: 0.45em; }
-  .skillCard strong { font-size: 1.28em; margin: 0.16em 0; }
-  .skillCard p { font-size: 0.92em; }
-  #panel[data-step='pilots'] .perk { display: none; }
-}
-
-@media (max-width: 690px) {
-  #mapPicker { letter-spacing: 0; padding-inline: .37em; }
-  .pageFoot:has(#mapPicker:not([hidden])) { gap: 0.22em; }
-  #panel.assembly .pageFoot:has(#mapPicker:not([hidden])) #nextStep { width: 6.64em; }
 }
 
 @media (max-aspect-ratio: 106/100) {
   .perk { max-width: none; }
-  .skillCard { width: 100%; }
-  #mapPicker {
-    width: 100%;
-    justify-content: center;
-    order: -1;
-  }
-  .pageFoot:has(#mapPicker:not([hidden])) { row-gap: .7em; }
 }
 
 @media (max-height: 540px) and (min-aspect-ratio: 107/100) {
@@ -675,7 +493,6 @@ html:lang(en) #panel .step h2 { font-size: 1.1em; }
     padding: .7em 1.15em .8em 2.85em;
   }
   .album { grid-template-columns: min(47%, 60vh) minmax(0, 1fr); margin-block: .85em .75em; }
-  [data-step='pilots'] .album { margin-block: .95em .55em; }
   .feature { gap: .65em; }
   .skills { gap: .5em; padding: .5em; }
   .pageFoot { padding-top: .55em; }
@@ -699,13 +516,4 @@ html:lang(en) #panel .step h2 { font-size: 1.1em; }
     padding-bottom: .65em;
     margin-bottom: -.65em;
   }
-}
-
-@media (max-width: 730px), (max-height: 540px), (max-aspect-ratio: 106/100) {
-  #mapPicker {
-    font-size: 1em;
-    padding-block: .3em;
-    min-width: 0;
-  }
-  #mapPicker .miniMap { width: 2.6em; }
 }

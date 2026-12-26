@@ -2,7 +2,6 @@ import { Controls } from '../controls.js'
 import { active, isCPU, gauge, ready } from '../game.js'
 import { renderGear } from '../hud.js'
 import { t } from '../i18n.js'
-import { toggleScope } from '../scope.js'
 import * as audio from '../sound.js'
 
 const now = () => performance.now() / 1000
@@ -14,7 +13,7 @@ export function bindInput(app) {
   let held = null, adjusting = null, chargeAt = 0
   const chargePower = stamp => gauge(stamp - chargeAt, active(app.g))
   const controls = new Controls(ids, board, () => app.session,
-    () => !!app.menu || !!held || adjusting !== null || app.session.remote,
+    () => !!app.menu || !!held || adjusting !== null,
     announce,
     () => {
       app.dirty = true
@@ -28,7 +27,6 @@ export function bindInput(app) {
       controls.pointer ||
       board.voyage ||
       held ||
-      app.session.remote ||
       isCPU(app.g) ||
       app.g.phase !== 'aim'
     )
@@ -42,7 +40,7 @@ export function bindInput(app) {
       if (adjusting === e.pointerId) adjusting = null
     })
   ids.arc.oninput = () => {
-    if (rigLocked()) return renderGear(app.g, board, ids, app.session.remote)
+    if (rigLocked()) return renderGear(app.g, board, ids)
     const b = active(app.g),
       v = Number(ids.arc.value) / 100
     // Only snap a pointer drag. Arrow keys must be able to cross zero in 1% steps.
@@ -52,14 +50,14 @@ export function bindInput(app) {
     if (Math.round(next * 5) !== Math.round(previous * 5)) audio.play('slide')
     board.shadows()
     app.dirty = true
-    renderGear(app.g, board, ids, app.session.remote)
+    renderGear(app.g, board, ids)
     announce(ids.arc.ariaValueText, 1.2)
   }
   function down(source) {
     audio.unlock()
-    if (app.menu || held || app.session.remote || isCPU(app.g) || app.g.phase !== 'aim') return
+    if (app.menu || held || isCPU(app.g) || app.g.phase !== 'aim') return
     if (controls.pointer || board.voyage || adjusting !== null || !ready(app.g)) return
-    held = { source, scope: board.scope, overview: board.top }
+    held = { source, overview: board.top }
     chargeAt = now()
     app.session.startCharge()
   }
@@ -85,10 +83,7 @@ export function bindInput(app) {
     releaseCharge()
     if (app.session?.cancelCharge()) {
       power.hidden = true
-      if (previous) {
-        board.scope = previous.scope
-        setOverview(previous.overview)
-      }
+      if (previous) setOverview(previous.overview)
       refresh()
     }
   }
@@ -137,22 +132,11 @@ export function bindInput(app) {
       e.preventDefault()
       if (app.menu) app.nav.back()
       else if (controls.pointer || held) cancelInput()
-      else if (board.scope) switchScope()
       else app.nav.show('pause')
       return
     }
     if (e.ctrlKey || e.metaKey || e.altKey || app.menu || ids.traits.open) return
     if (e.key === 'Tab' && held) cancelInput()
-    if (app.g.ground?.arena && e.code === 'KeyZ') {
-      e.preventDefault()
-      if (!e.repeat) switchScope()
-      return
-    }
-    if (board.scope && (e.code === 'ArrowLeft' || e.code === 'ArrowRight') && e.target !== ids.arc) {
-      e.preventDefault()
-      if (!e.repeat) controls.nudge('aim', e.code === 'ArrowLeft' ? 1 : -1)
-      return
-    }
     if (e.target !== fire && e.target instanceof HTMLButtonElement) {
       if (e.repeat && e.key === 'Enter') e.preventDefault()
       return
@@ -169,7 +153,7 @@ export function bindInput(app) {
   })
   document.addEventListener('visibilitychange', () => {
     audio.visibility(document.hidden)
-    if (document.hidden && app.g && !app.session.duel && !app.menu && app.g.phase !== 'over') app.nav.show('pause')
+    if (document.hidden && app.g && !app.menu && app.g.phase !== 'over') app.nav.show('pause')
   })
   window.addEventListener('resize', () => {
     if (app.g) cancelInput()
@@ -181,20 +165,8 @@ export function bindInput(app) {
     audio.unlock()
     if (held && e.button === 2) cancelInput()
   })
-  function switchScope() {
-    if (app.menu || ids.traits.open || !controls.canAct() || controls.pointer || !app.g.ground?.arena) return
-    if (board.top) setOverview(false)
-    toggleScope(board, ids)
-    refresh()
-    app.dirty = true
-    audio.play('key')
-  }
-  ids.scopeBtn.onclick = switchScope
-  ids.pullRuler.onclick = () => controls.nudge('ruler', -1)
-  ids.pushRuler.onclick = () => controls.nudge('ruler', 1)
   ids.view.onclick = () => {
     if (controls.pointer || board.voyage || app.g.phase !== 'aim') return
-    if (board.scope) return switchScope()
     setOverview(!board.top)
     audio.play('key')
   }

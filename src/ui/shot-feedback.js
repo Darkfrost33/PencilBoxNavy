@@ -125,7 +125,7 @@ export function shotFeedback(app, labels, { skillPop, announce, refresh }) {
         '</small><span>' + t('pop.ko') + '</span></div><b>−' +
         result.damage +
         '</b></div>'
-      ids.koLines.hidden = !closeups || !!g.naval
+      ids.koLines.hidden = !closeups
     }
     burst.hidden = !impactVisible(g, result)
     summary = result.fall

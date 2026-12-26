@@ -22,17 +22,5 @@
     "base": "#7931ad", "shade": "#45165e", "trim": "#c779ee", "inside": "#e5d0f2",
     "lid": "#8139ba", "lidShade": "#572576", "lidLight": "#c97aeb", "badge": "#8139ba",
     "ship": "#8941bb", "keel": "#552879"
-  },
-  {
-    "id": "orange", "hud": "#b45b0e",
-    "base": "#c25b0f", "shade": "#743406", "trim": "#ffb238", "inside": "#ffe6cb",
-    "lid": "#c35c12", "lidShade": "#743406", "lidLight": "#ffa437", "badge": "#b45b0e",
-    "ship": "#d7701c", "keel": "#803807"
-  },
-  {
-    "id": "teal", "hud": "#096977",
-    "base": "#096d7b", "shade": "#06434b", "trim": "#38c8d4", "inside": "#c6eff3",
-    "lid": "#067584", "lidShade": "#06434b", "lidLight": "#35c2d0", "badge": "#096977",
-    "ship": "#0e8494", "keel": "#05454e"
   }
 ]

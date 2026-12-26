@@ -4,7 +4,6 @@ import { gravity, damping, descendingArc } from './ballistics.js'
 import { wind } from './grounds.js'
 import { HEAVY } from './effects.js'
 import { loadAt } from './roster.js'
-import { prepareNavalHit } from './naval.js'
 import { workingGuns } from './fleet.js'
 import { active, clamp, combat, rivals, target } from './core/state.js'
 import { deckLocal, lever, muzzle } from './core/geometry.js'
@@ -21,8 +20,7 @@ export class Flight {
     if (loadAt(active(g), g.gun).bounce)
       g = { ...g, boats: g.boats.map((b) => ({ ...b, extensions: [...b.extensions] })) }
     this.world = new World({ gravity: vec(0, -gravity, 0), allowSleep: true })
-    if (g.naval) this.naval = g
-    this.trackLandings = !!(g.naval || g.recon)
+    this.trackLandings = !!g.recon
     const world = this.world,
       b = active(g),
       t = target(g)
@@ -30,7 +28,7 @@ export class Flight {
     this.elapsed = 0
     // Keep each fast shot's travel per substep shorter than the smallest
     // pellet, so thin rulers and moving shield plates still register contacts.
-    const step = b.launchSpeed > 1 ? 1 / 360 : 1 / 180
+    const step = 1 / 180
     this.step = step
     world.solver.iterations = 14
     Object.assign(world.defaultContactMaterial, {
@@ -60,7 +58,7 @@ export class Flight {
     const v = velocity(power, b, g.gun)
     const release = muzzle(b, g.gun)
     // Allow one secondary bounce after the longest possible free flight.
-    this.timeout = b.launchSpeed > 1 ? Math.max(5, descendingArc(v, -release.y).time + 1.5) : 5
+    this.timeout = 5
     const seed = g.shotSeed ?? Math.random()
     this.balls = (ammo.spread || [0]).map((offset) => {
       const a = b.angle + offset
@@ -377,12 +375,7 @@ export class Flight {
         this.settled = true
         const contacts = [this.result, ...(this.result.others || [])]
         const boatFor = (hit) => this.opponents.find((o) => o.side === hit.victim)
-        const reservations = this.naval && new Map()
-        for (const hit of contacts) {
-          const victim = boatFor(hit)
-          detonate(hit, victim)
-          if (this.naval) prepareNavalHit(this.naval, victim, hit, reservations)
-        }
+        for (const hit of contacts) detonate(hit, boatFor(hit))
         // The camera and large score follow the most important actual impact.
         // A shield on one target never masks another boat's sinking.
         if (contacts.length > 1) {
@@ -394,7 +387,7 @@ export class Flight {
           contacts.sort((a, b) => priority(b) - priority(a))
           this.result = { ...contacts[0], hits: total, others: contacts.slice(1) }
         }
-        // Preserve every splash even when an interception changes the primary hit.
+        // Preserve every splash even when another contact becomes the primary hit.
         if (this.trackLandings && this.count > 1) this.result.landings = this.contacts.map(({ hit }) => ({ hit }))
         if (this.breaks.length) this.result.breaks = this.breaks
         this.target = boatFor(this.result)

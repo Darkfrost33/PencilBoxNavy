@@ -23,15 +23,11 @@ const fragmentShader = `
 uniform sampler2D paint,depthMap,paper;
 uniform vec2 pixel;
 uniform float widthScale;
-uniform float chartDepthScale, chartRadius;
 uniform vec2 clipPlane;
 uniform bool ortho;
 varying vec2 pos;
 float distanceAt(vec2 p){
   float z=texture2D(depthMap,p).x;
-  // Reciprocal depth is affine on a flat perspective surface. At chart
-  // distances, differencing linear depth inks the empty sea at grazing angles.
-  if(chartDepthScale>0.)return (1.-z)*chartDepthScale;
   float n=clipPlane.x,f=clipPlane.y;
   return ortho ? mix(n,f,z) : n*f/(f-z*(f-n));
 }
@@ -50,7 +46,7 @@ vec3 pigment(vec2 p) {
 void main(){
   vec4 grain=texture2D(paper,gl_FragCoord.xy/(widthScale*256.));
   vec2 p=pos+(grain.yz-.5)*pixel*.39;
-  float stroke=chartDepthScale>0.?floor(widthScale+.5):1.10*widthScale;
+  float stroke=1.10*widthScale;
   vec2 h=pixel*max(1.,stroke);
   vec2 x=vec2(h.x,0.),y=vec2(0.,h.y);
   float z=distanceAt(p);
@@ -63,7 +59,7 @@ void main(){
   vec3 c=pigment(pos);
   float val=tone(c);
   float shade=0., wood=0.;
-  if(!ortho && chartDepthScale==0.){
+  if(!ortho){
     vec4 world=inverseVP*vec4(pos*2.-1.,texture2D(depthMap,pos).r*2.-1.,1.);
     vec3 point=world.xyz/world.w;
     wood=1.-smoothstep(.01,.12,point.y);
@@ -79,20 +75,6 @@ void main(){
     shade=max(shade,max(slat(u,-9.68,.38,.19),slat(u,9.85,.4,.2)));
     shade=max(shade,smoothstep(8.7,9.3,abs(u))*.65);
   }
-  // Keep the enamel silhouettes, but allow continuous transitions on water.
-  if(chartDepthScale>0.){
-    vec4 world=inverseVP*vec4(pos*2.-1.,texture2D(depthMap,pos).r*2.-1.,1.);
-    wood=1.-smoothstep(.06,.20,abs(world.y/world.w));
-    trace*=1.-.9*wood;
-    // Let the floor and distant windows recede behind the wooden table.
-    float room=smoothstep(6.,10.,length(world.xz/world.w)-chartRadius);
-    vec3 soft=mix(c,.25*(e+w+n+s),.56);
-    c=mix(c,soft,room);
-    outline*=1.-.95*room;
-    trace*=1.-.89*room;
-    val=tone(c);
-    wood=max(wood,room);
-  }
   float band=val*6.;
   float ramp=floor(band)+smoothstep(.36,.64,fract(band));
   c+=(ramp/6.-val)*mix(.63,.15,wood);
@@ -102,7 +84,7 @@ void main(){
   c=mix(c,c*vec3(.49,.60,.81)+vec3(.022,.02,.063),shade*.88);
   c=mix(c,vec3(.055,.065,.121),max(outline*.88,trace*.24));
   c+=.037*(grain.x-.5)+.018*(grain.w-.5);
-  c*=1.-(chartDepthScale>0. ? .065 : .23)*smoothstep(.23,.74,length(pos-.5));
+  c*=1.-.23*smoothstep(.23,.74,length(pos-.5));
   float alpha=max(texture2D(paint,pos).a,outline*.78);
   gl_FragColor=vec4(clamp(c,0.,1.)*alpha,alpha);
 }`
@@ -120,8 +102,6 @@ export class Sketch {
       depthMap: { value: this.target.depthTexture },
       pixel: { value: new T.Vector2() },
       widthScale: { value: 1 },
-      chartDepthScale: { value: 0 },
-      chartRadius: { value: 0 },
       clipPlane: { value: new T.Vector2() },
       ortho: { value: false },
       inverseVP: { value: new T.Matrix4() },
@@ -139,15 +119,12 @@ export class Sketch {
     this.quad.frustumCulled = false
     this.camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   }
-  render(scene, camera, chartDistance = 0, deskJoin = false, chartRadius = 0) {
+  render(scene, camera, deskJoin = false) {
     const r = this.renderer
     const { x: w, y: h } = r.getDrawingBufferSize(this.size)
     this.target.setSize(w, h)
     this.uniforms.pixel.value.set(1 / w, 1 / h)
     this.uniforms.widthScale.value = r.getPixelRatio()
-    // Express chart edges relative to their depth at the viewing distance.
-    this.uniforms.chartDepthScale.value = chartDistance ** 2 / (2 * camera.near)
-    this.uniforms.chartRadius.value = chartRadius
     this.uniforms.ortho.value = !!camera.isOrthographicCamera
     this.uniforms.clipPlane.value.set(camera.near, camera.far)
     this.uniforms.deskJoin.value = deskJoin

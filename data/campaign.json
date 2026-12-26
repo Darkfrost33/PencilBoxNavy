@@ -225,18 +225,5 @@
         "shields": 2
       }
     }
-  ],
-  "international": {
-    "id": "international",
-    "starter": { "main": "dreadnought", "scout": "swift", "support": "escort", "scoutPilot": "zhao", "supportPilot": "lin" },
-    "stages": [
-      { "id": "sumi", "pilot": "rin", "arena": "atlas", "main": "broadside", "scout": "swift", "support": "bulwark", "aimError": 1.3 },
-      { "id": "samba", "pilot": "bia", "arena": "shoals", "main": "dreadnought", "scout": "swift", "support": "decoy", "aimError": 1.15 },
-      { "id": "aegean", "pilot": "nikos", "arena": "atlas", "main": "broadside", "scout": "pathfinder", "support": "escort", "aimError": 1.05 },
-      { "id": "viaduct", "pilot": "misha", "arena": "beacons", "main": "dreadnought", "scout": "pathfinder", "support": "bulwark", "aimError": 1 },
-      { "id": "ice", "pilot": "aino", "arena": "shoals", "main": "broadside", "scout": "swift", "support": "jammer", "aimError": 0.95 },
-      { "id": "tea", "pilot": "ravi", "arena": "beacons", "main": "broadside", "scout": "pathfinder", "support": "decoy", "aimError": 0.85 },
-      { "id": "ninth", "pilot": "hank", "arena": "atlas", "main": "dreadnought", "scout": "swift", "support": "escort", "aimError": 0.8 }
-    ]
-  }
+  ]
 }

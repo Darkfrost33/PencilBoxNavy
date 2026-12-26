@@ -1,8 +1,7 @@
 import { editions } from './editions.js'
 import { detected } from './recon.js'
 import { boatPortrait, AMMO } from './roster.js'
-import { seatColors } from './formations.js'
-import { seatCaption } from './hud.js'
+import { seatColors, seatLabel } from './formations.js'
 import { t } from './i18n.js'
 import combat from '../data/combat.json' with { type: 'json' }
 
@@ -50,23 +49,20 @@ export function traitBook(dialog) {
     dialog.innerHTML = `<article>
    <button class="closeCard" aria-label="${t('trait.close')}">×</button>
    <div class="identity">${boatPortrait(b)}<div>
-     <small>${seatCaption(g, b)}　/　${perk.role}</small>
+     <small>${seatLabel(b)}　/　${perk.role}</small>
      <h2 id="traitName">${perk.name}</h2>
      <strong class="durability">${t('stat.hp')} ${b.hp} / ${b.max}</strong>
      <span>${equipment}</span>
    </div></div>
-   ${b.ship ? `<section><div><b>${b.ship.name}</b><em>${b.intercepts == null ? t('naval.role.' + b.ship.role) : t('world.charges', { count: b.intercepts })}</em></div>
-   <p>${b.ship.desc}</p></section>` : ''}
-   <section ${b.unit ? 'hidden' : ''}><div><b>★ ${perk.trait || t('trait.empty')}</b><em>${readiness(b, g.turn === selected) || ''}</em></div>
+   <section><div><b>★ ${perk.trait || t('trait.empty')}</b><em>${readiness(b, g.turn === selected) || ''}</em></div>
    <p>${perk.desc || t('trait.earn')}</p></section>
    ${boss ? `<section class="cheat"><div><b>${t('trait.exclusive', { name: boss.name })}</b><em>${b.bossUsed ? t('trait.used') : boss.secondShot ? (b.disabled.length ? t('trait.interrupted') : t('trait.second')) : t('trait.boss')}</em></div><p>${boss.desc}</p></section>` : ''}
    ${text ? '<div class="currentStatus">' + text + '</div>' : ''}
    <footer>${g.boats
      .filter((o) => o.hp > 0 && detected(g, o))
      .map((o) => {
-       const name = g.local ? seatCaption(g, o) + ' · ' + o.perk.name : o.perk.name
-       const badge = g.local ? `<span style="background:${seatColors[o.teamSlot]}">${t('local.player', { number: o.side + 1 })}</span>` : ''
-       return `<button data-view="${o.side}" aria-pressed="${o.side === selected}" aria-label="${t('trait.view', { name })}">${boatPortrait(o)}${badge}</button>`
+       const name = o.perk.name
+       return `<button data-view="${o.side}" aria-pressed="${o.side === selected}" aria-label="${t('trait.view', { name })}">${boatPortrait(o)}</button>`
      })
      .join('')}</footer>
    </article>`

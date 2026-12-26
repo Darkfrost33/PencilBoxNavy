@@ -38,7 +38,7 @@ export function shotFrame(flight, start, aspect) {
   const pan = Math.max(settle, mix(follow, join, smooth((crossing - .18) / .2)))
 
   // Leave enough water under the arc to show its height. Cap the widest
-  // view so even a full-power ocean shot stays readable on a phone.
+  // view so even a full-power shot stays readable on a phone.
   const limit = aspect < 1.18 ? 60 : 52
   const wide = Math.min(limit, start.height * 1.12 + Math.max(0, track.range - 22) * .39)
   const near = Math.max(12.5, 9.5 / aspect, start.height * .77)

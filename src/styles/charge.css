@@ -157,7 +157,7 @@
 }
 
 @media (min-width: 550px) and (max-width: 690px) and (max-height: 500px) {
-  #game:not(.worldArena) #power { bottom: calc(100% + 20px); }
+  #power { bottom: calc(100% + 20px); }
 }
 
 @media (min-width: 510px) and (max-width: 690px) and (max-height: 365px) {

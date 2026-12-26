@@ -1,6 +1,5 @@
 import * as T from 'three'
 import { paint } from './art.js'
-import { deskGrid, NAVAL_CELL } from './grounds.js'
 import { WAKE_LIFETIME } from './recon.js'
 
 // Draw each union once, then feather it. Repeatedly subtracting a separate
@@ -29,17 +28,6 @@ function paintMask(canvas, field, circles, explored) {
   c.filter = 'blur(' + (pixels * field.cell * .225) + 'px)'
   expose(c, explored, .49)
   expose(c, circles, 1)
-  // Reverse the contrast of the same grid where the fog is dark.
-  c.filter = 'none'
-  c.globalCompositeOperation = 'source-atop'
-  c.strokeStyle = '#b1ecff42'
-  c.lineWidth = .24
-  c.beginPath()
-  for (const [x, z, u, v] of field.round ? deskGrid(field.scale) : []) {
-    c.moveTo(x, z)
-    c.lineTo(u, v)
-  }
-  c.stroke()
   c.restore()
 }
 
@@ -89,7 +77,7 @@ function reflectedWater() {
 
 // The band occupies only the source-facing half of an uncertain patch.
 // One short outward movement per impact, with no orbit or repeating pulse.
-export function wakePose(wave, step, elapsed, cell = NAVAL_CELL) {
+export function wakePose(wave, step, elapsed, cell) {
   const travel = 1 - Math.exp(-Math.max(0, elapsed) * 2.4)
   const offset = (.48 + .26 * travel) * cell
   const remaining = Math.max(0, (wave.until - step) / WAKE_LIFETIME)
@@ -109,51 +97,46 @@ export function seaMist(scene) {
   layer.visible = false
   scene.add(layer)
   const plane = new T.PlaneGeometry()
-  const bounds = { value: new T.Vector3() }
-  function decal(map, height, geometry = plane) {
+  const bounds = { value: new T.Vector2() }
+  function decal(map, height, clip = true) {
     const material = new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false })
     // Keep broad wakes and sighting crosses off the trim, even at the rim.
-    if (geometry === plane) material.onBeforeCompile = (shader) => {
+    if (clip) material.onBeforeCompile = (shader) => {
       shader.uniforms.chartBounds = bounds
       shader.vertexShader = 'varying vec2 chartPoint;\n' + shader.vertexShader.replace(
         '#include <begin_vertex>',
         '#include <begin_vertex>\nchartPoint = (modelMatrix * vec4(position, 1.)).xz;',
       )
-      shader.fragmentShader = 'uniform vec3 chartBounds; varying vec2 chartPoint;\n' +
+      shader.fragmentShader = 'uniform vec2 chartBounds; varying vec2 chartPoint;\n' +
         shader.fragmentShader.replace('#include <map_fragment>', `
-          bool outsideChart = chartBounds.z > 0.0
-            ? length(chartPoint) > chartBounds.x
-            : any(greaterThan(abs(chartPoint), chartBounds.xy));
-          if (outsideChart) discard;
+          if (any(greaterThan(abs(chartPoint), chartBounds))) discard;
           #include <map_fragment>
         `)
     }
-    const part = new T.Mesh(geometry, material)
+    const part = new T.Mesh(plane, material)
     part.rotation.x = -Math.PI / 2
     part.position.y = height
     part.renderOrder = height
     layer.add(part)
     return part
   }
-  let mask, disk, lastKey, crests, marker
+  let mask, lastKey, crests, marker
   const ripples = [], fixes = []
   return (view, time = 0, reduced = false) => {
     layer.visible = !!view
     if (!view) return
     const { field, circles = [], explored = [], waves = [], memory = [] } = view
-    const { halfWidth, halfDepth, cell, round } = field
+    const { halfWidth, halfDepth, cell } = field
     if (!mask) {
       const map = paint(512, 512, () => {}, true)
       map.generateMipmaps = false
       map.minFilter = T.LinearFilter
-      disk = new T.CircleGeometry(.5, 192)
-      mask = decal(map, 0.024, disk)
+      mask = decal(map, 0.024, false)
     }
     const points = (list) => list.map(({ x, z, r }) => [Math.round(x * 8), Math.round(z * 8), r]).join('/')
-    const key = [round, halfWidth, halfDepth, points(circles), points(explored)].join(':')
+    const key = [halfWidth, halfDepth, points(circles), points(explored)].join(':')
     if (lastKey !== key) {
-      bounds.value.set(halfWidth, halfDepth, +round)
-      mask.geometry = round ? disk : plane
+      bounds.value.set(halfWidth, halfDepth)
       mask.scale.set(2 * halfWidth, 2 * halfDepth, 1)
       paintMask(mask.material.map.image, field, circles, explored)
       mask.material.map.needsUpdate = true

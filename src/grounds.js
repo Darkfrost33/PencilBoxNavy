@@ -1,17 +1,11 @@
 import recipes from '../data/maps.json' with { type: 'json' }
-import arenas from '../data/arenas.json' with { type: 'json' }
-import { arenaChart } from './arena-chart.js'
-import { checkIds, indexById } from './catalog.js'
-import { checkSpawns, deskScale, seatColors } from './formations.js'
+import { checkIds } from './catalog.js'
+import { deskScale, seatColors } from './formations.js'
 import { t } from './i18n.js'
 
 export { deskScale }
 // Width is world X, depth is Z. Measurements are in 5 cm desk units.
-export const NAVAL_CELL = 10
-export const arenaRadius = (scale) => 13.5 * scale
 export const deskBounds = (scale = 1) => ({ halfWidth: 14.5 * scale, halfDepth: 9.55 * scale })
-// Include points on the rim even when hypot rounds a computed chord endpoint up.
-export const inArena = (scale, point) => Math.hypot(point.x, point.z) <= arenaRadius(scale) * (1 + 2 * Number.EPSILON)
 const books = (x, z, h, w, d) => ({ x, z, w, d, h, kind: 'books' })
 // A curled drawing sheet, sampled in local X and -Z for Cannon's heightfield.
 function pad(x, z, width, depth, h, cover = 0) {
@@ -37,10 +31,6 @@ const pencil = (x, z) => ({ x, z, w: 0.68, d: 3.42, h: 0.68, kind: 'pencil' })
 // Level recipes extend a base board. Every object is expressed in desk units
 // and enters the same model, minimap, collision and path checks.
 const sceneryParts = {
-  island: (x, z, w, d, h) => ({ kind: 'island', x, z, w, d, h }),
-  reef: (x, z, w, d, h) => ({ kind: 'reef', x, z, w, d, h }),
-  beacon: (x, z, w, h) => ({ kind: 'beacon', x, z, w, d: w, h }),
-  whirlpool: (x, z, w) => ({ kind: 'whirlpool', x, z, w, d: w, h: 0.06, fixed: true }),
   dock: (x, z, w, d) => ({ x, z, w, d, h: 1.42, kind: 'dock' }),
   board: (x, z, w = 4.45, d = 1.12, h = 3.54) => ({ kind: 'board', x, z, w, d, h }),
   supply: (x, z, side) => ({ x, z, side }),
@@ -58,29 +48,6 @@ export function layout(id, recipe = {}) {
   return buildMap(MAPS[id], recipe)
 }
 
-// World events opt into a separate set of boards. Existing maps, online slots
-// and campaign recipes retain their original dimensions and launch profiles.
-export const WORLD_ARENAS = checkIds(arenas, 'arena').map(({ id, map, tournament, startsFrom, ...recipe }) => {
-  const base = indexById(MAPS, map)
-  if (startsFrom !== undefined) recipe.starts = arenas[indexById(arenas, startsFrom)].starts
-  // Projectile range grows with speed squared. Keep explicit tuning for
-  // existing charts, otherwise match the board's linear enlargement.
-  if (recipe.launchSpeed === undefined) recipe.launchSpeed = Math.sqrt(recipe.scale)
-  if (![recipe.launchSpeed, recipe.mobility, recipe.scale, recipe.sightDistance].every((value) => Number.isFinite(value) && value > 0) ||
-      !Number.isFinite(recipe.wind ?? 0) || !Object.keys(recipe.starts ?? {}).length)
-    throw new Error('Invalid arena settings for ' + id)
-  for (const [count, spawns] of Object.entries(recipe.starts)) checkSpawns(count, spawns)
-  return {
-    id, base, tournament: !!tournament,
-    ground: layout(base, {
-      ...recipe, arena: id, name: t('arena.' + id + '.name'), hint: t('arena.' + id + '.hint'),
-    }),
-  }
-})
-
-export const ARENAS = WORLD_ARENAS.filter((arena) => !arena.tournament)
-export const arenaById = (id) => WORLD_ARENAS[indexById(WORLD_ARENAS, id)]
-
 function buildMap(base, recipe) {
   const { place = [], ...options } = recipe
   const map = {
@@ -96,7 +63,7 @@ function buildMap(base, recipe) {
     const part = sceneryParts[kind](...args)
     if (kind === 'supply') map.drops = { ...map.drops, [part.side]: part }
     else if (kind === 'pad') map.hills = [...(map.hills || []), part]
-    else if (kind === 'pencil' || kind === 'gum' || kind === 'whirlpool') map.props.push(part)
+    else if (kind === 'pencil' || kind === 'gum') map.props.push(part)
     else map.blocks.push(part)
   }
   for (const { x, z, w, d, h } of [...map.blocks, ...map.props, ...(map.hills || [])]) {
@@ -160,10 +127,7 @@ export function setupGround(g) {
   const scale = deskScale(g.boats.length)
   if (scale > (mapFor(g).scale || 1)) g.ground = { ...mapFor(g), scale }
   const map = mapFor(g)
-  for (const b of g.boats) {
-    if (map.arena) b.launchSpeed = map.launchSpeed
-    seatBoat(b, map)
-  }
+  for (const b of g.boats) seatBoat(b, map)
   g.props = (map.props || []).map((o, id) => ({
     ...o,
     id,
@@ -178,24 +142,8 @@ export function setupGround(g) {
   return g
 }
 
-// The chart and the 3D sea share the same chords. Exclude tangents so every
-// segment has positive length, even when the radius is an exact cell multiple.
-export function deskGrid(scale) {
-  const radius = arenaRadius(scale)
-  const last = Math.ceil(radius / NAVAL_CELL) - 1
-  const vertical = [], horizontal = []
-  for (let i = -last; i <= last; i++) {
-    const offset = i * NAVAL_CELL
-    const half = Math.sqrt(radius * radius - offset * offset)
-    vertical.push([offset, -half, offset, half])
-    horizontal.push([-half, offset, half, offset])
-  }
-  return [...vertical, ...horizontal]
-}
-
 export function mapSketch(id, boats, ground = MAPS[id]) {
   const scale = Math.max(ground.scale || 1, deskScale(boats.length))
-  if (ground.arena) return arenaChart(ground, boats, arenaRadius(scale), deskGrid(scale))
   const { gap, bridge, blocks, hills = [], props = [] } = ground
   // Draw to the same scale across all maps. Heights show up as layered page contours.
   const mark = (o, kind, color, rx = 3, extra = '') =>
@@ -249,19 +197,12 @@ export function mapSketch(id, boats, ground = MAPS[id]) {
         tower: '#265c71',
         post: '#c74332',
         beam: '#ffda57',
-        island: '#90b442',
-        reef: '#38506d',
-        beacon: '#f05233',
       }[o.kind],
     )
   if (ground.wind)
     art +=
       '<path fill="none" stroke="#fdfae5" stroke-width="4" d="M-25 -20v32m-10 -10 10 10 10 -10M25 20v-32m-10 10 10 -10 10 10"/>'
-  for (const o of props) {
-    if (o.kind === 'whirlpool')
-      art += `<circle cx="${o.x * 10}" cy="${o.z * 10}" r="${o.w * 5}" fill="#12578b" stroke="#d9ffff" stroke-width="6"/>`
-    else art += mark(o, o.kind, '#fe5442', 3, 'stroke="#fff8d3" stroke-width="2"')
-  }
+  for (const o of props) art += mark(o, o.kind, '#fe5442', 3, 'stroke="#fff8d3" stroke-width="2"')
   for (const o of Object.values(ground.drops || {})) {
     art +=
       '<circle cx="' +

@@ -28,7 +28,6 @@ export function prepareTurn(g) {
   g.start = { x: b.x, z: b.z, angle: b.angle }
   g.supply = null
   b.sprinted = false
-  if (b.ship?.role === 'main') b.maneuver = null
   if (g.ground?.noSupplies || g.round < FIRST_SUPPLY_ROUND || g.round < (b.resupply || 0)) return g
   const repair = b.hp < b.max && (b.shield || b.lastPickup === 'shield' || b.hp <= b.max * 0.48)
   if (!repair && !shieldGain(b)) return g

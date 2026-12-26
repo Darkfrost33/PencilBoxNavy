@@ -1,7 +1,6 @@
 import roster from '../data/roster.json' with { type: 'json' }
 import combat from '../data/combat.json' with { type: 'json' }
 import { checkIds, indexById } from './catalog.js'
-import { icon } from './icons.js'
 import { t } from './i18n.js'
 
 export const SHIELD_PAIR = 2
@@ -105,9 +104,7 @@ function face(i, css) {
 }
 export const expression = (i) => face(i, 'face reaction')
 export const portrait = (i) => i === HERO ? expression(captain.portrait) : face(CLASS[i].portrait, 'face')
-export const boatPortrait = (b) => b.unit
-  ? `<i aria-hidden="true" class="face crewBadge">${icon(b.unit === 'scout' ? 'aim' : 'anchor')}</i>`
-  : portrait(b.pilot)
+export const boatPortrait = (b) => portrait(b.pilot)
 export const defeatedFace = (i) => expression(i === HERO ? captain.reaction : CLASS[i].reaction ?? CLASS[i].portrait)
 export const shieldGain = (boat) => Math.max(0, Math.min(SHIELD_PAIR, MAX_SHIELDS - boat.shield))
 export function outfit(spec, side, pilot = 0, ammo = 0) {

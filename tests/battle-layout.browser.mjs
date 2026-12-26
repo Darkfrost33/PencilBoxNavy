@@ -140,7 +140,7 @@ try {
       const after = await portrait.boundingBox()
       assert.ok(Math.hypot(before.x - after.x, before.y - after.y) > 8, 'portrait follows the boat')
       await page.click('#view')
-      const sizes = [[w, h], [1024, 625], [960, 540], [320, 568], [390, 844], [568, 320], [667, 375], [844, 390]]
+      const sizes = [[w, h], [1024, 625], [960, 540], [691, 501], [320, 568], [390, 844], [568, 320], [667, 375], [844, 390]]
       for (const [width, height] of sizes) {
         await page.setViewportSize({ width, height })
         await frame()
@@ -171,13 +171,14 @@ try {
       }
     }
     await page.reload()
-    await page.click('#custom')
-    await page.click('#launchLocal')
+    await page.click('#arcade')
+    await page.click('[data-stage="8"]')
+    await page.click('#launchStage')
     await page.click('#intro')
     for (const [width, height] of [[1300, 800], [320, 568], [390, 844], [568, 320], [667, 375]]) {
       await page.setViewportSize({ width, height })
       await frame()
-      await checkPlates(6, `${lang} 3v3 at ${width}×${height}`)
+      await checkPlates(4, `${lang} four-way at ${width}×${height}`)
     }
   }
   assert.deepEqual(errors, [])

@@ -1,4 +1,4 @@
-import { CLASS, AMMO } from '../src/roster.js'
+import { AMMO } from '../src/roster.js'
 import { t as message } from '../src/i18n.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -54,13 +54,11 @@ test('cinema starts midair and preserves the unmodified simulation for both rule
   }
 })
 test('each loadout supplies four finite bars and no portrait in the summary', () => {
-  const pick = { types: [2, 3], pilots: [2, 4] }
-  for (const [s, n] of [CLASS.length, FLEET.length, AMMO.length].entries()) {
-    for (let i = 0; i < n; i++) {
-      const html = attributes(s, pick, 0, i)
+  for (const [type, items] of [['types', FLEET], ['ammo', AMMO]]) {
+    for (const item of items) {
+      const html = attributes(type, item)
       assert.doesNotMatch(html, /NaN|undefined|face|img/)
-      assert.equal((html.match(/width:/g) || []).length, s?4:0)
-      if(!s)assert.match(html,/skillCard/)
+      assert.equal((html.match(/width:/g) || []).length, 4)
     }
   }
 })

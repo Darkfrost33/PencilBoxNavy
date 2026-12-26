@@ -1,5 +1,4 @@
 import { t as tr } from '../i18n.js'
-import { canDislodge, shipDamage } from '../naval.js'
 import { loadAt, shotBonus } from '../roster.js'
 import { RW, workingGuns } from '../fleet.js'
 import { clamp, combat } from '../core/state.js'
@@ -34,15 +33,13 @@ export function assess(
   } else if (part === 'ruler') {
     const along = p.z + boat.d * 0.5 - 0.068,
       across = p.x - boat.guns[index]
-    // Keep the latch calibration in classroom speed units on every board.
-    const scale = shooter?.launchSpeed ?? 1
-    const speed = Math.max(0, -velocity.y) / scale
+    const speed = Math.max(0, -velocity.y)
     const arm = lever(boat, index)
     const leverage = Math.min(1, Math.abs(along) / (along > 0 ? arm.inside : arm.outside))
     torque =
-      (speed + (0.11 * Math.hypot(velocity.x, velocity.z)) / scale) *
+      (speed + 0.11 * Math.hypot(velocity.x, velocity.z)) *
       (leverage + 0.23 * Math.min(1, Math.abs(across) / RW))
-    if (canDislodge(shooter, boat) && torque > (along > 0 ? 7.55 : 9.18) && Math.abs(along) > 0.42)
+    if (torque > (along > 0 ? 7.55 : 9.18) && Math.abs(along) > 0.42)
       slip = along > 0 ? 'in' : 'out'
     damage = 29 + Math.round(clamp(torque, 0, 9))
     text = tr('hit.ruler')
@@ -65,8 +62,7 @@ export function assess(
   if (part !== 'desk') damage = Math.round(damage * boost)
   return {
     missDistance,
-    damage: shipDamage(shooter, boat, damage * damageScale),
-    ...(shooter?.ship ? { scaled: true } : {}),
+    damage: Math.min(boat.hp, Math.round(damage * damageScale)),
     text,
     part,
     index,

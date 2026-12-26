@@ -1,7 +1,7 @@
-﻿key,zh,en
-app.name,课桌海战,Pencil Box Navy
-app.title,课桌海战 · Pencil Box Navy,Pencil Box Navy
-app.subtitle,PENCIL BOX NAVY,RECESS BATTLES
+key,zh,en
+app.name,同桌，吃我一橡皮！,"Catch This, Deskmate!"
+app.title,同桌，吃我一橡皮！,"Catch This, Deskmate!"
+app.subtitle,课间挑战赛,RECESS CUP
 app.language,简体中文,English
 app.switch,切换语言,Switch language
 app.loadError,加载游戏失败,Game failed to load.
@@ -11,9 +11,9 @@ audio.music,课间小调,Recess tune
 home.menu,开始菜单,Main menu
 home.ribbon,课间十分钟,Ten Minutes of Recess
 home.arcade,单人闯关,Campaign
-home.solo,人机对战,Play vs CPU
-home.duo,同屏双人,Local duel
-home.online,好友联机,Online
+home.call,同桌，,"Catch This,"
+home.catch,吃我一橡皮！,Deskmate!
+home.tagline,笔盒当战舰，直尺当大炮,"Pencil Case Battleships"
 home.rules,游戏规则,How to play
 home.developer,开发者控制台,Developer console
 home.mute,关闭声音,Mute
@@ -138,85 +138,27 @@ book.title,课间规则,Recess rules
 book.back,‹　上一页,‹　Prev
 book.next,下一页　›,Next　›
 book.close,合上本子,Close
-pick.pilot,选择角色,Pick a pilot
 pick.hull,选择笔盒,Pick a case
 pick.ammo,选择橡皮,Pick ammo
-pick.auto,自动技能,Passive skill
 pick.stats,耐久 {hp} · 10 点体力转向 {turn} / 移动 {move},{hp} HP · 10 AP to turn {turn} or move {move}
-pick.cpuTitle,给电脑选角色和装备,Choose the CPU’s pilot and gear
-pick.cpuLabel,设置电脑搭配,Edit CPU loadout
 pick.previousPage,上一页,Previous page
 pick.nextPage,下一页,Next page
-pick.lastLoadout,使用这名玩家上次开战的搭配,Use this player’s last loadout
-pick.reuse,沿用上次,Reuse
-pick.replace,将替换当前对局,Replaces this match
 pick.original,原版涂装,Original
 pick.prevSkin,上一款涂装,Previous skin
 pick.skin,笔盒涂装,Case skin
 pick.nextSkin,下一款涂装,Next skin
 pick.reselect,重选{name},Change {name}
 pick.return,返回{title},Back to {title}
-pick.cpu,电脑,CPU
 pick.next,下一步,Next
 pick.save,保存配装,Save
-pick.ready,准备就绪,Ready
-pick.start,开始决斗,Duel!
-pick.done,完成,Done
-pick.second,轮到 2P,Next · 2P
-pick.map,选择场地,Pick a map
 pick.previous,上一步,Previous
 pick.back,返回,Back
-room.exit,退出房间,Leave room
 intro.bell,下课啦！,Recess!
 intro.rep,班长考核 · {name},Class Rep’s test · {name}
 intro.boss,首领战 · {name},Boss battle · {name}
 intro.free,各自为战,Free-for-all
 intro.duel,开始决斗,Let’s duel!
 intro.skip,点击跳过,Click to skip
-room.confirm,确定退出房间？,Leave this room?
-room.cancelGame,退出后，本次对局会取消。,Leaving cancels this match.
-room.rejoin,退出后需要重新加入房间。,You’ll need to join again if you leave.
-room.close,你是房主，退出后将解散房间。,You’re the host. Leaving closes the room.
-room.stay,留在房间,Stay
-room.leave,确认退出,Leave
-room.mismatch,对战数据不一致，请重新开房。,Match data is out of sync. Create a new room.
-room.retry,再试一次,Try again
-room.offline,连接已断开，请重新开房。,Connection lost. Create a new room.
-room.host,创建房间,Create room
-room.or,或,or
-room.code,六位房间号,6-digit code
-room.join,加入,Join
-room.rules,支持 2 至 {max} 人，房主点开始时确定人数。,2–{max} players. The host locks the roster at the start.
-room.privacy,房间号只分享给好友，房主要留到最后。,Share the code with friends only. The host must stay until the end.
-room.ready,准备就绪 {ready} / {total} 人,Ready · {ready} / {total}
-room.sideReady,{side}已准备,{side} is ready
-room.gear,等好友选好搭配…,Waiting for friends to pick gear…
-room.count,已到 {joined} / {total} 人 · {status},{joined} / {total} joined · {status}
-room.wait,等待好友加入,Waiting for friends
-room.full,房间已满,Room full
-room.invite,可继续邀请好友,Invite more friends
-room.minimum,至少 2 人开始,Need 2 players
-room.duel,开始游戏 · {count} 人对决,Start · {count}-player duel
-room.free,开始游戏 · {count} 人混战,Start · {count}-player free-for-all
-room.hostLeft,房主已离开房间。,The host left the room.
-room.left,好友已离开房间。,A friend left the room.
-room.closed,房间已满或已开始游戏。,This room is full or already playing.
-room.side,你是{side},You are {side}
-room.waitHost,等房主开始,Waiting for the host
-room.invalid,请填写六位数字房间号。,Enter a six-digit room code.
-room.joining,正在加入房间,Joining room
-room.creating,正在创建房间,Creating room
-room.connecting,正在连接…,Connecting…
-room.timeout,连接超时，请确认房间号，或换一个网络。,Connection timed out. Check the code or try another network.
-room.blueCode,蓝方房间号,Blue’s room code
-room.copy,复制房间号,Copy code
-room.copied,已复制,Copied
-room.manual,请选中数字复制,Select and copy the digits
-room.missing,没找到这个房间，请核对房间号并确认双方已刷新到同一版本。,Room not found. Check the code and make sure everyone has the same game version.
-room.taken,房间号已占用，请重新创建。,Code already in use. Create another room.
-room.service,联机服务暂时不可用，请检查网络。,Online play unavailable. Check your network.
-room.disconnected,联机服务已断开，请重新连接。,Disconnected from online play. Reconnect to try again.
-room.browser,当前浏览器不支持直连，请使用新版浏览器。,This browser can’t connect directly. Try a newer browser.
 menu.home,返回主菜单,Main menu
 hud.pilot,查看{side} · {pilot}的耐久和特性,View HP and skills · {side} · {pilot}
 hud.pivot,支点垫高 {height} mm,Pivot raised {height} mm
@@ -240,15 +182,12 @@ hud.slide,收或伸,Slide either way
 hud.sticky,黏住,Stuck
 hud.turning,转向中,Turning
 hud.moving,航行中,Moving
-hud.remote,好友回合,Friend’s turn
 hud.cpu,电脑回合,CPU turn
 hud.release,松开发射,Release
 hud.slideCancel,滑出按钮可取消,Slide off to cancel
 hud.cancelCharge,松开取消,Release to cancel
 hud.firingNow,发射中,Firing
 hud.leaveDock,先出港,Sail out
-hud.spectate,出局观战,Spectating
-hud.me,我方,You
 hud.twin,双子·单炮,Gemini · 1
 hud.shields,环绕盾 ×{count},Shields ×{count}
 hud.stuck,可塑球 · 体力 −{clayPenalty},Clay Ball · −{clayPenalty} AP
@@ -284,16 +223,12 @@ pop.in,内落 · 尺子跌入盒内,Ruler fell inside
 pop.out,击飞 · 尺子飞出船外,Ruler overboard
 pop.decisive,{result}，一击致胜！,{result} · One-hit win!
 pop.zero,{result}，{boat}耐久归零,{result} · {boat} at zero HP
-play.wait,等待房主结算…,Waiting for the host…
 play.punished,强制留堂 · 锁尺，本回合只有 {ap} 点体力,"Detention · Ruler locked, {ap} AP this turn"
 play.stuck,可塑球黏住了 · 本回合只有 {ap} 点体力,Stuck in clay · {ap} AP this turn
 play.locked,{side}本回合不能推拉尺子,{side} can’t slide the ruler this turn
 play.recheck,二次验算 · 增伤 {bonus}%,Recheck · +{bonus}% damage
 play.second,班长第二炮 · 精度提升，伤害 +{bonus}%,"Rep’s second shot · Better aim, +{bonus}% damage"
 play.again,第二把尺子就位，再来一炮！,Second ruler ready. Fire again!
-play.waitFriend,等待好友行动,Waiting for a friend
-play.yourTurn,轮到你了 · {side},Your turn · {side}
-play.switch,轮到{side}，请交换操作,Pass control to {side}
 play.pierce,全垒打 · 穿透开启,Home run · Piercing
 play.pierceOn,全垒打 · 穿透开启！,Home run · Piercing enabled!
 play.hop,小白兔 · 再跳一下！,Bunny · One more hop!
@@ -304,13 +239,10 @@ play.collect,开炮生效,Fire to collect
 play.collectShield,开炮获盾 +{count},Fire · Shield +{count}
 play.vip,限量护套 · 环绕盾 +{count},Limited case · +{count} shields
 play.stay,强制留堂 · 环绕盾 +{count},Detention · +{count} shields
-play.network,你是{side} · {map} · 蓝方先手,You are {side} · {map} · Blue starts
 play.survive,你是蓝方 · 各自为战，留到最后获胜,You are Blue · Last boat afloat wins
 play.tip,拖盒移动 · 推拉尺子 · 绕船拖动转向,"Drag the case to move, the ruler to slide or around the boat to turn"
 menu.winner,{side}获胜！,{side} wins!
-menu.session,本次搭配仅在当前窗口保留,Loadout saved in this window only
 menu.pause,暂停对战,Paused
-menu.online,联机 · 你是{side},Online · You are {side}
 menu.resume,继续对战　Esc,Resume　Esc
 menu.closeups,空中特写　{state},Close-ups　{state}
 menu.music,背景音乐　{state},Music　{state}
@@ -331,9 +263,6 @@ result.gear,调整搭配,Change gear
 result.photo,查看通关纪念画,See class photo
 result.next,加点与下一关,Upgrade and continue
 result.club,返回挑战赛,Back to campaign
-result.room,返回联机大厅,Online lobby
-result.again,再来一局,Rematch
-result.pilot,重新选人,Pick new pilots
 dev.win,测试本关胜利,Test stage win
 dev.mock,模拟胜利 · 临时测试,Simulated win · Test
 dev.back,返回控制台,Back to console
@@ -380,20 +309,6 @@ skill.spring.name,弹簧实验,Spring Lab
 skill.spring.desc,长短尺交替开炮，每次增伤 {springPct}%，最多{springLimit}层,"Alternate short and long shots for +{springPct}% damage per stack, up to {springLimit}."
 skill.detention.name,没收直尺,Ruler Confiscation
 skill.detention.desc,直击后，封住对手下回合调尺,A direct hit locks the enemy ruler for their next turn.
-skill.inkStroke.name,浓墨重彩,Double Stroke
-skill.inkStroke.desc,第一击留下墨点，第二击引爆，额外造成 {paintDamage} 点伤害,Mark the target with ink. The next hit detonates it for {paintDamage} extra damage.
-skill.offbeat.name,切分步,Offbeat
-skill.offbeat.desc,每回合第一次移动满 {sprintCm} 厘米，退还本次消耗,Refund the cost of the first move of at least {sprintCm} cm each turn.
-skill.buoy.name,救生浮标,Lifebuoy
-skill.buoy.desc,首次无盾时打空，升起两面环绕盾,Miss while unshielded to raise two orbiting shields.
-skill.caliper.name,弹性量规,Spring Gauge
-skill.caliper.desc,长短尺交替发射，每次增伤 {springPct}%，最多 {springLimit} 层,Alternate long and short settings for +{springPct}% damage per stack up to {springLimit} stacks.
-skill.lure.name,跳冰拟饵,Skipping Lure
-skill.lure.desc,落在桌面的橡皮会弹起一次，接着向前飞,Shots that land on the desk skip forward once.
-skill.shortbread.name,茶歇时间,Tea Break
-skill.shortbread.desc,首次降至半血且未沉没，吃块短饼回复 {snackHeal} 点,Take a biscuit break to recover {snackHeal} HP at half health or less. Cannot revive.
-skill.slugger.name,再见全垒打,Walk-off Homer
-skill.slugger.desc,力度达到 {piercePct}% 时，强打的橡皮穿过掩体,Shots at {piercePct}% power or higher punch through cover.
 pilot.lin.name,林晓晴,Lin Xiaoqing
 pilot.lin.role,班长,Class Rep
 pilot.lin.loss,下次，我一定会算准的……,I’ll get my numbers right next time…
@@ -433,42 +348,6 @@ pilot.yan.loss,下课时间到！都给我坐好！,Break’s over! Back to your
 pilot.captain.name,小船长,Little Captain
 pilot.captain.role,挑战者,Challenger
 pilot.captain.loss,再试一次，我能行！,One more try. I can do this!
-country.CN,中国,China
-country.JP,日本,Japan
-country.BR,巴西,Brazil
-country.GR,希腊,Greece
-country.RU,俄罗斯,Russia
-country.FI,芬兰,Finland
-country.GB,英国,UK
-country.US,美国,USA
-pilot.rin.name,水野凛,Rin Mizuno
-pilot.rin.role,书道家,Calligrapher
-pilot.rin.gear,书道笔盒,Calligraphy case
-pilot.rin.loss,收笔真漂亮。能在我的练习纸上签个名吗？,What a finish. Will you sign my practice sheet?
-pilot.bia.name,比娅,Bia
-pilot.bia.role,口琴手,Harmonica player
-pilot.bia.gear,口琴盒,Harmonica case
-pilot.bia.loss,刚才那一炮，正好卡在我换气的时候！,You caught me right between breaths!
-pilot.nikos.name,尼科斯,Nikos
-pilot.nikos.role,领航员,Navigator
-pilot.nikos.gear,航海仪器匣,Navigation kit
-pilot.nikos.loss,我得把你那条弧线画到海图上。,That arc deserves a place on my chart.
-pilot.misha.name,米沙,Misha
-pilot.misha.role,机械师,Mechanic
-pilot.misha.gear,工程器械箱,Engineering kit
-pilot.misha.loss,分毫不差！把你的尺子借我量量？,Dead on! May I measure that ruler of yours?
-pilot.aino.name,艾诺,Aino
-pilot.aino.role,冰钓高手,Ice angler
-pilot.aino.gear,冰钓箱,Ice fishing box
-pilot.aino.loss,我盯着浮标呢，没想到先上钩的是我。,I was watching the float and you hooked me first!
-pilot.ravi.name,拉维,Ravi
-pilot.ravi.role,短饼师,Baker
-pilot.ravi.gear,短饼罐,Shortbread tin
-pilot.ravi.loss,最后一块给你。咱们边吃边复盘？,Last biscuit’s yours. Shall we go over that shot?
-pilot.hank.name,汉克,Hank
-pilot.hank.role,棒球老将,Baseball veteran
-pilot.hank.gear,旧工具箱,Old toolbox
-pilot.hank.loss,好球！我打了这么多年，还是头一回见这条球路。,What a pitch! In all my years I’ve never seen one like it.
 ammo.cube.name,方块橡皮,Cube
 ammo.cube.desc,标准射程，威力均衡,Balanced range and damage.
 ammo.brick.name,大力砖,Brick
@@ -501,20 +380,6 @@ stage.supply.hint,第 3 回合起，进补给圈再开炮领取,"From round 3, e
 stage.lob.hint,把支点滑向高抛，越过正中的书堆,Slide the pivot to High Arc to clear the books.
 stage.twinPeaks.name,双峰书湾,Twin Peaks
 stage.twinPeaks.hint,两堆书一高一低，也能借纸坡越过,Clear the two stacks of books with help from the paper ramp.
-stage.sumi.name,墨线回廊,Ink Alley
-stage.sumi.hint,先朝对面试射一炮。落点附近反射的波纹只提示大致方向。,Fire a probing shot across the table. Faint ripples near the impact hint at a direction.
-stage.samba.name,逆风切分,Offbeat Breeze
-stage.samba.hint,比娅的诱饵船能制造假回波。用散弹探一探。,Bia's decoy ship can create false echoes. Scout with a spread.
-stage.aegean.name,爱琴海航线,Aegean Passage
-stage.aegean.hint,护卫舰能替尼科斯拦截。先瞄准护卫舰，或用双炮消耗拦截次数。,Target the frigate first or use twin guns to exhaust its interceptions.
-stage.viaduct.name,钢尺海峡,Steel Strait
-stage.viaduct.hint,米沙的装甲舰有加固炮座。先找主炮舰，别把重炮浪费在厚甲上。,Find Misha's flagship before spending heavy shots on the ironclad.
-stage.ice.name,冰湖浮标,Frozen Lake
-stage.ice.hint,艾诺有电子战舰掩护。试试视野更广的侦察弹。,Aino has a jammer. Try a scout cruiser for wider shell vision.
-stage.tea.name,茶歇时分,High Tea
-stage.tea.hint,当心拉维的双炮。让护卫舰掩护主炮舰，或用诱饵引开火力。,Ravi fires twice. Choose a frigate for cover or a decoy to draw fire.
-stage.ninth.name,九局下半,Bottom of the Ninth
-stage.ninth.hint,汉克的强打能穿过掩体。利用干扰缩短他的侦察距离。,Hank can shoot through cover. Bring a jammer to shorten his detection range.
 boss.doubleCheck.name,二次验算,Double Check
 boss.doubleCheck.desc,每回合第二炮更准，伤害提高 {bonusPct}%。打掉一门炮可打断。,A more accurate second shot deals {bonusPct}% extra damage. Disable either gun to stop it.
 boss.spare.name,备用零件,Spare Parts
@@ -600,30 +465,12 @@ club.console,控制台,Console
 club.home,主菜单,Main menu
 club.album,通关纪念画,Class photo
 club.erase,清空闯关进度？,Erase campaign progress?
-club.eraseNote,已通关 {count} / {total} 关。闯关进度、加点、配装和解锁内容都会清空，无法撤销。自由对战设置会保留。,"This permanently clears your progress ({count}/{total}), upgrades, loadouts and unlocks in the campaign. Custom battle settings are kept."
+club.eraseNote,已通关 {count} / {total} 关。闯关进度、加点、配装和解锁内容都会清空，无法撤销。,"This permanently clears your progress ({count}/{total}), upgrades, loadouts and unlocks."
 club.eraseAction,清空并重开,Erase progress
 club.restart,重新闯关,Restart
 club.replay,重温本关,Replay
 club.start,开始挑战,Start
-international.title,世界赛,World Cup
-world.unit,{country} · {role},{country} · {role}
-world.commitMove,移动探雾 · 不可撤销,Scout move · No undo
-move.seaEdge,已到圆台边界,At the arena rim
-world.turn,轮到主炮舰 · 移动和转向二选一,Your flagship · Move or turn this turn
-world.charges,拦截 ×{count},Guard ×{count}
-world.brief,先试射探雾，留意落点附近的波纹,Fire a probing shot. Watch for ripples near the impact.
-international.inspect,查看对手的三维装备,Inspect rival equipment in 3D
-international.drag,拖动旋转 · 上下改变视角,Drag to rotate and tilt
-international.rotate,旋转 45°,Rotate 45°
-international.reset,复位,Reset
-international.close,关闭装备,Close equipment
-international.unlock,世界赛已解锁,World Cup unlocked
-international.locked,通关第一章后解锁世界赛,Complete Chapter 1 to unlock the World Cup
-international.stage,世界赛 · 第 {number} 场,World Cup · Match {number}
-international.won,世界赛冠军！,World Cup champions!
-international.album,冠军纪念册,Victory album
-international.finale,七位对手在凛的练习纸上签了名。汉克递来一支笔。「还差一个，冠军！」,"All seven rivals signed Rin’s calligraphy sheet. Hank hands you a pen. “One more to go, champ!”"
-international.erase,确认清空两章进度,Erase both chapters?
+move.commitMove,移动探雾 · 不可撤销,Scout move · No undo
 hull.star.name,飞星号,Shooting Star
 hull.star.type,标准型,Standard
 hull.star.desc,圆角铁盒，移动和转向都很灵活。,A rounded tin that moves and turns easily.
@@ -657,8 +504,6 @@ seat.blue,蓝方,Blue
 seat.red,红方,Red
 seat.green,绿方,Green
 seat.purple,紫方,Purple
-seat.orange,橙方,Orange
-seat.teal,青方,Teal
 supply.repair,修补,Repair
 supply.shield,护盾,Shield
 supply.shieldPickup,环绕盾 ×{count} · 撞盾才拦截,Orbiting shields ×{count} · Block on contact
@@ -719,128 +564,7 @@ hit.bookmark,救命书签！,Bookmark save!
 hit.out,尺子飞出船外,Ruler overboard
 hit.in,尺子跌入盒内,Ruler fell inside
 hit.rim,尺子卡在盒沿,Ruler caught on the rim
-dev.squads,3V3 试赛,3v3 trial
-play.teams,你是蓝方 1 号 · 与两名电脑队友一起击沉红方,You are Blue 1 · Defeat Red with two CPU teammates
 hud.member,{team} {number},{team} {number}
-arena.atlas.name,远洋图,Open Seas
-arena.atlas.hint,超远距离 · 交替横风,Extreme range · Shifting wind
-arena.brief,按 Z 或点瞄准镜 · 横拖微调方向，留意横风,Press Z or tap Scope · Drag sideways to aim and watch the wind
-dev.world,世界赛 1V1,World Cup 1v1
-dev.worldSquads,世界赛 3V3,World Cup 3v3
-scope.enter,瞄准镜,Scope
-scope.exit,退出瞄准,Exit scope
-scope.tip,切换瞄准镜（Z） · 横拖微调方向,Toggle scope (Z) · Drag sideways to aim
-scope.drag,左右拖动微调方向 · 方向键每次转 0.2°,Drag sideways to aim · Arrow keys turn 0.2° per tap
-scope.heading,航向 {degrees}°,Heading {degrees}°
-scope.range,视距 {distance} m,Range {distance} m
-scope.empty,未见目标,No target
-scope.wind,{arrow} 风力 {value},{arrow} Wind {value}
-scope.pull,收尺 · 增加射程,Retract ruler for longer range
-scope.push,伸尺 · 增加威力,Extend ruler for a harder hit
-scope.ruler,伸尺 {value}%,Ruler {value}%
-scope.previous,上次 {power}%,Last {power}%
-home.custom,自由对战,Custom battle
-local.cpu,电脑,CPU
-local.human,本地,Local
-local.player,玩家 {number},P{number}
-local.spectate,观战中,Spectating
-local.switchSpeed,切换至 {speed}×,Switch to {speed}×
-local.watch,开始观战,Watch match
-local.minPlayers,请至少添加两名队员,Add at least two players
-local.minTeams,请分成至少两支队伍,Choose at least two teams
-local.invalid,请检查当前场地和配装,Check the selected map and loadouts
-local.preset.3v3,3V3,3v3
-local.preset.2v2,2V2,2v2
-local.preset.2v2v2,2V2V2,2v2v2
-local.preset.ffa,大乱斗,Free-for-all
-local.preset.1v1,1V1,1v1
-local.presets,快捷分队,Team presets
-local.size,{count} / {max} 人,{count} / {max} seats
-local.team,队伍,Team
-local.control,操控,Control
-local.pilot,角色,Pilot
-local.hull,笔盒,Case
-local.ammo,炮弹,Ammo
-local.edit,更换{player}的{item},Change {player} · {item}
-local.move,为{player}选择队伍,Team for {player}
-local.owner,为{player}选择操控方式,Control for {player}
-local.remove,移除{player},Remove {player}
-local.add,添加队员,Add player
-local.addTo,为{team}添加队员,Add a player to {team}
-local.newTeam,添加队伍,Add team
-local.split,拆出新队,Split team
-local.splitHint,从人数最多的队伍中调出末位队员,Move the last member of the largest team to a new team
-local.full,已满员，可换队或移除队员,Full · Switch teams or remove a player
-local.map,对战场地,Battlefield
-local.mapNext,下一张地图,Next map
-local.mapPrev,上一张地图,Previous map
-local.order,行动顺序,Turn order
-local.counts,{teams} 队 · {humans} 本地 · {cpus} 电脑,{teams} teams · {humans} local · {cpus} CPU
-local.start,开始对战,Start battle
-local.adjust,调整阵容,Edit teams
-local.editHint,点击头像、笔盒或炮弹更换搭配,Select a portrait or gear to change a loadout
-local.handoff,轮到{player} · {team} · {name},{player} to play · {team} · {name}
-local.standings,本局战报,Battle report
-local.fired,命中 / 开炮,Hits / Shots
-local.hp,剩余耐久,HP left
-local.victory,{team}获胜！,{team} wins!
-local.rules,各队交替行动，友船不受伤害,Teams alternate turns · No friendly fire
-local.change,更换场地,Change map
-local.confirm,完成,Done
-local.replace,以新阵容开战,Start new match
-local.replaceNote,开始新对战将结束当前对局,Starting a new match ends this one
-local.teamSize,{team} · {count} 人,{team} · {count}
-local.empty,从上方选一种分队方式，或添加队伍,Choose a preset or add a team
-local.editBack,返回自由对战,Back to setup
-local.orderLabel,第 {number} 位行动,Turn {number}
-arena.shoals.name,世界赛 · 珊瑚浅滩,World Cup · Coral Shoals
-arena.shoals.hint,交错礁群 · 从开阔水道穿行,Staggered reefs · Navigate the channels
-arena.beacons.name,世界赛 · 双塔海峡,World Cup · Beacon Strait
-arena.beacons.hint,红白灯塔 · 留意两翼的涡流,Striped beacons · Watch for whirlpools
-move.reef,前方有岛礁或灯塔,Blocked by land or a beacon
-move.whirlpool,避开海面漩涡,Steer clear of the whirlpool
-naval.role.main,主炮舰,Gunnery
-naval.role.scout,侦察舰,Recon
-naval.role.support,辅助舰,Support
-naval.dreadnought.name,无畏级战列舰,Dreadnought
-naval.dreadnought.desc,单门重炮威力大，移动和转向每回合只能选一种。,One heavy gun. Choose between moving and turning each turn.
-naval.broadside.name,双联装战列巡洋舰,Twin-gun battlecruiser
-naval.broadside.desc,双炮连续射击，第二发沿用航向。移动与转向互斥。,Fires twice on one heading. Choose between moving and turning.
-naval.swift.name,飞燕级快艇,Swift patrol boat
-naval.swift.desc,高速前出，散弹分头探路。单次齐射最多削减目标 {capPct}% 的总耐久。,Fastest scout. Each pellet reveals its path. A volley deals up to {capPct}% of maximum HP.
-naval.pathfinder.name,探路者级侦察巡洋舰,Pathfinder scout cruiser
-naval.pathfinder.desc,侦察弹视野最广。每发最多削减目标 {capPct}% 的总耐久。,The widest shell vision. Each hit deals up to {capPct}% of maximum HP.
-naval.escort.name,哨兵级护卫舰,Sentinel frigate
-naval.escort.desc,为 {interceptRadius} 格内的友舰抵消命中，每场共 {intercepts} 次。,Blocks {intercepts} hits per battle for allies within {interceptRadius} squares.
-naval.decoy.name,海市蜃楼级诱饵船,Mirage decoy ship
-naval.decoy.desc,制造虚假目标，诱导敌舰把炮火浪费在空处。,Projects a false contact to draw enemy fire.
-naval.bulwark.name,堡垒级装甲舰,Bulwark ironclad
-naval.bulwark.desc,装甲减伤 {armorPct}%，加固炮座不会被击落。,Armor reduces damage by {armorPct}%. Reinforced guns cannot be knocked loose.
-naval.jammer.name,夜幕级电子战舰,Nightfall electronic warfare ship
-naval.jammer.desc,干扰敌方侦察。侦测本舰和 {jamRadius} 格内友舰的距离缩短 {jamPct}%。,Reduces enemy detection range by {jamPct}% for itself and allies within {jamRadius} squares.
-naval.intercept,护卫舰拦截,Frigate interception
-naval.moveLock,主炮舰本回合已转向，无法移动,Already turned this turn. Main guns cannot move now.
-naval.turnLock,主炮舰本回合已移动，无法转向,Already moved this turn. Main guns cannot turn now.
-cup.chapter1,第一章,Chapter 1
-cup.chapter2,第二章,Chapter 2
-cup.schoolSkill,第一章特性,Chapter 1 skill
-cup.mainSkill,主炮舰特性,Flagship skill
-cup.skillHint,两章特性分开装备,Each chapter has its own skill slot
-cup.squad,{country}队 · 3V3,Team {country} · 3v3
-cup.opposition,对阵{country}队,Team {country}
-cup.upgrades,主炮舰加点 · 两章共用,Flagship upgrades · Shared points
-cup.crewTitle,选择{role}队友,Pick a teammate · {role}
-cup.crewNote,队友保留自己的被动特性，不带首领技能。,Teammates keep their own passive skills. Boss abilities stay in Chapter 1.
-cup.assigned,已上阵,Assigned
-cup.changePilot,更换{role}队友 · {name},Change teammate · {role} · {name}
-cup.changeShip,更换{role}舰种 · {name},Change ship · {role} · {name}
-cup.pickShip,选择舰种 · {role},Choose ship · {role}
-cup.shipHint,基础数值 · 移动、转向按每 {ap} 点体力计算,Base stats · Move and turn per {ap} AP
-cup.sight,视野,Sight
-cup.shellSight,炮弹视野,Shell sight
-cup.cells,{n} 格,{n} cells
-cup.cell,1 格,1 cell
-cup.fog,双方都能用炮弹探雾，照亮沿途和落点。,Both teams can scout with shells. Each shot reveals its path and landing area.
-cup.flare,落点照明持续 {count} 炮（含本炮）。,Flares last {count} shots including this one.
-cup.view,{hp} 耐久 · {range}视野,{hp} HP · Sight {range}
-cup.shipStats,{hp} 耐久 · {shots} · 视野 {range},{hp} HP · {shots} · Sight {range}
+hud.ruler,伸尺 {value}%,Ruler {value}%
+hud.previous,上次 {power}%,Last {power}%
+hud.switchSpeed,切换至 {speed}×,Switch to {speed}×

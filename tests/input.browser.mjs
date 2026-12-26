@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 import messages from '../scripts/localization.mjs'
+import { campaignKey, previewSeason } from '../src/season.js'
 
 const url = pathToFileURL('build/web/' + messages['app.name'].zh + '.html').href
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
@@ -18,19 +19,18 @@ try {
   const ready = () => page.waitForSelector('#game:not([inert]) #fire:enabled')
   const start = async (lang) => {
     await page.goto(url + '#lang=' + lang)
+    await page.evaluate(([key, save]) => localStorage.setItem(key, JSON.stringify(save)),
+      [campaignKey('recess', false), previewSeason(7)])
     await page.reload()
-    await click('#custom')
-    await click('[data-format="1v1"]')
-    await click('#roomMap')
-    await click('[data-room-map="atlas"]')
-    await click('#launchLocal')
+    await click('#arcade')
+    await click('#launchStage')
     await ready()
   }
   const canceled = async (reason) => {
     assert.ok(await page.isVisible('#fire:enabled:not(.charging,.canceling)'), reason)
     assert.ok(await page.isHidden('#power'))
     assert.equal(await page.innerText('#ap'), '60')
-    assert.equal(await page.getAttribute('.label.current', 'data-team'), '0')
+    assert.ok(await page.isHidden('#cpuSpeed'))
   }
   const keyboardCancel = async (code = 'Space') => {
     await keyboard.down(code)
@@ -48,11 +48,7 @@ try {
   await keyboard.press('Escape')
   await click('#view')
   await keyboardCancel()
-  await click('#scopeBtn')
-  await keyboardCancel()
-  await keyboard.press('ArrowRight')
-  await click('#undo')
-  await keyboardCancel()
+  assert.equal(await page.getAttribute('#view', 'aria-pressed'), 'true')
   await page.focus('#arc')
   for (const [key, value] of [['ArrowRight', '1'], ['ArrowLeft', '0'], ['ArrowLeft', '-1']]) {
     await keyboard.press(key)
@@ -99,7 +95,7 @@ try {
     }
     await mouse.up()
     await canceled(reason)
-    assert.ok(await page.isVisible('#sight'))
+    assert.equal(await page.getAttribute('#view', 'aria-pressed'), 'true')
   }
 
   await page.setViewportSize({ width: 844, height: 390 })
@@ -160,7 +156,7 @@ try {
   await page.waitForSelector('#fire.charging:not(.canceling)')
   assert.equal(await page.innerText('#fire strong'), messages['hud.release'].en)
   await touch('touchEnd')
-  await page.waitForSelector('.label.current.red', { timeout: 30000 })
+  await page.waitForSelector('#cpuSpeed:visible', { timeout: 30000 })
   assert.deepEqual(errors, [])
   console.log('Keyboard focus, slider, canceled shots and multi-touch release passed.')
 } finally {

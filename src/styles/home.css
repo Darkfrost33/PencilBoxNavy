@@ -2,168 +2,167 @@
 #home {
   position: fixed;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  overflow: hidden;
 }
-#homeSound {
+.homeTools {
   position: absolute;
-  top: 3vh;
-  right: 2.5vw;
+  top: max(3vh, env(safe-area-inset-top));
+  right: max(2.5vw, env(safe-area-inset-right));
+  display: flex;
+  gap: 10px;
+}
+#language {
+  padding: 0 .95em .14em;
+  font-size: clamp(14px, 1.2vw, 18px);
+}
+#developer {
+  position: absolute;
+  bottom: 3.2vh;
+  right: 2.6vw;
+  padding: .52em clamp(.32em, 1vw, .91em);
+  background: #fff5dcde;
+  border-radius: 8px;
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px var(--ink);
+  font-size: clamp(12px, 1.15vw, 16px);
 }
 .homeContent {
   position: absolute;
   left: 25%;
-  top: 48%;
+  top: 50%;
   transform: translate(-50%, -50%);
-  text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  font-size: min(6.7vw, 10.5vh);
-  gap: 0.56em;
+  font-size: min(6.95vw, 12.75vh);
+  gap: .66em;
 }
 .mast {
+  display: grid;
+  justify-items: center;
   transform: rotate(-7deg);
+  filter: drop-shadow(.03em .09em #49220865);
+}
+#homeLogo {
+  margin: 0;
+  font: 1000 1em/1.09 var(--font);
+  white-space: nowrap;
+  color: #fff6d4;
+  transform: skew(-8deg);
+  letter-spacing: .065em;
+}
+#homeLogo [data-t] {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  -webkit-text-stroke: .009em;
+}
+#homeLogo [data-t]::before {
+  content: attr(data-t);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: var(--ink);
+  -webkit-text-stroke: .18em;
+  text-shadow: .025em .08em var(--ink);
+}
+.callout {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  filter: drop-shadow(1px 6px 0 #50250e47);
+  justify-content: center;
+  gap: .1em;
+  height: 1.24em;
+}
+.callout .face {
+  width: 1.44em;
+  border-radius: 50%;
+  border: .055em solid var(--ink);
+  box-shadow: 0 0 0 .05em #fff6d4, 0 .1em 0 var(--ink);
+  transform: skew(8deg) rotate(-4deg) translateY(-.08em);
+}
+.callout .eraser {
+  width: 1.9em;
+  height: auto;
+  transform: skew(8deg) translate(-.45em,-.08em);
+  margin-right: -.46em;
+}
+.punchline {
+  color: #ffce3c;
+  margin-right: -.58em;
+  margin-left: .31em;
 }
 .ribbon {
-  letter-spacing: 0.12em;
-  font-size: 0.195em;
-  color: var(--cream);
-  background: var(--red);
-  transform: skew(-10deg) translate(.55em,-.6em);
-  padding: .28em 1.4em;
-}
-#homeLogo .logo {
-  transform: none;
-  filter: none;
-  gap: 0.035em;
-}
-#homeLogo .boatLogo {
-  width: 1.32em;
-  height: 1.28em;
-  display: block;
-}
-#homeLogo h1 {
-  font-size: 1em;
+  margin-top: .63em;
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  font-size: max(.235em, min(3.05vw, 13px));
+  color: #fff4cc;
+  background: #af3023;
+  border: .13em solid var(--ink);
+  box-shadow: 0 .13em var(--ink);
+  letter-spacing: .06em;
+  padding: .18em 1.1em .23em;
+  transform: skew(-8deg);
   white-space: nowrap;
-  line-height: 1.1;
-  -webkit-text-stroke: 0.042em;
 }
-#homeLogo h1::before {
-  -webkit-text-stroke: 0.18em var(--ink);
-  text-shadow: 0.025em 0.09em var(--ink);
-}
-#homeLogo .english {
-  font-size: 0.192em;
-  letter-spacing: 0.35em;
-  line-height: 1.6;
-  margin-top: 0.44em;
-  border-radius: 0;
-}
-/* Equal side columns keep labels centred beside icons and badges. */
+.ribbon svg { width: 1.16em; height: 1.16em; }
 .startList {
   display: grid;
   justify-items: center;
-  width: 3.65em;
-  min-width: min(262px, 88vw);
-  max-width: 88vw;
-  gap: max(9px, .16em);
+  gap: max(.21em, 12px);
 }
 .startList button {
-  border: .13em solid var(--ink);
-  letter-spacing: .08em;
-}
-.startList .primary small { font: 900 italic 0.76em Arial; color: var(--gold); }
-.startList .primary svg {
-  width: 1.1em;
-  height: 1.1em;
-  color: var(--gold);
-}
-.homeLinks {
   display: flex;
-  width: 100%;
-  gap: max(8px, .14em);
-}
-.homeLinks #rules, .homeLinks #online {
-  height: 2.82em;
-  border-radius: .63em;
-  flex: 1;
-  font-size: clamp(13px, 0.187em, 22px);
-  justify-content: center;
-  padding: 0 0 0.14em;
-  white-space: nowrap;
-}
-#rules { gap: .45em; }
-#online { gap: .67em; }
-html:lang(en) #online { gap: .35em; }
-/* Leave room for the longer labels without changing the illustrated Chinese layout. */
-#language {
-  position: absolute;
-  z-index: 1;
-  top: 3vh;
-  right: calc(2.5vw + 62px);
-  padding: .6em 1em;
-  font-size: clamp(14px, 1.2vw, 18px);
-  white-space: nowrap;
-}
-html:lang(en) #homeLogo h1 { font-size: .49em; letter-spacing: -.025em; }
-html:lang(en) .ribbon, html:lang(en) .startList button { letter-spacing: .015em; }
-.startList .primary {
-  width: 100%;
-  font-size: .257em;
-  display: grid;
   align-items: center;
-  justify-content: space-between;
-  grid-template-columns: 2.45em minmax(0,1fr) 2.45em;
-  justify-items: center;
-  gap: .25em;
-  height: 2.64em;
-  padding: 0 .55em .15em;
-  background: var(--ink);
-  color: var(--cream);
-  border-radius: .55em;
-  box-shadow: inset 0 2px #ffffff45, inset 0 -4px #050d1c66, var(--shadow);
-  text-shadow: none;
+  justify-content: center;
+  gap: .4em;
+  border: max(.11em, 2px) solid var(--ink);
+  padding: 0 .65em .15em;
+  letter-spacing: .09em;
+  border-radius: .54em;
 }
-#home #arcade {
-  background: var(--gold);
-  color: var(--ink);
-  box-shadow: inset 0 3px #ffe898, inset 0 -4px #d88b1b, var(--shadow);
+.startList svg { width: 1.18em; height: 1.18em; }
+#arcade {
+  width: min(10em, 45vw);
+  height: 2.46em;
+  font-size: clamp(19px, .34em, 42px);
+  background: linear-gradient(#ffdf53, #ffb42c);
+  box-shadow: inset 0 .12em #fff2aa, inset 0 -.18em #ec841d, 0 .12em var(--ink), 0 .25em .22em #41210d52;
 }
-#home #arcade :is(svg,small) { color: inherit; }
-#home :is(#solo,#custom,#duo):hover { background: #244a77; }
-#home button:focus-visible { outline-color: var(--cream); outline-offset: 3px; }
+#rules {
+  width: 9em;
+  height: 2.55em;
+  font-size: clamp(15px, .215em, 26px);
+}
+#home button:focus-visible { outline-color: var(--cream); outline-offset: 4px; }
+html:lang(en) #homeLogo { font-family: "Arial Black", Arial, sans-serif; letter-spacing: .01em; }
+html:lang(en) .callout [data-t] { font-size: .55em; }
+html:lang(en) .callout .eraser { width: 1.44em; transform: skew(8deg); margin: 0; }
+html:lang(en) .punchline { margin: 0; text-align: center; font-size: .96em; }
+html:lang(en) :is(.ribbon, .startList button) { letter-spacing: normal; }
 
+/* The portrait camera shows the cases in the upper half of the desk. */
 @media (max-aspect-ratio: 112/100) {
+  #developer { inset: 3vh auto auto 2.5vw; }
   .homeContent {
+    top: 73%;
     left: 50%;
-    top: 60%;
-    font-size: min(10vw, 9vh);
+    font-size: min(12.1vw, 7.95vh);
+    gap: .54em;
   }
-  .startList .primary { font-size: max(0.3em, 18px); }
+  .ribbon { font-size: max(.235em, 13px); }
+  #arcade { width: 10em; font-size: clamp(21px, .42em, 38px); }
+  #rules { font-size: clamp(16px, .28em, 22px); }
 }
-
-@media (max-height: 560px) and (orientation: landscape) {
-  .homeContent { font-size: 9.4vh; gap: 0.4em; }
-  .homeLinks #rules, .homeLinks #online { height: 2.44em; }
-  .startList { min-width: min(240px, 46vw); }
-  .startList .primary { font-size: 15px; height: 2.32em; }
+@media (max-aspect-ratio: 112/100) and (min-aspect-ratio: 2/3) {
+  .homeContent { top: 74%; font-size: min(12.1vw, 9vh); }
+  .startList { display: flex; align-items: center; }
+  #arcade { width: 8em; font-size: clamp(17px, .37em, 36px); }
+  #rules { width: 8em; font-size: clamp(14px, .28em, 22px); }
 }
-
-@media (max-height: 360px) and (orientation: landscape) {
-  .homeContent { top: 50%; gap: .16em; }
-  .startList { gap: 7px; }
-  .startList .primary { height: 2.14em; }
-}
-
-@media (max-height: 530px) and (orientation: portrait) {
-  .homeContent { top: 55%; }
-}
-
-@media (max-width: 690px), (max-height: 500px) and (orientation: landscape) {
-  #homeLogo .logo { margin-top: 1px; }
+@media (max-height: 500px) and (orientation: landscape) {
+  .homeContent { gap: .44em; }
+  .startList { gap: 11px; }
+  #arcade { height: 2.24em; }
 }

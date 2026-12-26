@@ -1,10 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createSaveStore } from '../src/save-store.js'
-import { makeRoom, readRoom, saveRoom } from '../src/local-room.js'
-import { lastRoster, roster, saveRoster } from '../src/loadouts.js'
 import {
-  ROUTE, INTERNATIONAL, STAGES, balance, campaignKey, cupUnlocked, graduate, nextStage, previewSeason,
+  ROUTE, balance, campaignKey, graduate, nextStage, previewSeason,
   readSeason, resetSeason, rookie, saveSeason, schoolMatch, seasonSessionOnly, stageCleared, unlocked,
 } from '../src/season.js'
 
@@ -35,9 +33,9 @@ test('migrations run in order, leave original bytes intact on read and skip earl
   }
 })
 
-test('stage IDs keep rewards and Cup access across schedule insertions and reordering', (t) => {
+test('stage IDs keep earned rewards across schedule insertions and reordering', (t) => {
   const records = fakeStorage(t)
-  const original = previewSeason(ROUTE.length + 3)
+  const original = previewSeason(ROUTE.length)
   original.levels = [2, 3, 2, 1]
   assert.ok(saveSeason(original))
   const snapshot = JSON.parse(records.get(key))
@@ -45,72 +43,57 @@ test('stage IDs keep rewards and Cup access across schedule insertions and reord
   assert.equal(snapshot.cleared, undefined)
   assert.equal(snapshot.hull, undefined)
   // Model an earlier release where two matches had not been added yet.
-  const added = [ROUTE[3], INTERNATIONAL[1]]
+  const added = [ROUTE[3], ROUTE[8]]
   snapshot.ids.stages = snapshot.ids.stages.filter((id) => !added.some((stage) => stage.id === id)).reverse()
   const raw = JSON.stringify(snapshot)
   records.set(key, raw)
   const s = readSeason()
   assert.equal(records.get(key), raw)
-  assert.equal(s.cleared, ROUTE.length - 1)
-  assert.equal(s.international, 2)
-  assert.ok(cupUnlocked(s))
+  assert.equal(s.cleared, ROUTE.length - 2)
   assert.equal(balance(s), balance(original) - 2)
-  assert.ok(unlocked(s).includes(INTERNATIONAL[2].pilot))
-  assert.ok(!unlocked(s).includes(INTERNATIONAL[1].pilot))
+  assert.ok(unlocked(s).includes(ROUTE[10].pilot))
+  assert.ok(!unlocked(s).includes(added[1].pilot))
   assert.equal(schoolMatch(s).stageId, added[0].id)
-  assert.equal(nextStage(s, true), ROUTE.length + 1)
-  assert.throws(() => schoolMatch(s, INTERNATIONAL[3].id), /Locked/)
+  assert.equal(nextStage(s), 3)
   const win = (stage) => {
     const g = schoolMatch(s, stage.id)
     for (const b of g.boats) if (b.team !== g.boats[0].team) b.hp = 0
     g.phase = 'over'
     return graduate(s, g)
   }
-  assert.ok(!win(INTERNATIONAL[2]))
-  assert.ok(win(added[1]))
+  assert.ok(!win(ROUTE[10]))
   assert.ok(!win(added[1]))
-  assert.equal(nextStage(s, true), ROUTE.length + 3)
-  assert.ok(saveSeason(s))
-  assert.ok(cupUnlocked(readSeason()))
-  assert.ok(stageCleared(readSeason(), ROUTE.length + 2))
   assert.ok(win(added[0]))
+  assert.ok(!win(added[0]))
+  assert.equal(nextStage(s), 8)
+  assert.ok(saveSeason(s))
+  assert.ok(stageCleared(readSeason(), 10))
+  assert.ok(win(added[1]))
   assert.ok(saveSeason(s))
   assert.deepEqual(readSeason(), original)
   resetSeason(s)
   assert.deepEqual(s, rookie())
 })
 
-test('a removed fleet can be recovered for this session without overwriting the stored profile', (t) => {
+test('a profile with progress from a different campaign is never overwritten', (t) => {
   const records = fakeStorage(t)
-  const s = previewSeason(ROUTE.length + 1)
-  assert.ok(saveSeason(s))
+  const run = previewSeason(ROUTE.length)
+  assert.ok(saveSeason(run))
   const data = JSON.parse(records.get(key))
-  data.ids.cup = { scoutPilot: 'retired' }
-  const raw = JSON.stringify(data)
-  records.set(key, raw)
-  assert.deepEqual(readSeason(), s)
-  assert.ok(seasonSessionOnly())
-  assert.equal(saveSeason(s), false)
-  assert.equal(records.get(key), raw)
-  records.delete(key)
-  assert.ok(saveSeason(s))
-})
-
-test('local drafts also protect future versions before their first write and stay independent', (t) => {
-  const records = fakeStorage(t)
-  const room = makeRoom('2v2'), lineup = roster(true)
-  const roomKey = 'pencilbox.local-room.v1'
-  const lineupKey = 'pencilbox.lineup.v1.solo'
-  const raw = '{"version":50}'
-  records.set(roomKey, raw)
-  records.set(lineupKey, raw)
-  assert.equal(saveRoom(room), false)
-  assert.equal(saveRoster(lineup), false)
-  assert.deepEqual(readRoom(), room)
-  assert.deepEqual(lastRoster(true), lineup)
-  assert.ok(saveRoster(roster(false)))
-  assert.equal(records.get(roomKey), raw)
-  assert.equal(records.get(lineupKey), raw)
+  for (const profile of [
+    { ...data, cupUnlocked: true },
+    { ...data, ids: { ...data.ids, cup: { scoutPilot: 'retired' } } },
+    { ...data, ids: { ...data.ids, stages: [...data.ids.stages, 'sumi'] } },
+  ]) {
+    const raw = JSON.stringify(profile)
+    records.set(key, raw)
+    assert.deepEqual(readSeason(), rookie())
+    assert.ok(seasonSessionOnly())
+    assert.equal(saveSeason(run), false)
+    assert.equal(records.get(key), raw)
+    records.delete(key)
+    assert.ok(saveSeason(run))
+  }
 })
 
 test('unknown, corrupt and replaced records survive edits', (t) => {
@@ -123,7 +106,7 @@ test('unknown, corrupt and replaced records survive edits', (t) => {
     JSON.stringify({ ...good, version: 2 }),
     JSON.stringify({ ...good, version: '1' }),
     JSON.stringify({ ...good, levels: [5, 5, 5, 5] }),
-    ...[['unknown'], [STAGES[0].id, STAGES[0].id]].map((stages) =>
+    ...[['unknown'], [ROUTE[0].id, ROUTE[0].id]].map((stages) =>
       JSON.stringify({ ...good, ids: { ...good.ids, stages } })),
   ]) {
     records.set(key, raw)

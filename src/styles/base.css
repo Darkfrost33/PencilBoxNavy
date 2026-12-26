@@ -73,7 +73,7 @@ em { font-style: normal; }
 .logo {
   display: flex;
   align-items: center;
-  transform: rotate(-5deg);
+  rotate: -3deg;
   filter: drop-shadow(1px 3px 0 #492d2059);
   margin-top: -4px;
   gap: 4px;
@@ -83,9 +83,9 @@ em { font-style: normal; }
   height: 76px;
   transform: rotate(-6deg);
 }
-h1 {
-  font: 1000 44px/0.99 var(--font);
-  letter-spacing: 1px;
+.logo h1 {
+  font: 1000 27px/0.99 var(--font);
+  white-space: nowrap;
   margin: 0;
   color: #fff2c5;
   position: relative;
@@ -93,11 +93,11 @@ h1 {
   -webkit-text-stroke: 1px;
   isolation: isolate;
 }
-h1::before {
+.logo h1::before {
   content: attr(data-t);
   position: absolute;
   inset: 0;
-  -webkit-text-stroke: 8px var(--ink);
+  -webkit-text-stroke: 6px var(--ink);
   color: var(--ink);
   text-shadow: 1px 4px 0 var(--ink);
   z-index: -1;
@@ -153,16 +153,8 @@ kbd {
   background-size: 400% 400%;
   background-position: calc(var(--col) * 100% / 3) calc(var(--row) * 100% / 3);
 }
-.face.crewBadge {
-  display: inline-grid;
-  place-items: center;
-  background: #ac3824;
-  color: #fff0c4;
-}
-.face.crewBadge svg { width: 70%; height: 70%; }
-
 @media (max-width: 1100px), (max-height: 710px) {
-  .logo { transform: scale(0.81) rotate(-5deg); transform-origin: top left; }
+  .logo { transform: scale(0.81); transform-origin: top left; }
   .square {
     width: 42px;
     height: 42px;
@@ -172,7 +164,7 @@ kbd {
 
 @media (max-width: 865px), (max-height: 585px) {
   kbd { display: none; }
-  .logo { transform: scale(0.68) rotate(-5deg); }
+  .logo { transform: scale(0.68); }
   .square {
     height: 36px;
     width: 37px;

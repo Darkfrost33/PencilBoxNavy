@@ -56,7 +56,7 @@ test('charts use team IDs even with adjacent allies, sparse IDs and a non-first 
       assert.ok(!impactVisible(g, { victim: 2, damage: 10, hit: g.boats[2] }))
     }
     g.phase = 'charge'
-    assert.deepEqual(playerFrame(g, { height: 100 }, 1.6, 0), shipFrame(home, 1.6))
+    assert.deepEqual(playerFrame(g, { height: 100 }, 1.6), shipFrame(home, 1.6))
     g.turn = home.side
     assert.equal(fireContact(g), null)
     assert.ok(impactVisible(g, { hit: g.boats[0] }))
@@ -86,7 +86,7 @@ test('rectangular corners admit flares, outside samples are ignored and a bounce
   assert.equal(view.flares.length, 0)
 })
 
-test('the same mist layer fits a rectangular desk, a round arena and a return to the desk', (t) => {
+test('the mist layer follows the desk bounds when switching between duels and melees', (t) => {
   const previous = globalThis.document
   t.after(() => {
     if (previous === undefined) delete globalThis.document
@@ -100,16 +100,14 @@ test('the same mist layer fits a rectangular desk, a round arena and a return to
   globalThis.document = { createElement: () => ({ getContext: () => context }) }
   const scene = new Scene(), draw = seaMist(scene)
   const deskView = homeChart(desk(['left', 'right']))
-  const seats = [0, 1].map(pilot => ({ pilot, hull: 0, ammo: 0 }))
-  const arena = startRecon(createMatchFromSeats({ seats, arena: 'atlas' }), 0, settings)
-  for (const view of [deskView, homeChart(arena), deskView]) {
-    paths.length = 0
+  const melee = homeChart(desk(['left', 'right', 'center']))
+  for (const view of [deskView, melee, deskView]) {
     draw(view)
     const mask = scene.children[0].children[0]
-    assert.equal(mask.geometry.type, view.field.round ? 'CircleGeometry' : 'PlaneGeometry')
+    assert.equal(mask.geometry.type, 'PlaneGeometry')
     assert.equal(mask.scale.x, 2 * view.field.halfWidth)
     assert.equal(mask.scale.y, 2 * view.field.halfDepth)
-    assert.equal(paths.length > 0, view.field.round)
+    assert.equal(paths.length, 0)
   }
   draw(undefined)
   assert.equal(scene.children[0].visible, false)

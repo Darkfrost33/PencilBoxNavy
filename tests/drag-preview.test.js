@@ -45,7 +45,7 @@ test('dock, supply, free sprint and irreversible exploration take priority over 
   preview(g, 'move', { dx: 2.1 }, move(t('drag.preview', { item: label }), 105))
   assert.equal(g.ap, 60)
   g.recon = {}
-  preview(g, 'move', { dx: 0.2 }, move(t('world.commitMove'), 10))
+  preview(g, 'move', { dx: 0.2 }, move(t('move.commitMove'), 10))
 })
 
 test('invalid previews show the rejection and never promise the sprint refund', () => {

@@ -2,12 +2,9 @@ import { indexById } from './catalog.js'
 import { setupGround, layout } from './grounds.js'
 import { createMatchFromSeats, prepareTurn, RAD } from './game.js'
 import { HERO, captainPerk, defaultSkin } from './roster.js'
-import { cupMatch } from './world-cup.js'
 import { startRecon } from './recon.js'
 import { t } from './i18n.js'
-import {
-  ROUTE, STAGES, chapterId, cupLoadout, cupUnlocked, nextStage, stageAvailable, upgrades, validCup, validSeason,
-} from './season-progress.js'
+import { ROUTE, campaignId, nextStage, upgrades, validSeason } from './season-progress.js'
 
 export * from './season-progress.js'
 export { campaignKey, readSeason, saveSeason, seasonSessionOnly } from './season-store.js'
@@ -25,12 +22,6 @@ export const contest = (g) =>
 
 export function campaignWon(g) {
   if (g.phase !== 'over') return false
-  if (g.naval) {
-    if (import.meta.schoolOnly) return false
-    const home = g.boats[0].team
-    return g.boats.length === 6 && g.boats[g.turn]?.team === home &&
-      g.boats.some((b) => b.hp > 0 && b.team === home) && !g.boats.some((b) => b.hp > 0 && b.team !== home)
-  }
   return g.turn === 0 && g.boats[0].hp > 0 && !g.boats.some((b, i) => i > 0 && b.hp > 0)
 }
 export function graduate(s, g) {
@@ -38,17 +29,14 @@ export function graduate(s, g) {
   if (
     !validSeason(s) ||
     !campaignWon(g) ||
-    !STAGES[g.stage] ||
-    (g.naval && !cupUnlocked(s)) ||
-    !!g.naval !== (g.stage >= ROUTE.length) ||
-    g.stage !== nextStage(s, !!g.naval) ||
-    g.campaignId !== chapterId(g.stage) ||
-    g.stageId !== STAGES[g.stage].id
+    !ROUTE[g.stage] ||
+    g.stage !== nextStage(s) ||
+    g.campaignId !== campaignId ||
+    g.stageId !== ROUTE[g.stage].id
   )
     return false
   s.completed?.push(g.stageId)
-  if (g.stage >= ROUTE.length) s.international = (s.international ?? 0) + 1
-  else s.cleared++
+  s.cleared++
   return true
 }
 function upgradeHero(s, hero) {
@@ -60,20 +48,12 @@ function upgradeHero(s, hero) {
 }
 
 export function schoolMatch(s, stage = nextStage(s), random) {
-  if (typeof stage === 'string') stage = indexById(STAGES, stage)
-  const rival = STAGES[stage]
+  if (typeof stage === 'string') stage = indexById(ROUTE, stage)
+  const rival = ROUTE[stage]
   if (!rival) throw new Error('Unknown stage: ' + stage)
-  if (!import.meta.schoolOnly && stage >= ROUTE.length) {
-    if (!stageAvailable(s, stage)) throw new Error('Locked stage: ' + rival.id)
-    if (!validCup(s)) throw new Error('Invalid World Cup loadout')
-    const g = cupMatch(rival, cupLoadout(s), random)
-    Object.assign(g, { campaignId: chapterId(stage), stageId: rival.id, stage, aimError: rival.aimError })
-    upgradeHero(s, g.boats[0])
-    return g
-  }
   const seats = [{ pilot: HERO, hull: s.hull, ammo: s.ammo }, rival, ...rival.challengers]
-  const g = createMatchFromSeats({ seats, map: rival.map, arena: rival.arena })
-  g.campaignId = chapterId(stage)
+  const g = createMatchFromSeats({ seats, map: rival.map })
+  g.campaignId = campaignId
   g.stageId = rival.id
   g.stage = stage
   g.aimError = rival.aimError

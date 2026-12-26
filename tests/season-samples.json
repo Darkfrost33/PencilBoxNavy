@@ -1,0 +1,77 @@
+{
+  "newGame": {
+    "ids": {
+      "campaign": "recess",
+      "stages": [],
+      "hull": "star",
+      "ammo": "cube",
+      "trait": -1,
+      "skin": null
+    },
+    "levels": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "cupUnlocked": false,
+    "version": 1
+  },
+  "equipped": {
+    "ids": {
+      "campaign": "recess",
+      "stages": [
+        "dock",
+        "chase",
+        "longShot",
+        "supply",
+        "lob",
+        "twinPeaks",
+        "relay"
+      ],
+      "hull": "twins",
+      "ammo": "spread",
+      "trait": "zhao",
+      "skin": "shen"
+    },
+    "levels": [
+      3,
+      1,
+      2,
+      1
+    ],
+    "cupUnlocked": false,
+    "version": 1
+  },
+  "graduated": {
+    "ids": {
+      "campaign": "recess",
+      "stages": [
+        "dock",
+        "chase",
+        "longShot",
+        "supply",
+        "lob",
+        "twinPeaks",
+        "relay",
+        "gust",
+        "waves",
+        "exam",
+        "lab",
+        "detention"
+      ],
+      "hull": "sun",
+      "ammo": "brick",
+      "trait": "yan",
+      "skin": -1
+    },
+    "levels": [
+      4,
+      4,
+      2,
+      2
+    ],
+    "cupUnlocked": false,
+    "version": 1
+  }
+}

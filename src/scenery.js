@@ -1,10 +1,6 @@
 // The two halves of each printed surface share their parent's UV scale.
 // Keep the dark gap open all the way down to the classroom floor.
-import { arenaRadius, wind } from './grounds.js'
-import { atlasTable, seaSurface, whirlpoolFace } from './arena-art.js'
-import { coastalLandmarks } from './coastal-landmarks.js'
-import { tournamentRoom } from './tournament-room.js'
-import { championshipRim, rimWidth } from './tournament.js'
+import { wind } from './grounds.js'
 import * as T from 'three'
 export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
   const stage = group(scene)
@@ -323,15 +319,6 @@ export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
       }
     }
   }
-  function whirlpool(o) {
-    if (!cache.has('eddy')) cache.set('eddy', new T.MeshBasicMaterial({
-      map: whirlpoolFace(), transparent: true, depthWrite: false,
-    }))
-    const face = flat(stage, o.w * 1.31, o.d * 1.31, cache.get('eddy'), o.x, o.h, o.z)
-    face.castShadow = false
-    face.renderOrder = .04
-    return face
-  }
   function loose(o) {
     const p = group(stage, o.x, o.y, o.z)
     if (o.kind === 'gum') {
@@ -364,28 +351,9 @@ export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
     badge(0.46, 0xffed37, 0.022)
     return p
   }
-  const tide = { value: 0 }
   return (map, props) => {
     stage.clear()
     const scale = map.scale || 1
-    const atlas = !!map.arena
-    desk.visible = !atlas
-    let windows
-    if (atlas) {
-      // Share the room and the round table. Only the water and land change
-      // between matches, including consecutive matches of the same size.
-      const court = 'venue/' + scale, key = 'sea/' + scale + '/' + map.arena
-      if (!cache.has(court)) {
-        const radius = arenaRadius(scale)
-        cache.set(court, new T.Group().add(championshipRim(radius), tournamentRoom(radius + rimWidth)))
-      }
-      if (!cache.has(key))
-        cache.set(key, atlasTable(scale, seaSurface(map), tide).add(coastalLandmarks(map)))
-      windows = cache.get(court).getObjectByName('windows')
-      stage.add(cache.get(court), cache.get(key))
-    } else if (map.blocks.some((b) => ['island', 'reef', 'beacon'].includes(b.kind))) {
-      stage.add(coastalLandmarks(map))
-    }
     for (const { o, x, z } of margin) o.position.set(x * scale, o.position.y, z * scale)
     for (const half of halves.values()) half.visible = false
     tops.forEach((o) => (o.visible = !map.gap))
@@ -394,7 +362,6 @@ export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
     if (map.bridge) crossing(map.bridge)
     let spin, docks, sinkAt
     for (const b of map.blocks) {
-      if (b.kind === 'island' || b.kind === 'reef' || b.kind === 'beacon') continue
       if (b.kind === 'dock') {
         docks ??= group(stage)
         pier(group(docks, b.x, b.base || 0, b.z), b)
@@ -409,18 +376,10 @@ export function scenery(scene, desk, { group, box, rod, flat, mesh, book }) {
       } else if (b.kind === 'fan') spin = pinwheel(parent)
       else goal(parent, b)
     }
-    const pieces = props.map((o) => o.kind === 'whirlpool' ? whirlpool(o) : loose(o))
-    return (f, g, time, reduced, scoped = false) => {
-      if (windows) {
-        windows.visible = scoped
-        tide.value = reduced ? 0 : time
-      }
+    const pieces = props.map(loose)
+    return (f, g, time, reduced) => {
       spin?.(g, time)
       pieces.forEach((p, i) => {
-        if (props[i].fixed) {
-          p.rotation.z = reduced ? 0 : -time * 0.46
-          return
-        }
         const live = f?.relay?.id === i
         p.visible = !props[i].spent && !(live && f.result && f.elapsed - f.impactTime > 0.44)
         if (live) {

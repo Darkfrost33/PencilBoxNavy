@@ -187,13 +187,6 @@
 #arc:disabled { opacity: 0.6; cursor: default; }
 #rig:has(input:disabled) { opacity: 0.8; }
 html:lang(en) #fire strong { font-size: .82em; }
-#game.localMatch #fire.spectating {
-  background: linear-gradient(#346996, #24486a);
-  box-shadow: inset 0 2px #6eaacb, inset 0 -4px #122e4b, 0 3px var(--ink);
-  text-shadow: 0 1px #122e4b;
-  filter: none;
-}
-#game.localMatch #fire.spectating :is(i, kbd) { display: none; }
 /* Keep the disabled trigger in the layout so the handoff doesn't move the strip. */
 #fire[aria-hidden] {
   opacity: 0;
@@ -397,18 +390,17 @@ html:lang(en) #fire strong { font-size: .82em; }
 }
 
 @media (min-width: 550px) and (max-width: 690px) and (max-height: 500px) {
-  /* The sight has its own row of ruler controls. Use the full horizontal
-     strip outside it to keep the ship and its launch point in view. */
-  #game:not(.worldArena) .dock {
+  /* A single row keeps the ship and launch point visible on short screens. */
+  #controls .dock {
     display: flex;
     transform: none;
     gap: 9px;
     width: min(498px, 100vw - 126px);
     padding: 6px 10px 10px;
   }
-  #game:not(.worldArena) .energy { width: 56px; flex-direction: column; }
-  #game:not(.worldArena) #view { position: absolute; }
-  #game:not(.worldArena) #rig { flex: 1; }
-  #game:not(.worldArena) #undo { min-width: 38px; }
-  #game:not(.worldArena) .trigger { width: min(25vw, 148px); }
+  #controls .energy { width: 56px; flex-direction: column; }
+  #controls #view { position: absolute; }
+  #controls #rig { flex: 1; }
+  #controls #undo { min-width: 38px; }
+  #controls .trigger { width: min(25vw, 148px); }
 }

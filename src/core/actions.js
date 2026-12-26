@@ -1,14 +1,9 @@
 import { active, otherBoats, clamp, combat, AP_UNIT, RAD } from './state.js'
 import { local, point, lever, leverPoint, silhouette } from './geometry.js'
 import { RW, workingGuns } from '../fleet.js'
-import { deskBounds, inArena, mapFor, seatBoat } from '../grounds.js'
+import { deskBounds, mapFor, seatBoat } from '../grounds.js'
 import { t as tr } from '../i18n.js'
 
-function maneuverIssue(boat, mode, cost) {
-  if (!cost || boat.ship?.role !== 'main' || mode === 'ruler' || !boat.maneuver || boat.maneuver === mode)
-    return ''
-  return mode === 'move' ? tr('naval.moveLock') : tr('naval.turnLock')
-}
 // An entire sweep of the ruler costs ten action points. No gesture changes
 // the real boat until the player releases a legal preview.
 export function propose(g, mode, { dx = 0, dz = 0, angle = 0, gun = g.gun, value = 0 } = {}) {
@@ -40,7 +35,6 @@ export function propose(g, mode, { dx = 0, dz = 0, angle = 0, gun = g.gun, value
   // Price each gesture once. Round up so tiny drags cannot be chained for free.
   const effort = cost
   cost = Math.max(0, Math.ceil(effort * AP_UNIT - 1e-7))
-  if (!issue) issue = maneuverIssue(b, mode, cost)
   if (!issue && cost > g.ap) issue = tr('move.stamina')
   if (!issue) {
     // Friendly fire is off, but allies still occupy space on the desk.
@@ -57,15 +51,11 @@ export function propose(g, mode, { dx = 0, dz = 0, angle = 0, gun = g.gun, value
     }
   }
   seatBoat(pose, mapFor(g))
-  if (!issue && cost && mode !== 'ruler' && b.ship?.role === 'main') pose.maneuver = mode
   const sprint = mode === 'move' && b.perk.skill === 'sprint' && !b.sprinted && Math.hypot(dx, dz) >= combat.sprintDistance
   return { mode, sprint, gun, side: g.turn, pose, cost, effort, issue, from }
 }
 export function accept(g, action) {
   if (action.issue || g.phase !== 'aim' || action.side !== g.turn || action.cost > g.ap) return false
-  const b = active(g)
-  if (maneuverIssue(b, action.mode, action.cost)) return false
-  if (action.cost && action.mode !== 'ruler' && b.ship?.role === 'main') b.maneuver = action.mode
   const { x, z, angle, extensions } = action.pose
   Object.assign(active(g), { x, z, angle, extensions: [...extensions] })
   // Only committing the first exit clears the pier for movement, shots and supplies.
@@ -117,9 +107,7 @@ export function legal(b, other, ground = { blocks: [] }, props = ground.props ||
     for (const x of [-0.5, 0.5])
       for (const z of [-0.5, 0.5]) {
         const p = point(r, r.w * x, r.d * z)
-        if (ground.arena) {
-          if (!inArena(scale, p)) return tr('move.seaEdge')
-        } else if (Math.abs(p.x) > halfWidth || Math.abs(p.z) > halfDepth) return tr('move.edge')
+        if (Math.abs(p.x) > halfWidth || Math.abs(p.z) > halfDepth) return tr('move.edge')
       }
   if (ground.gap) {
     for (const r of rects) {
@@ -133,7 +121,6 @@ export function legal(b, other, ground = { blocks: [] }, props = ground.props ||
   for (const block of ground.blocks) {
     if (block.kind === 'beam' && (b.y || 0) + b.h + 1.65 < block.base) continue
     if (rects.some((r) => intersect(r, { ...block, angle: Math.PI / 2 }))) {
-      if (ground.arena) return tr('move.reef')
       return ['board', 'fan', 'tower', 'books', 'dock'].includes(block.kind)
         ? tr('move.' + block.kind)
         : tr('move.goal')
@@ -143,7 +130,7 @@ export function legal(b, other, ground = { blocks: [] }, props = ground.props ||
   // above loose pieces. A fired obstacle stops blocking the next move.
   for (const prop of props)
     if (!prop.spent && intersect(b, { ...prop, angle: Math.PI / 2 }))
-      return prop.fixed ? tr('move.whirlpool') : tr('move.prop')
+      return tr('move.prop')
   for (const boat of Array.isArray(other) ? other : [other]) {
     const occupied = rectangles(boat)
     if (rects.some((r) => occupied.some((o) => intersect(r, o)))) return tr('move.boat')
@@ -162,7 +149,6 @@ export function snapshot(g) {
     ap: g.ap,
   }
   if (g.ground?.exit != null) state.ground = g.ground
-  if (active(g).ship?.role === 'main') state.maneuver = active(g).maneuver ?? null
   return state
 }
 export function restore(g, s) {
@@ -170,6 +156,5 @@ export function restore(g, s) {
   Object.assign(active(g), { x: s.x, z: s.z, angle: s.angle, extensions: [...s.extensions] })
   seatBoat(active(g), mapFor(g))
   active(g).sprinted = s.sprinted
-  if (active(g).ship?.role === 'main') active(g).maneuver = s.maneuver ?? null
   g.ap = s.ap
 }

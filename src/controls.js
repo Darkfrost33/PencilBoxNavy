@@ -81,7 +81,7 @@ export function manualTurn(center, startX, startY) {
 }
 function moveLabel(g, pose) {
   const map = g.ground
-  if (g.recon) return t('world.commitMove')
+  if (g.recon) return t('move.commitMove')
   if (g.turn === 0 && map?.exit != null && !map.departed && pose.z <= map.exit) return t('drag.depart')
   if (inSupply(g, pose)) return t('drag.preview', { item: g.supply.label })
   if (g.cpu && evades(g, pose)) return t('drag.evade')
@@ -106,7 +106,7 @@ export function dragPreview(g, { issue, cost, mode, pose, from, sprint, gun }) {
     title = t(angle > 0 ? 'drag.ccw' : 'drag.cw', { degrees })
   } else {
     const value = Math.round(pose.extensions[gun] * 100)
-    if (!cost) return t('scope.ruler', { value }) + '\n' + t('drag.rulerTip')
+    if (!cost) return t('hud.ruler', { value }) + '\n' + t('drag.rulerTip')
     title = t(pose.extensions[gun] > from.extensions[gun] ? 'drag.extend' : 'drag.retract', { value })
   }
   const budget = sprint ? t('drag.sprint', { left: g.ap }) : t('drag.cost', { cost, left: g.ap - cost })
@@ -168,7 +168,7 @@ export class Controls {
     if (e.button !== 0 || e.buttons & 2 || this.pointer || !this.canAct()) return
     const g = this.getGame(),
       b = active(g)
-    const hit = !this.board.scope && this.board.hitTest(g.turn, e.clientX, e.clientY)
+    const hit = this.board.hitTest(g.turn, e.clientX, e.clientY)
     const mode = hit?.gun !== undefined ? 'ruler' : hit ? 'move' : 'aim'
     if (g.followUp && (mode !== 'ruler' || hit.gun < g.gun)) {
       this.feedback(t('drag.second'), 1)
@@ -176,9 +176,7 @@ export class Controls {
     }
     this.ui.notice.classList.remove('show')
     this.pointer = { id: e.pointerId, mode, hit, x: e.clientX, y: e.clientY }
-    if (mode === 'aim') this.pointer.turn = this.board.scope
-      ? (x) => (e.clientX - x) * 24 * RAD / Math.max(420, this.board.w)
-      : manualTurn(this.board.screen(b), e.clientX, e.clientY)
+    if (mode === 'aim') this.pointer.turn = manualTurn(this.board.screen(b), e.clientX, e.clientY)
     if (mode === 'ruler') this.pointer.axis = slideAxis(this.board, b, hit.gun, hit.point)
     this.ui.sea.setPointerCapture(e.pointerId)
     this.ui.sea.style.cursor = mode === 'ruler' ? rulerCursor : mode === 'move' ? moveCursor : turnCursor
@@ -193,7 +191,7 @@ export class Controls {
       y = e.clientY
     const p = this.pointer
     if (!p) {
-      if (e.pointerType === 'mouse' && !this.board.scope && this.canAct()) {
+      if (e.pointerType === 'mouse' && this.canAct()) {
         const hit = this.board.hitTest(g.turn, x, y)
         const ruler = hit?.gun !== undefined
         const hint = this.ui.objectHint
@@ -274,13 +272,6 @@ export class Controls {
     this.release()
     this.apply(a)
   }
-  nudge(mode, direction) {
-    if (!this.board.scope || !this.canAct() || this.pointer) return
-    const g = this.getGame()
-    const args = mode === 'aim' ? { angle: direction * 0.2 * RAD }
-      : { value: active(g).extensions[g.gun] + direction * 0.1 }
-    this.apply(propose(g, mode, args))
-  }
   apply(a) {
     if (a.issue) {
       audio.play('deny')
@@ -288,7 +279,7 @@ export class Controls {
     } else if (a.cost > 1e-6 && this.getSession().apply(a)) {
       if (a.sprint) this.feedback(t('hud.sprint'), 1.4)
       audio.play(a.mode === 'move' ? 'sail' : a.mode === 'ruler' ? 'click' : 'turn')
-    } else if (a.mode === 'aim') this.feedback(t(this.board.scope ? 'scope.drag' : 'drag.turnTip'), 1.3)
+    } else if (a.mode === 'aim') this.feedback(t('drag.turnTip'), 1.3)
     this.board.shadows()
     this.refresh()
   }

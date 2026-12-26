@@ -14,7 +14,7 @@ function percent(power, hasPierce) {
 
 export function previousPower(g, hasPierce = canPierce(g)) {
   const { lastPower } = active(g)
-  return Number.isFinite(lastPower) ? t('scope.previous', { power: percent(lastPower, hasPierce) }) : ''
+  return Number.isFinite(lastPower) ? t('hud.previous', { power: percent(lastPower, hasPierce) }) : ''
 }
 
 // Markers belong to the firing boat. Rebuild them only when charging starts.

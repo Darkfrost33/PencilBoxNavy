@@ -1,12 +1,10 @@
 import { seatNames as sides, AP, AP_UNIT, SUPPLY_RADIUS, clamp, active, isCPU } from '../game.js'
 import { seatLabel } from '../formations.js'
-import { localTurn, localLoss } from '../local-match-ui.js'
 import { detected, isHomeTeam } from '../recon.js'
 import { t } from '../i18n.js'
 import { coach } from '../training.js'
 import { prepareMeter, renderPower } from '../charge.js'
-import { renderHud, spectating, initPlate, statusPlate, positionLabels } from '../hud.js'
-import { syncScope, renderSight } from '../scope.js'
+import { renderHud, initPlate, statusPlate, positionLabels } from '../hud.js'
 import { icon } from '../icons.js'
 import { shieldGain } from '../roster.js'
 import { shotFeedback } from './shot-feedback.js'
@@ -43,21 +41,14 @@ export function createBattleView(app) {
   })
   const feedback = shotFeedback(app, labels, { skillPop, announce, refresh })
 
-  function announce(text, seconds = 1.5, opening = app.menu === 'intro') {
+  function announce(text, seconds = 1.5) {
     notice.textContent = text
-    notice.classList.toggle('opening', opening)
     notice.classList.add('show')
     noticeTime = seconds
   }
   function setOverview(on) {
     board.top = on
     if (reduce) board.high = +on
-    ids.game.classList.toggle('overview', on)
-    // The opening hint would cover the southern ships on a short chart.
-    if (on && app.g?.ground?.arena && notice.classList.contains('opening')) {
-      noticeTime = 0
-      notice.classList.remove('show')
-    }
     ids.view.setAttribute('aria-pressed', String(on))
     ids.view.querySelector('span').textContent = t(on ? 'hud.angle' : 'hud.top')
     app.dirty = true
@@ -66,20 +57,15 @@ export function createBattleView(app) {
   function reset(g, home) {
     feedback.reset()
     board.home = home
-    board.scope = false
     setOverview(false)
     board.high = 0
     board.reset(g)
-    ids.game.classList.toggle('localMatch', !!g.local)
-    ids.game.classList.toggle('naval', !!g.naval)
-    ids.game.classList.toggle('worldArena', !!g.ground?.arena)
     app.input.controls.reset()
     ids.labels.classList.toggle('melee', g.boats.length > 2)
-    ids.labels.classList.toggle('squads', g.local ? g.boats.length > 2 : !!g.boats[0].member)
     labels.forEach((o, i) => {
       o.hidden = !g.boats[i]
       if (o.hidden) return
-      initPlate(g, g.boats[i], o)
+      initPlate(g.boats[i], o)
     })
     power.hidden = true
     notice.classList.remove('show')
@@ -87,8 +73,7 @@ export function createBattleView(app) {
   }
 
   function renderSpeed() {
-    const { g, cpuRate } = app
-    const { duel } = app.session
+    const { cpuRate } = app
     const button = ids.cpuSpeed
     button.hidden = !app.session.cpuTurn
     if (button.hidden) {
@@ -97,9 +82,9 @@ export function createBattleView(app) {
     }
     fire.setAttribute('aria-hidden', 'true')
     button.setAttribute('aria-pressed', String(cpuRate === 3))
-    button.querySelector('strong').textContent = t(spectating(g, duel) ? 'local.spectate' : 'hud.cpu')
+    button.querySelector('strong').textContent = t('hud.cpu')
     button.querySelector('b').textContent = cpuRate + '×'
-    button.querySelector('small').textContent = t('local.switchSpeed', { speed: cpuRate === 1 ? 3 : 1 })
+    button.querySelector('small').textContent = t('hud.switchSpeed', { speed: cpuRate === 1 ? 3 : 1 })
   }
   ids.cpuSpeed.onclick = () => {
     if (app.menu || !app.session.cpuTurn) return
@@ -108,11 +93,10 @@ export function createBattleView(app) {
   }
   function refresh() {
     const { g, testing, session } = app
-    const { duel, remote, flight } = session
-    renderHud(g, ids, labels, { board, duel, remote, stage: g.stage ?? null, testing, healthTween: feedback.healthTween, flight, skillPop })
+    const { flight } = session
+    renderHud(g, ids, labels, { board, stage: g.stage ?? null, testing, healthTween: feedback.healthTween, flight, skillPop })
     renderSpeed()
     ids.view.disabled = g.phase !== 'aim'
-    syncScope(g, ids, board)
     app.input.controls.sync()
     traits.update(g)
     updateAP()
@@ -134,7 +118,7 @@ export function createBattleView(app) {
     )
     const node = labels[i].querySelector('.skillPop')
     node.getAnimations().forEach((a) => a.cancel())
-    // A sixth portrait can sit directly above the controls. Keep the flash on
+    // A portrait can sit directly above the controls. Keep the flash on
     // the pilot and use the existing message area for in-play effects.
     if (g.boats.length > 2 && (innerWidth <= 690 || innerHeight <= 500)) {
       node.hidden = true
@@ -168,7 +152,6 @@ export function createBattleView(app) {
 
   function charge() {
     const { g } = app
-    board.scope = false
     setOverview(false)
     notice.classList.remove('show')
     if (!isCPU(g)) {
@@ -191,18 +174,9 @@ export function createBattleView(app) {
     ids.tip.style.bottom = p * 100 + '%'
   }
 
-  function shot({ previous, power: p, pickup, gained }) {
+  function shot({ pickup, gained }) {
     const { g } = app
-    // Remote shots arrive without a local charging phase.
     if (board.top) setOverview(false)
-    board.scope = false
-    if (
-      app.session.remote &&
-      active(g).perk.skill === 'memory' &&
-      Number.isFinite(previous) &&
-      p === previous
-    )
-      skillPop(g.turn, t('pop.memory'))
     if (pickup) {
       announce(pickup, 1.5)
       skillPop(g.turn, gained ? t('pop.shield', { count: gained }) : pickup, gained ? 'shield' : 'heal')
@@ -215,7 +189,6 @@ export function createBattleView(app) {
 
   function handoff() {
     const { g } = app
-    const { duel, remote } = app.session
     feedback.clearTween()
     app.input.controls.reset()
     labels.forEach((o) => o.classList.remove('damaged'))
@@ -223,7 +196,7 @@ export function createBattleView(app) {
     app.dirty = true
     board.shadows()
     if (g.phase === 'over') {
-      const lost = g.local ? localLoss(g) : (g.cpu && active(g).team !== g.boats[0].team) || remote
+      const lost = g.cpu && active(g).team !== g.boats[0].team
       audio.play(lost ? 'loss' : 'win')
     } else {
       audio.play('turn')
@@ -235,9 +208,6 @@ export function createBattleView(app) {
         skillPop(g.turn, t('play.recheck', { bonus }))
         announce(t('play.second', { bonus }), 1.65)
       } else if (g.followUp) announce(t('play.again'))
-      else if (duel) announce(remote ? t('play.waitFriend') : t('play.yourTurn', { side: seatLabel(active(g)) }), 1.4)
-      else if (g.local && !isCPU(g)) announce(localTurn(g), 2)
-      else if (!g.cpu) announce(t('play.switch', { side: seatLabel(active(g)) }), 1.25)
     }
     refresh()
   }
@@ -257,8 +227,7 @@ export function createBattleView(app) {
     const pendingBreaks = g.phase === 'flight' && !scored ? flight.breaks : null
     for (let i = 0; i < g.boats.length; i++) statusPlate(g, i, labels[i], board.pickup, pendingBreaks)
     coach(g, ids, board, feedback.hint)
-    if (!board.scope) positionLabels(g, board, ids, labels, anchors)
-    if (g.ground?.arena) renderSight(g, ids, board)
+    positionLabels(g, board, ids, labels, anchors)
     drawGuide(g, board, ids.guide)
     drawSupply(g, board, ids)
   }
@@ -295,7 +264,6 @@ export function createBattleView(app) {
         app.dirty = true
       },
       change: refresh,
-      wait() { if (!noticeTime) announce(t('play.wait'), 1) },
     },
   }
 }
@@ -314,7 +282,7 @@ function drawGuide(g, board, guide) {
 
 function drawSupply(g, board, ids) {
   const drop = ids.supply
-  drop.hidden = board.scope || !isHomeTeam(g) || !g.supply || !!board.home || !!g.followUp || !['aim', 'charge'].includes(g.phase)
+  drop.hidden = !isHomeTeam(g) || !g.supply || !!board.home || !!g.followUp || !['aim', 'charge'].includes(g.phase)
   if (!drop.hidden) {
     const p = board.screen(g.supply)
     const collecting = board.pickup

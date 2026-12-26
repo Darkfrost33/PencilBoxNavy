@@ -1,12 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import practice from '../data/practice.json' with { type: 'json' }
 import { advance } from '../src/effects.js'
-import { RAD, active, arenaAim, bearing, createMatch, createMatchFromSpec, target } from '../src/game.js'
-import { wind } from '../src/grounds.js'
+import { RAD, active, bearing, createMatch, target } from '../src/game.js'
 import { launch } from '../src/physics.js'
 import { HERO } from '../src/roster.js'
-import { STAGES, cupLoadout, previewSeason, schoolMatch } from '../src/season.js'
+import { startRecon } from '../src/recon.js'
 import { shotFrame } from '../src/shot-camera.js'
 
 const desk = Object.freeze({ x: 0, y: .4, z: 0, height: 18 })
@@ -34,35 +32,6 @@ test('a centred duel waits for the shell instead of panning backwards to either 
     const end = shotFrame(f, start, 1.5)
     assert.ok((end.x - start.x) * direction > 4)
     assert.ok(distance(end, f.result.hit) < 1e-8)
-  }
-})
-
-test('ocean framing opens around the live arc and holds the splash on either screen', () => {
-  const g = createMatchFromSpec(practice.world)
-  const b = active(g)
-  const { angle, power } = arenaAim(b, target(g), g.gun, wind(g))
-  b.angle += angle
-  g.shotSeed = .5
-  const f = launch(g, power, true, middle)
-  const desktop = { ...desk, x: b.x, z: b.z }
-  const phone = { ...desktop, height: 34 }
-  assert.deepEqual(shotFrame(f, desktop, 1.7), desktop)
-  assert.deepEqual(shotFrame(f, phone, .46), phone)
-  f.tick(f.track.time / 2)
-  for (const [start, aspect, min, max] of [[desktop, 1.7, 36, 52], [phone, .46, 54, 60]]) {
-    const c = shotFrame(f, start, aspect)
-    assert.ok(c.height >= min && c.height <= max)
-    assert.ok(distance(c, f.ball.position) < c.height * .2)
-    assert.deepEqual(shotFrame(f, start, aspect), c)
-  }
-  const hit = f.tick(3)
-  assert.equal(f.impactTime, f.track.time)
-  assert.ok(hit.damage)
-  for (const [start, aspect] of [[desktop, 1.7], [phone, .46]]) {
-    const c = shotFrame(f, start, aspect)
-    assert.ok(distance(c, hit.hit) < 1e-8 && c.height < start.height)
-    f.tick(.5)
-    assert.deepEqual(shotFrame(f, start, aspect), c)
   }
 })
 
@@ -143,15 +112,14 @@ test('a bunny hop and a struck pencil change course without a cut or early landi
 })
 
 test('the mist uses only the launch arc and live shell until a real impact', () => {
-  const run = previewSeason(STAGES.length)
-  run.cup = cupLoadout(run)
-  const g = schoolMatch(run, 'sumi')
+  const g = startRecon(createMatch(), 0, { sight: 2, shellSight: 1, flareShots: 2 })
   g.shotSeed = .5
   const before = structuredClone(g.recon)
   const f = launch(g, .88, false)
   assert.equal(f.track.hit, undefined)
-  assert.ok(f.track.time > 2 && f.track.range > 60)
-  f.tick(1.25)
+  assert.ok(f.track.time > 0 && f.track.range > 0)
+  f.tick(f.track.time / 2)
+  assert.ok(!f.result)
   const blind = new Proxy(f, {
     get(f, key) {
       assert.ok(!['target', 'opponents', 'naval'].includes(key))

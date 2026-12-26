@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 import messages from '../scripts/localization.mjs'
-import { translate } from '../src/i18n.js'
+import { campaignKey, previewSeason } from '../src/season.js'
 
 const url = pathToFileURL('build/web/' + messages['app.name'].zh + '.html').href
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
@@ -31,8 +31,6 @@ try {
       const spread = await page.innerText('.spread')
       assert.ok(!spreads.has(spread), 'Next must turn the page')
       spreads.add(spread)
-      for (const id of ['international.title', 'international.locked', 'cup.chapter2'])
-        assert.ok(!spread.includes(messages[id][lang]), id)
       if (lang === 'en') await check(spreads.size === 1 ? 'rules' : 'rules-' + spreads.size)
       if (await page.textContent('#nextLeaf') === messages['book.close'][lang]) break
       await click('#nextLeaf')
@@ -51,25 +49,20 @@ try {
   await ready('en')
   await check('home')
   await checkRules('en')
-  await click('#online')
-  await check('room')
-  await click('#roomExit')
+  await page.evaluate(([key, save]) => localStorage.setItem(key, JSON.stringify(save)),
+    [campaignKey('recess', false), previewSeason(7)])
+  await page.reload()
   await click('#arcade')
   await check('campaign')
-  await click('.clubBack')
-  await click('#solo')
-  await check('pilots')
-  await click('#nextStep')
+  await click('#editGear')
   await check('cases')
   await click('#nextStep')
   await check('ammo')
-  await click('#mapPicker')
-  await check('maps')
-  await click('.atlases .clubBack')
   await click('#nextStep')
+  await click('#launchStage')
   await page.waitForSelector('#intro', { state: 'hidden' })
   await check('match')
-  await click('.label[data-pilot="0"] .pilot')
+  await click('.label.team0 .pilot')
   await check('traits')
   await click('.closeCard')
   await click('#pause')
@@ -78,36 +71,15 @@ try {
   await ready('en')
   await click('#language')
   await ready('zh-CN')
-  await click('#solo')
-  assert.equal(await page.innerText('#panelTitle'), messages['pick.pilot'].zh)
-  assert.equal(await page.isVisible('#reuse'), true)
+  await click('#arcade')
+  assert.equal(await page.getAttribute('[data-stage="7"]', 'aria-pressed'), 'true')
   const debug = pathToFileURL('build/debug/' + messages['app.name'].zh + '.html').href
   await page.goto(debug + '#lang=en')
   await ready('en')
   await click('#developer')
   await check('console')
-  await click('#squadTrial')
-  await page.waitForSelector('.label.mine')
-  await check('squads')
-  const members = [1, 2, 3].flatMap((number) => ['blue', 'red'].map((color) =>
-    translate('en', 'hud.member', { number, team: translate('en', 'seat.' + color) })))
-  const seats = await page.locator('.label:not([hidden])').evaluateAll((labels) =>
-    labels.map((el) => [el.ariaLabel, el.querySelector('.pilot').ariaLabel]))
-  assert.equal(seats.length, members.length)
-  seats.forEach(([status, pilot], i) => {
-    assert.ok(status.startsWith(members[i] + ' '), status)
-    assert.ok(pilot.includes(members[i]), pilot)
-  })
-  await page.keyboard.down('Space')
-  await page.waitForSelector('#fire.charging')
-  await page.keyboard.up('Space')
-  await page.waitForFunction((opponent) => document.getElementById('turnText').textContent.includes(opponent), members[1], { timeout: 25000 })
-  await click('#pause')
-  await page.getByText(messages['menu.restart'].en, { exact: true }).click()
-  await page.waitForSelector('.label.mine')
-  assert.equal(await page.locator('#fire').isDisabled(), false)
-  await click('#pause')
-  await page.getByText(messages['home.developer'].en, { exact: true }).filter({visible:true}).click()
+  assert.equal(await page.locator('[data-test-stage]').count(), 12)
+  assert.equal(await page.locator('#squadTrial, #worldCup, #online').count(), 0)
   await click('[data-test-stage="9"]')
   await check('boss')
   await click('#launchStage')
@@ -116,7 +88,7 @@ try {
   await page.getByText(messages['dev.win'].en, { exact: true }).click()
   await check('victory')
   assert.deepEqual(errors, [])
-  console.log('Bilingual UI, offline reload, saved loadout, campaign and team trial passed')
+  console.log('Bilingual UI, offline reload, saved loadout, campaign and developer tools passed')
 } finally {
   await browser.close()
 }

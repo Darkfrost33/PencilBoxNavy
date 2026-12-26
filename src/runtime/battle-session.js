@@ -22,8 +22,8 @@ function recoveryTime(flight, reduced) {
 // Rendering is optional. Advancing this clock alone resolves AI, fog, physical
 // contacts, secondary barrels, and the handoff to the next surviving seat.
 export class BattleSession {
-  constructor(state, { random = Math.random, reduced = false, closeups = false, duel = null, events = {} } = {}) {
-    Object.assign(this, { state, random, reduced, closeups, duel, events })
+  constructor(state, { random = Math.random, reduced = false, closeups = false, events = {} } = {}) {
+    Object.assign(this, { state, random, reduced, closeups, events })
     this.stats = state.boats.map(() => ({ shots: 0, hits: 0 }))
     this.history = []
     this.voyage = this.flight = this.computer = null
@@ -31,8 +31,7 @@ export class BattleSession {
     this.snapTime = 0
   }
 
-  get remote() { return !!this.duel && this.state.turn !== this.duel.side }
-  get cpuTurn() { return !this.duel && this.state.phase !== 'over' && isCPU(this.state) }
+  get cpuTurn() { return this.state.phase !== 'over' && isCPU(this.state) }
   get display() { return displayState(this.state, this.voyage) }
   get kick() { return Math.min(1, this.snapTime / SNAP_TIME) ** 2 }
 
@@ -46,7 +45,7 @@ export class BattleSession {
 
   setShim(value) {
     const g = this.state
-    if (g.phase !== 'aim' || this.remote || this.cpuTurn || this.voyage) return false
+    if (g.phase !== 'aim' || this.cpuTurn || this.voyage) return false
     if (!Number.isFinite(value) || Math.abs(value) > 1) return false
     active(g).shims[g.gun] = value
     return true
@@ -54,18 +53,16 @@ export class BattleSession {
 
   apply(action) {
     const g = this.state
-    if (this.remote || this.cpuTurn || this.voyage || !accept(g, action)) return false
+    if (this.cpuTurn || this.voyage || !accept(g, action)) return false
     if (g.recon && action.mode === 'move') this.history.length = 0
     else this.history.push(action.from)
-    this.duel?.action(action)
     if (action.mode !== 'aim') this.travel(action)
     return true
   }
 
   undo() {
-    if (this.state.phase !== 'aim' || this.remote || this.cpuTurn || this.voyage || !this.history.length) return false
+    if (this.state.phase !== 'aim' || this.cpuTurn || this.voyage || !this.history.length) return false
     restore(this.state, this.history.pop())
-    this.duel?.undo()
     return true
   }
 
@@ -76,7 +73,7 @@ export class BattleSession {
 
   startCharge() {
     const g = this.state
-    if (g.phase !== 'aim' || this.voyage || this.remote || !ready(g)) return false
+    if (g.phase !== 'aim' || this.voyage || !ready(g)) return false
     g.phase = 'charge'
     this.events.charge?.()
     return true
@@ -88,21 +85,20 @@ export class BattleSession {
     return true
   }
 
-  // Peers and recorded demonstrations can fire directly from aim.
+  // Recorded demonstrations can fire directly from aim.
   shoot(power, seed) {
     const g = this.state
     if (this.voyage || !['aim', 'charge'].includes(g.phase) || !ready(g)) return false
     if (!Number.isFinite(power) || power < 0 || power > 1) return false
     g.shotSeed = seed ?? this.random()
-    if (!this.remote) this.duel?.fire(g, power)
-    const b = active(g), previous = b.lastPower, before = b.shield
+    const b = active(g), before = b.shield
     b.lastPower = this.power = power
     const pickup = commitPosition(g)
     this.history.length = 0
     this.stats[g.turn].shots++
     this.snapTime = 0
     g.phase = 'snap'
-    this.events.shot?.({ previous, power, pickup, gained: b.shield - before })
+    this.events.shot?.({ pickup, gained: b.shield - before })
     return true
   }
 
@@ -135,7 +131,7 @@ export class BattleSession {
   advanceFlight(dt) {
     const { state: g, flight: f, events } = this
     const hadContact = !!f.result
-    const result = advance(f, dt, !this.closeups || g.naval, g.recon ? shell => observeFleet(g, shell) : null)
+    const result = advance(f, dt, !this.closeups, g.recon ? shell => observeFleet(g, shell) : null)
     g.shieldTime = (f.startClock + f.elapsed) % period
     const first = f.rabbit?.first
     if (first?.damage && !first.applied) applyBounce(g, first)
@@ -150,7 +146,7 @@ export class BattleSession {
         f.sunk = [result, ...(result.others || [])].filter(r => !g.boats[r.victim].hp).map(r => r.victim)
         f.sinkAge = 0
       }
-      if (result.fall && this.closeups && !g.naval) f.stop = 0.17
+      if (result.fall && this.closeups) f.stop = 0.17
       if (result.opening?.damage || result.damage || result.lost || result.others?.some(r => r.damage))
         this.stats[g.turn].hits++
       events.impact?.(result, before)
@@ -162,14 +158,9 @@ export class BattleSession {
   }
 
   finish() {
-    const { state: g, flight, duel, events } = this
-    if (duel?.side && !duel.queue.length) {
-      events.wait?.()
-      return
-    }
+    const { state: g, flight, events } = this
     if (flight.relay) g.props[flight.relay.id].spent = true
     finishShot(g)
-    if (duel && !duel.settle(g)) return
     this.history.length = 0
     this.scored = false
     this.computer = null

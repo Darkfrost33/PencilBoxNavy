@@ -9,7 +9,7 @@ export function startLoop(app) {
     const ms = performance.now(), stamp = ms / 1000
     const dt = Math.min(ms - app.previousMs, 108) / 1000
     app.previousMs = ms
-    if (ids.traits.open && !session.duel) return
+    if (ids.traits.open) return
     if (app.menu === 'intro' && stamp >= app.introEnd) app.nav.resume()
     if (app.menu && !app.dirty) return
 
@@ -18,18 +18,6 @@ export function startLoop(app) {
     for (let i = 0; !app.menu && i < steps; i++) {
       if (i && !session.cpuTurn) break
       renderTime = dt * (i + 1)
-      if (session.duel) {
-        // The existing replay API takes a history owner and a movement sink.
-        session.duel.pump(g, session, {
-          voyage: session.voyage,
-          travel: action => session.travel(action),
-          shadows: () => board.shadows(),
-        }, (power, seed) => session.shoot(power, seed), () => {
-          app.dirty = true
-          view.refresh()
-        })
-        if (session !== app.session) return
-      }
       age += dt
       const moving = session.voyage || g.phase === 'snap' || g.phase === 'flight'
       session.update(dt)

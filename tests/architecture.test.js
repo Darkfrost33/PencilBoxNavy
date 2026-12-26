@@ -27,3 +27,8 @@ test('match creation and simulation stay independent of browser views and networ
     visit(entry, (file, parents) => assert.doesNotMatch(file, browser, [...parents, file].join(' → ')))
   }
 })
+
+test('the app has no remote transport, shared-device room or tournament dependencies', () => {
+  visit('src/main.js', file => assert.doesNotMatch(file,
+    /^(?:peerjs|(?:src|data)\/(?:network|match-sync|world-|tournament|international|naval|arena|cup-|local-|loadouts))/))
+})

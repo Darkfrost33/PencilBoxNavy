@@ -8,20 +8,13 @@ import { preview } from './menus.js'
 import { boatVisible } from './effects.js'
 import { stageNumber } from './season.js'
 import {
-  active, combat, isCPU, isLocalPlayer, seatNames, seatColors, lever, velocity, RAD,
+  active, combat, isCPU, seatNames, seatColors, lever, velocity, RAD,
   distance, rangeClass, repairAmount, clamp, ready,
 } from './game.js'
 
-const player = (b) => t('local.player', { number: b.side + 1 })
-const controller = (b) => t(b.controller === 'cpu' ? 'local.cpu' : 'local.human')
-export const seatCaption = (g, b) =>
-  g.naval ? [t('country.' + b.perk.country), t('naval.role.' + b.ship.role)].join(' · ') :
-    g.local ? [seatLabel(b), player(b), controller(b)].join(' · ') : seatLabel(b)
-
-export function initPlate(g, b, label) {
-  const side = seatCaption(g, b)
+export function initPlate(b, label) {
+  const side = seatLabel(b)
   label.className = 'label team' + b.teamSlot + (b.teamSlot === 1 ? ' red' : '')
-  label.classList.toggle('cpu', !!g.local && b.controller === 'cpu')
   label.dataset.team = b.teamSlot
   label.dataset.pilot = b.pilot
   label.dataset.hull = b.art
@@ -41,16 +34,11 @@ export function initPlate(g, b, label) {
   meter.style.setProperty('--segments', Math.max(1, Math.round(b.max / 10)))
 }
 
-export function spectating(g, duel) {
-  if (g.local) return !g.boats.some((b) => isLocalPlayer(g, b) && b.hp > 0)
-  return duel ? !g.boats[duel.side].hp : g.cpu && !g.boats[0].hp
-}
-
-export function renderGear(g, board, ids, remote) {
+export function renderGear(g, board, ids) {
   const b = active(g),
     j = g.gun,
     idx = b.loads[j]
-  ids.arc.disabled = remote || g.phase !== 'aim' || isCPU(g) || !!board.voyage
+  ids.arc.disabled = g.phase !== 'aim' || isCPU(g) || !!board.voyage
   const shim = b.shims[j]
   const arm = lever(b, j)
   const v = velocity(0.65, b, j)
@@ -73,11 +61,11 @@ export function renderGear(g, board, ids, remote) {
   }
 }
 
-export function renderHud(g, ids, labels, { board, duel, remote, stage, testing, healthTween, flight, skillPop }) {
+export function renderHud(g, ids, labels, { board, stage, testing, healthTween, flight, skillPop }) {
   const { fire } = ids
   const b = active(g),
-    side = g.phase === 'over' ? seatNames[b.teamSlot] : seatCaption(g, b),
-    robot = isCPU(g) || remote
+    side = g.phase === 'over' ? seatNames[b.teamSlot] : seatLabel(b),
+    robot = isCPU(g)
   document.documentElement.style.setProperty('--team', seatColors[b.teamSlot])
   ids.round.textContent = String(g.round).padStart(2, '0')
   ids.controls.dataset.map = mapFor(g).name
@@ -86,8 +74,7 @@ export function renderHud(g, ids, labels, { board, duel, remote, stage, testing,
   ids.wind.textContent = wind(g) > 0 ? t('hud.windFront') : t('hud.windBack')
   if (!import.meta.release && testing)
     ids.round.parentElement.dataset.test = stage !== null ? t('hud.test', { stage: stageNumber(stage) })
-      : g.ground?.arena ? t(b.member ? 'dev.worldSquads' : 'dev.world')
-      : b.member ? t('dev.squads') : t('coach.practice')
+      : t('coach.practice')
   else delete ids.round.parentElement.dataset.test
   const action = g.phase === 'charge' ? t('hud.charging', { side })
     : g.phase === 'aim' ? t('hud.aim', { side })
@@ -118,30 +105,22 @@ export function renderHud(g, ids, labels, { board, duel, remote, stage, testing,
       ? t('hud.turning')
       : t('hud.moving')
     : robot
-      ? remote
-        ? t('hud.remote')
-        : t('hud.cpu')
+      ? t('hud.cpu')
       : g.phase === 'charge'
         ? t('hud.release')
         : g.phase === 'aim'
           ? t('hud.charge')
           : t('hud.firingNow')
   if (!ready(g)) fire.querySelector('strong').textContent = t('hud.leaveDock')
-  const watching = spectating(g, duel)
-  fire.classList.toggle('spectating', !!g.local && watching)
-  if (watching) fire.querySelector('strong').textContent = t(g.local ? 'local.spectate' : 'hud.spectate')
-  renderGear(g, board, ids, remote)
+  renderGear(g, board, ids)
   updateRange(g, fire)
   fire.ariaLabel = t('hud.fireKey')
-  if (g.local && robot) fire.ariaLabel = fire.title = fire.querySelector('strong').textContent
   for (let i = 0; i < g.boats.length; i++) {
     const o = labels[i],
       a = g.boats[i]
     if (a.sprinted && !o.dataset.sprinted) skillPop(i, t('hud.sprint'), 'heal')
     o.dataset.sprinted = a.sprinted ? 'yes' : ''
     o.hidden = !detected(g, a) || !boatVisible(a, g.phase === 'flight' ? flight : null)
-    o.classList.toggle('current', !!g.local && i === g.turn && g.phase !== 'over')
-    o.classList.toggle('mine', !g.local && (duel?.side === i || (!!a.member && g.cpu && i === 0)))
     const meter = o.querySelector('.hp')
     const width = (a.hp / a.max) * 100 + '%'
     meter.setAttribute('aria-valuenow', a.hp)
@@ -162,7 +141,6 @@ export function statusPlate(g, i, o, pickup, pendingBreaks) {
   const heal = preview === 'repair' ? repairAmount(b) : 0
   const key = [
     b.hp,
-    b.intercepts,
     b.max,
     b.side,
     shields,
@@ -190,7 +168,6 @@ export function statusPlate(g, i, o, pickup, pendingBreaks) {
   patch.style.width = (100 * heal) / b.max + '%'
   // Keep status details available to screen readers without a second row.
   const states = []
-  if (b.intercepts) states.push(t('world.charges', { count: b.intercepts }))
   if (b.disabled.length) states.push(t('hud.single'))
   if (shields > 0) states.push(t('hud.shields', { count: shields }))
   if (preview === 'shield') states.push(t('hud.shieldPreview', { count: shieldGain(b) }))
@@ -204,7 +181,7 @@ export function statusPlate(g, i, o, pickup, pendingBreaks) {
   if (b.detained) states.push(b.punished ? t('hud.detained', combat) : t('hud.lock'))
   if (b.springCount) states.push(t('hud.springBonus', { bonus: Math.round(100 * combat.springBonus * b.springCount) }))
   o.setAttribute('aria-label', t('hud.health', {
-    side: seatCaption(g, b), boat: b.name, hp: b.hp, max: b.max, status: states.join(' · '),
+    side: seatLabel(b), boat: b.name, hp: b.hp, max: b.max, status: states.join(' · '),
   }).trim())
 }
 
@@ -212,13 +189,11 @@ function updateRange(g, fire) {
   fire.title = g.recon || g.boats.length > 2 ? t('hud.freeRange') : t('hud.' + rangeClass(distance(g)))
 }
 
-// Custom formations can have up to five boats along one flank. Reserve space
-// for each visible tray, including those still to be placed.
-export function localLayout(plates, panels, w, h, turn, { overview = false, preferRim = overview } = {}) {
+// Reserve space for every visible tray, including those still to be placed.
+function labelLayout(plates, panels, w, h, turn, preferRim) {
   const placed = [], result = []
   const visible = plates.filter(Boolean)
-  const horizontal = overview ? w / h >= 1.18 : w > h
-  const inwardPenalty = overview ? 24 : 80
+  const horizontal = w > h
   const boats = visible.map(({ leftEdge: left, rightEdge: right, y: top, bottom }) => ({ left, right, top, bottom }))
   const gap = visible.length > 2 && Math.min(w, h) <= 440 ? 3 : w < 350 ? 5 : 9
   function overlap(a, b) {
@@ -226,10 +201,7 @@ export function localLayout(plates, panels, w, h, turn, { overview = false, pref
     const dy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) + gap
     return dx > 0 && dy > 0 ? dx * dy : 0
   }
-  // Build short chart columns from the dock upwards, so the upper plates
-  // can yield space. Elsewhere give the active seat first choice.
-  if (overview && horizontal && visible.length > 2) visible.sort((a, b) => b.bottom - a.bottom)
-  else visible.sort((a, b) => Number(b.i === turn) - Number(a.i === turn) || b.height - a.height)
+  visible.sort((a, b) => Number(b.i === turn) - Number(a.i === turn) || b.height - a.height)
   for (const a of visible) {
     const { x, width, height } = a
     const centerY = a.centerY ?? (a.y + a.bottom) / 2
@@ -239,23 +211,20 @@ export function localLayout(plates, panels, w, h, turn, { overview = false, pref
       const left = Math.round(clamp(l, 6, w - width - 6))
       const top = Math.round(clamp(t, 6, h - height - 6))
       const r = { left, top, right: left + width, bottom: top + height }
-      const flank = (visible.length > 2 || overview) && horizontal &&
+      const flank = visible.length > 2 && horizontal &&
         (x < w / 2 ? r.right < a.leftEdge : r.left > a.rightEdge)
       const penalty = boats.reduce((n, b) => n + overlap(r, b), 0) * 10
         + panels.reduce((n, b) => n + overlap(r, b), 0) * 100
         + placed.reduce((n, b) => n + overlap(r, b), 0) * 1000
       // On small screens, prefer the outside of the formation so the
-      // approach to the islands stays open. Collisions still take priority.
+      // middle of the desk stays open. Collisions still take priority.
       const inward = preferRim && (horizontal
         ? (x < w / 2 ? left > a.rightEdge : r.right < a.leftEdge)
         : (a.y + a.bottom < h ? top > a.bottom : r.bottom < a.y))
       // Above each boat is the natural reading order in a head-to-head duel.
       const above = !preferRim && visible.length <= 2 && r.bottom < a.y
-      // On the chart, a diagonal callout can appear to label the next boat.
-      // Favour a clear horizontal or vertical line to the intended hull.
-      const skew = overview && !flank ? Math.min(Math.abs(left - cx), Math.abs(top - cy)) : 0
       const score = Math.hypot((left - cx) * (flank ? 0.32 : 1), top - cy) + penalty
-        + (inward ? inwardPenalty : 0) - (above ? 60 : 0) + skew
+        + (inward ? 80 : 0) - (above ? 60 : 0)
       if (score < cost) {
         best = r
         cost = score
@@ -266,14 +235,6 @@ export function localLayout(plates, panels, w, h, turn, { overview = false, pref
     candidate(cx, a.bottom + 15)
     candidate(a.leftEdge - width - 15, cy)
     candidate(a.rightEdge + 15, cy)
-    // Slide along the same edge before giving up the gap for the pointer.
-    if (overview && horizontal) {
-      const outsideX = x < w / 2 ? a.leftEdge - width - 15 : a.rightEdge + 15
-      for (const p of placed) {
-        candidate(outsideX, p.top - height - gap)
-        candidate(outsideX, p.bottom + gap)
-      }
-    }
     if (blocked) {
       const xs = [cx, 6, w - width - 6], ys = [cy, 6, h - height - 6]
       for (const b of [...boats, ...panels, ...placed]) {
@@ -315,7 +276,7 @@ export function positionLabels(g, board, ids, labels, anchors) {
   const notice = ids.notice.classList.contains('show')
   const panels = [
     ids.pause.parentElement, ids.turnText.parentElement,
-    ids.fire.closest('.dock'), ids.view, ids.rangeTools, ids.power, ids.chargeHint, ids.memoryPower, ids.supply,
+    ids.fire.closest('.dock'), ids.view, ids.power, ids.chargeHint, ids.memoryPower, ids.supply,
     ...(ids.gestureHint.hidden ? [] : [ids.gestureHint]),
     ids.game.querySelector('.logo'), ids.harbor, ids.coachPoint,
     ...(notice ? [ids.notice] : [ids.coach]),
@@ -323,10 +284,7 @@ export function positionLabels(g, board, ids, labels, anchors) {
     .map((o) => o.getBoundingClientRect()).filter((r) => r.width && r.height)
   const compact = w <= 690 || h <= 500
   const port = !compact && !ids.harbor.hidden ? ids.harbor.getBoundingClientRect() : null
-  const overview = board.top && !!g.ground?.arena
-  const stacked = g.boats.length > 2
-    ? w <= 440 || (!overview && h <= 420 && w <= 760)
-    : g.ground?.arena && w <= 440 && h <= 680
+  const stacked = g.boats.length > 2 && (w <= 440 || (h <= 420 && w <= 760))
   ids.labels.classList.toggle('stacked', !!stacked)
   const plates = anchors.map((a, i) => {
     const o = labels[i]
@@ -336,8 +294,7 @@ export function positionLabels(g, board, ids, labels, anchors) {
     const y = i === 0 && port ? Math.min(a.y, port.top) : a.y
     return { ...a, i, y, width: o.offsetWidth, height: o.offsetHeight }
   })
-  const preferRim = overview || ((!g.local || g.naval || g.boats.length > 2) && compact && !board.zoom)
-  const points = localLayout(plates, panels, w, h, g.turn, { preferRim, overview })
+  const points = labelLayout(plates, panels, w, h, g.turn, compact && !board.zoom)
   for (const [i, a] of plates.entries()) {
     const o = labels[i]
     o.style.opacity = a ? '1' : '0'

@@ -4,6 +4,7 @@ dist/
 tests/*
 !tests/*.test.js
 !tests/*.browser.mjs
+!tests/season-samples.json
 qa/
 coverage/
 test-results/
