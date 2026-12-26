@@ -120,6 +120,22 @@ test('a domain cannot discover a hidden boat using its private collision positio
   assert.equal(domainShot(g, 0), null)
 })
 
+test('flash drawings advance during hit stop without advancing the projectile', () => {
+  const g = schoolMatch(rookie(), 'dock')
+  const s = new BattleSession(g, { closeups: false })
+  s.apply(propose(g, 'move', { dz: -active(g).z }))
+  for (let i = 0; i < 80 && s.voyage; i++) s.update(.025)
+  assert.ok(s.shoot(.65, .45))
+  for (let i = 0; i < 200 && !s.scored; i++) s.update(.025)
+  const f = s.flight
+  assert.equal(f.blackFlash.age, 0)
+  const time = f.elapsed
+  s.update(.04)
+  assert.equal(f.elapsed, time)
+  assert.equal(f.blackFlash.age, .04)
+  assert.deepEqual(s.stats[0], { shots: 1, hits: 1 })
+})
+
 test('a decisive ruler strike flashes at contact without changing damage or consuming randomness', () => {
   for (const reduced of [false, true]) {
     const g = schoolMatch(rookie(), 'dock')
@@ -130,7 +146,7 @@ test('a decisive ruler strike flashes at contact without changing damage or cons
     assert.equal(result.part, 'ruler')
     assert.equal(result.damage, g.boats[1].max)
     assert.deepEqual(flight.blackFlash.hit, result.hit)
-    assert.ok(flight.blackFlash.time >= flight.impactTime)
+    assert.ok(flight.blackFlash.age > 0)
     assert.equal(g.phase, 'over')
   }
   const g = table()

@@ -13,6 +13,7 @@ export function rulerPose(boat, hit, age) {
 
 // This clock advances in real time while Cannon advances in simulation time.
 export const HEAVY = 42
+export const FLASH_DURATION = .46
 const freeze = 0.1,
   slow = 0.41,
   rate = 0.26

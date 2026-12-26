@@ -1,7 +1,7 @@
 import { active, target, clamp } from '../game.js'
 import { impactVisible } from '../recon.js'
 import { landingHint } from '../training.js'
-import { HEAVY } from '../effects.js'
+import { HEAVY, FLASH_DURATION } from '../effects.js'
 import { t } from '../i18n.js'
 import { boatPortrait } from '../roster.js'
 import * as audio from '../sound.js'
@@ -35,14 +35,14 @@ export function shotFeedback(app, labels, { skillPop, announce, refresh }) {
 
   function impact(result, before) {
     const { g, closeups } = app
-    const flash = app.session.flight.blackFlash && !app.reduce
+    const flash = app.session.flight.blackFlash
     hint = landingHint(g, result) ?? hint
     scoreSide = board.screen(g.recon ? result.hit : g.boats[result.victim]).x > innerWidth / 2 ? -1 : 1
     const victim = target(g)
     if (result.damage) {
       healthTween = { index: victim.side, before }
       const label = labels[victim.side]
-      if (result.damage >= 26 || result.fall) label.classList.add('damaged')
+      if (!flash && (result.damage >= 26 || result.fall)) label.classList.add('damaged')
       if (!flash && closeups && (result.damage >= HEAVY || result.fall))
         ids.hitLight.animate([{ opacity: 0.62 }, { opacity: 0 }], { duration: 340, easing: 'ease-out' })
       if (result.damage > 12 || result.fall)
@@ -186,7 +186,7 @@ export function shotFeedback(app, labels, { skillPop, announce, refresh }) {
   function score(flight, t) {
     const { g } = app
     const { result } = flight
-    if (flight.blackFlash && t >= 0.32 && burst.hidden && impactVisible(g, result)) burst.hidden = false
+    if (flight.blackFlash?.age >= FLASH_DURATION && burst.hidden && impactVisible(g, result)) burst.hidden = false
     if (flight.sinking && t >= 0.76 && !cues.submerged) {
       cues.submerged = true
       audio.play('bubbles')

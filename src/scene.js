@@ -7,7 +7,7 @@ import { detected, homeChart, inView, isHomeTeam } from './recon.js'
 import { BattleCamera, playerFrame } from './battle-camera.js'
 import { imagination, comic } from './fantasy.js'
 import { Sketch } from './sketch.js'
-import { boatVisible, rulerPose } from './effects.js'
+import { boatVisible, FLASH_DURATION, rulerPose } from './effects.js'
 import * as T from 'three'
 import { AMMO } from './roster.js'
 import { inSupply, RW, lidSide, loadHeight, RAD, point, lever, lidDepth, silhouette, clamp } from './game.js'
@@ -322,7 +322,8 @@ export class Board {
       )
       m.ink.update(b.ink, dt, this.reduced, time)
 
-      m.base.visible = !this.imagine(b, this.voyage, flight, time, this.reduced) && shown(i)
+      const inFlash = blackFlash && effects.flashAge < FLASH_DURATION
+      m.base.visible = !this.imagine(b, this.voyage, inFlash ? null : flight, time, this.reduced) && shown(i)
       m.clay(b, this.voyage, time, this.reduced)
       m.ghost(this.ghost)
       m.base.position.set(b.x, b.y, b.z)

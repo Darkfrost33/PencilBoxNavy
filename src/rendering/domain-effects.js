@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { paint, random } from '../art.js'
+import { FLASH_DURATION } from '../effects.js'
+import { flashMask } from './flash-ink.js'
 import { detected, impactVisible, inView, isHomeTeam } from '../recon.js'
 
 // Resolve visibility and event timing once for both the camera and the ink.
@@ -11,78 +12,43 @@ export function domainFrame(g, flight) {
     ? flight.blackFlash : null
   const expansion = flight?.expansion && owners.some(b => b.side === g.turn)
     ? flight.elapsed - flight.expansion.time - (flash ? .25 : 0) : null
-  return { owners, visibleHit, flash, flashAge: flash ? flight.elapsed - flash.time : null, expansion }
-}
-
-// Keep the lightning still through the hit stop. The branching ink silhouette
-// is shared by every impact and never draws from the match's random stream.
-function lightning() {
-  const map = paint(768, 768, (c) => {
-    const rand = random(146)
-    c.translate(384, 384)
-    const strokes = []
-    function bolt(x, y, angle, length, width, fork) {
-      const path = new Path2D()
-      const steps = fork ? 9 : 5
-      const left = [], right = []
-      const dx = Math.cos(angle), dy = Math.sin(angle)
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps
-        const v = (rand() - .5) * length * (i && i < steps ? .16 : 0)
-        const u = t * length + (v < 0 ? v : 0)
-        const a = x + u * dx - v * dy, b = y + u * dy + v * dx
-        const r = width * (1 - t) * (.36 + .74 * rand())
-        left.push([a - r * dy, b + r * dx])
-        right.push([a + r * dy, b - r * dx])
-        if (fork && i === 4) bolt(a, b, angle + (rand() < .5 ? -.66 : .66), length * .49, width * .41, false)
-      }
-      for (const p of [...left, ...right.reverse()]) path.lineTo(...p)
-      path.closePath()
-      strokes.push(path)
-    }
-    for (const [a, length, width] of [[-.48, 382, 25], [.36, 223, 12], [1.08, 302, 19], [2.65, 384, 32],
-      [3.36, 232, 15], [4.13, 335, 18], [5.02, 138, 11]]) {
-      bolt(0, 0, a, length, width, length > 250)
-    }
-    c.lineJoin = 'round'
-    c.shadowColor = '#ff0020'
-    c.shadowBlur = 13
-    c.lineWidth = 7
-    c.strokeStyle = '#ff0b2c'
-    for (const path of strokes) c.stroke(path)
-    c.shadowBlur = 0
-    c.fillStyle = '#08030e'
-    for (const path of strokes) c.fill(path)
-    c.fillStyle = '#fff5de'
-    c.beginPath()
-    for (let i = 0; i < 16; i++) {
-      const r = i % 2 ? 7 : 18 + rand() * 34
-      c.lineTo(r * Math.cos(i * Math.PI / 8), r * Math.sin(i * Math.PI / 8))
-    }
-    c.fill()
-  }, true)
-  // This layer composites directly onto the already printed sRGB page.
-  map.colorSpace = T.NoColorSpace
-  return map
+  return { owners, visibleHit, flash, flashAge: flash?.age ?? null, expansion }
 }
 
 const fragmentShader = `
 varying vec2 pos;
-uniform sampler2D depthMap, bolt;
+uniform sampler2D depthMap, bolt, desk;
 uniform mat4 inverseVP;
 uniform vec4 origins[4];
-uniform vec2 flashCentre, flashScale;
+uniform vec2 flashCentre, flashScale, axis;
 uniform int count;
-uniform float opacity, radius, burst;
+uniform float opacity, radius, burst, contrast;
 float zig(float x) { return abs(fract(x)-.5)-.25; }
 void main(){
   float shade = smoothstep(.24,.67,length(pos-.5));
   if(count == 0){
-    vec2 uv = (pos-flashCentre)*flashScale+.5;
-    vec4 ink = texture2D(bolt,uv);
-    float veil = .29+.42*shade;
-    float coverage = mix(veil,1.,ink.a);
-    gl_FragColor = vec4(mix(vec3(.06,.012,.04)*veil,ink.rgb,ink.a)/coverage,coverage*opacity);
+    vec2 p = (pos-flashCentre)*flashScale;
+    vec2 uv = vec2(dot(p,axis),dot(p,vec2(-axis.y,axis.x)))+.5;
+    // Soften the ends on tall phones and in the smaller motion-reduced mask.
+    vec2 edge = abs(uv-.5);
+    float taper = 1.-smoothstep(.42,.5,max(edge.x,edge.y));
+    float mask = texture2D(bolt,uv).a*taper;
+    float rim = texture2D(bolt,uv,2.7).a*taper;
+    float haze = texture2D(bolt,uv,4.7).a*taper;
+    // Push the actual struck hull into silhouette for one accented beat.
+    // The directional zoom comes from the live scene, including the ruler.
+    vec2 delta = pos-flashCentre;
+    vec3 ink = vec3(0.);
+    for(int i=0;i<5;i++)
+      ink += texture2D(desk,pos-delta*(.016*float(i)*opacity)).rgb*.2;
+    float light = dot(ink,vec3(.3,.6,.1));
+    vec3 normal = sqrt(ink)*vec3(1.18,.86,.77)*(1.-.6*shade);
+    vec3 paper = mix(vec3(.018,.004,.01),vec3(1.,.96,.87),smoothstep(.083,.145,light));
+    vec3 back = mix(normal,paper,contrast);
+    float heat = min(1.,rim*1.25+haze*1.5);
+    back = mix(back,vec3(1.,.013,.063),heat*(1.-contrast*.6));
+    back.r += .38*haze;
+    gl_FragColor = vec4(mix(back,vec3(.009,.002,.016),mask),opacity);
     return;
   }
   // Recover actual surface points so a wave follows the hills, clips at
@@ -131,7 +97,8 @@ void main(){
 // frames, so pausing, changing speed and restarting need no effect cleanup.
 export function domainEffects(sketch) {
   const uniforms = {
-    depthMap: sketch.uniforms.depthMap, inverseVP: sketch.uniforms.inverseVP,
+    depthMap: sketch.uniforms.depthMap, inverseVP: sketch.uniforms.inverseVP, desk: sketch.uniforms.paint,
+    axis: { value: new T.Vector2() }, contrast: { value: 0 },
     origins: { value: Array.from({ length: 4 }, () => new T.Vector4()) },
     flashCentre: { value: new T.Vector2() }, flashScale: { value: new T.Vector2() },
     count: { value: 0 }, radius: { value: 0 }, opacity: { value: 0 }, burst: { value: 0 }, bolt: { value: null },
@@ -141,17 +108,24 @@ export function domainEffects(sketch) {
     vertexShader: sketch.quad.material.vertexShader, fragmentShader,
   }))
   layer.frustumCulled = false
-  const contact = new T.Vector3()
+  const contact = new T.Vector3(), start = new T.Vector3()
+  let mask
   return ({ owners, expansion, flash, flashAge: t }, centres, camera, reduced) => {
-    if (flash && t >= 0 && t < .29) {
+    if (flash && t >= 0 && t < FLASH_DURATION) {
       uniforms.count.value = 0
-      uniforms.bolt.value ??= lightning()
+      mask ??= flashMask()
+      uniforms.bolt.value = mask(t, reduced)
       contact.copy(flash.hit).project(camera)
+      start.copy(flash.origin).project(camera)
       uniforms.flashCentre.value.set(contact.x, contact.y).multiplyScalar(.5).addScalar(.5)
       const ratio = camera.aspect
-      const size = reduced ? .55 : .76 + .32 * Math.sqrt(t / .29)
-      uniforms.flashScale.value.set(Math.max(1, ratio) / size, Math.max(1, 1 / ratio) / size)
-      uniforms.opacity.value = (reduced ? .45 : 1) * (1 - T.MathUtils.smoothstep(t, .04, .29))
+      const axis = uniforms.axis.value.set((contact.x - start.x) * ratio, contact.y - start.y)
+      if (axis.lengthSq() < 1e-6) axis.set(1, 0)
+      axis.normalize()
+      const scale = (reduced ? 1.25 : .49) / Math.min(1, ratio)
+      uniforms.flashScale.value.set(ratio * scale, scale)
+      uniforms.opacity.value = (reduced ? .34 : 1) * (1 - T.MathUtils.smoothstep(t, .16, FLASH_DURATION))
+      uniforms.contrast.value = reduced ? 0 : 1 - T.MathUtils.smoothstep(t, .025, .10)
     } else {
       const count = owners.length
       if (!count) return

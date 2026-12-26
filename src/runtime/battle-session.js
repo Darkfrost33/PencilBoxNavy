@@ -132,6 +132,9 @@ export class BattleSession {
 
   advanceFlight(dt) {
     const { state: g, flight: f, events } = this
+    // Ink keeps moving through hit stop. Advancing it from draws would let the
+    // monitor refresh rate, paused frames or the camera change its duration.
+    if (f.blackFlash) f.blackFlash.age += dt
     const hadContact = !!f.result
     const result = advance(f, dt, !this.closeups, g.recon ? shell => observeFleet(g, shell) : null)
     g.shieldTime = (f.startClock + f.elapsed) % period
@@ -151,7 +154,7 @@ export class BattleSession {
         f.sunk = sunk.map(hit => hit.victim)
         f.sinkAge = 0
         const critical = sunk.find(hit => hit.part === 'ruler' || hit.launcher)
-        if (critical) f.blackFlash = { hit: critical.hit, time: f.elapsed }
+        if (critical) f.blackFlash = { hit: critical.hit, age: 0, origin: f.ball.initPosition }
       }
       // A confirmed drop happens after the ruler physics, well past the first impact.
       // Reuse the normal impact freeze whenever one has already started.

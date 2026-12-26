@@ -25,7 +25,7 @@ test('simultaneous flash and expansion use flight time and never replay on the n
   const g = createMatch([3, 1])
   g.boats[0].domainUntil = 2
   const hit = { x: 4, y: .8, z: 2 }
-  const f = { elapsed: 1.125, result: { hit }, blackFlash: { hit, time: 1 }, expansion: { time: 1, participants: [0] } }
+  const f = { elapsed: 1.125, result: { hit }, blackFlash: { hit, age: .125 }, expansion: { time: 1, participants: [0] } }
   const first = domainFrame(g, f)
   assert.equal(first.flashAge, .125)
   assert.ok(first.expansion < 0)
